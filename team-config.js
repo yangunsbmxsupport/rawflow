@@ -13,7 +13,7 @@ window.DAESE_TEAM = {
   logo: 'icons/logo.webp',           // 첫 화면 로고 (비우면 로고 자리가 안 보여요)
   logoAlt: 'RAW FLOW RACING 로고',
   eagle: '',                         // 숨은 재미 '황금 독수리' 그림 (비우면 꺼져요)
-  api: '',                           // 기록장 Apps Script 웹 앱 주소 (기록장을 만든 뒤 넣어요)
+  api: 'https://script.google.com/macros/s/AKfycbw2kTPkLNL64gf89LpkX4R8AO5RdkYRfMUr7KQ6kj04C_bI6fHkkDtyZ_M4tQZRXXai/exec',                           // 기록장 Apps Script 웹 앱 주소 (기록장을 만든 뒤 넣어요)
   leader: '관리자님',                 // 이니셜을 넣어 주는 관리자 부르는 이름
   leaderIcon: '',
   coach: '',
