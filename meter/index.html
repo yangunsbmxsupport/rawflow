@@ -230,8 +230,8 @@ main.kid .tile b{font-size:clamp(10px,min(22cqh,8cqw),13px)}
   </div>
  </div>
 </div>
-<script src="../team-config.js?v=1"></script>
-<script src="../daese.js?v=61"></script>
+<script src="../team-config.js?v=27699"></script>
+<script src="../daese.js?v=62"></script>
 <script src="fun.js?v=7"></script>
 <script>
 {
@@ -477,7 +477,7 @@ function letGo() {
   });
   if (n) { warn('<b>단체 화면이 센서를 가져갔어요.</b> 여기서 다시 쓰려면 센서 목록에서 연결을 눌러 주세요.'); render(); }
 }
-try { if ('BroadcastChannel' in window) new BroadcastChannel('daese-bt').onmessage = e => { if (e.data && e.data.t === 'take') letGo(); }; } catch (e) {}
+try { if ('BroadcastChannel' in window) new BroadcastChannel(window.Daese.team.ns('daese-bt')).onmessage = e => { if (e.data && e.data.t === 'take') letGo(); }; } catch (e) {}
 window.addEventListener('storage', e => { if (e.key === 'bmxpc_take') letGo(); });
 
 function toggle(id) {

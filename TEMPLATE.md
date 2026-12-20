@@ -44,6 +44,7 @@ node tools/make-team-site.js <새 팀 team-config.js> <새 팀 그림 폴더> <�
 - 새 팀 `team-config.js`에 `brand`(짧은 이름, 예: `'RAW FLOW'`)를 넣으면 화면의 'RAW FLOW' 글자가 그 이름으로 바뀌어요.
 - `theme: 'light'`를 넣으면 흰 바탕 사이트가 돼요 (핑크 강조 → 검정, 글자·칸 색 반전). 빼면 RAW FLOW처럼 검은 바탕.
 - `accent: '#e10600'`처럼 색을 넣으면 핑크 강조 자리(가장 중요한 숫자, 1위 막대, 큰 버튼)가 그 색이 돼요. 빼면 검정.
+- `store: 'rawflow'`(영문·숫자 2~30자)는 이 사이트가 폰에 저장하는 칸의 이름표예요. 같은 GitHub 계정(같은 `github.io` 주소) 아래에 팀 사이트가 둘 이상이면 폰 저장 칸이 섞여서 다른 팀 이니셜이 보여요. 이름표를 넣으면 이 사이트 것만 따로 써요. 빼면 RAW FLOW처럼 이름표 없이 써요. 만들기 도구가 `brand`로 저절로 넣어 줘요.
 - 그림 폴더에는 `app-180.png`, `app-192.png`, `app-512.png`, `dmark-64.png`, `dmark-96.webp`, 로고 파일(`logo`에 적은 이름)을 넣어요.
 - 대회 결과·예전 랩·기록장 명단(`ROSTER`, `AUTO_RENAME`)을 비우고, 예시 이니셜도 바꿔요.
 - RAW FLOW를 고친 뒤 새 팀에도 넣으려면: 새 팀 저장소의 `team-config.js`를 입력으로 다시 돌려서 나온 폴더를 새 팀 저장소에 덮어써요.

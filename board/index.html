@@ -311,8 +311,8 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="shotBtns"><button class="go" id="shotShare">공유하기</button><button id="shotSave">사진 저장</button><button id="shotClose">닫기</button></div>
  </div>
 </div>
-<script src="../team-config.js?v=1"></script>
-<script src="../daese.js?v=61"></script>
+<script src="../team-config.js?v=27699"></script>
+<script src="../daese.js?v=62"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -563,7 +563,7 @@ const idb = (() => {
   let p = null;
   const open = () => p || (p = new Promise((ok, no) => {
     try {
-      const r = indexedDB.open('daese_board', 1);
+      const r = indexedDB.open(D.team.ns('daese_board'), 1);
       r.onupgradeneeded = () => r.result.createObjectStore('hist');
       r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
     } catch (e) { no(e); }

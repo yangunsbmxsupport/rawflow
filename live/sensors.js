@@ -115,7 +115,7 @@
   const FALLBACK = '남은 아이는 <b>다른 기기</b>(노트북·폰)에서 단체 화면을 열고 센서를 붙이거나, 아이 폰에서 <b>RAW FLOW 페달</b>을 켜면 이 화면에 같이 나와요.';
   function say(html) { note = html; drawSheet(); if (html) openSheet(); }
   // 같은 폰(같은 브라우저)에서 RAW FLOW 페달 화면이 센서를 쥐고 있으면 놓게 해요. 다른 폰 센서는 못 가져와요
-  const bc = 'BroadcastChannel' in window ? new BroadcastChannel('daese-bt') : null;
+  const bc = 'BroadcastChannel' in window ? new BroadcastChannel(window.Daese.team.ns('daese-bt')) : null;
   function release() { try { if (bc) bc.postMessage({ t: 'take' }); localStorage.setItem('bmxpc_take', String(Date.now())); } catch (e) {} }
   // 크롬은 RAW FLOW 페달에서 쓰던 센서를 첫 줄에 바로 붙여요 (블루파이는 목록에서 다시 골라요)
   async function takeFromPedal() {

@@ -1,3 +1,22 @@
+// ▼ 같은 깃허브 계정 아래 다른 팀 사이트(예: …github.io/rawflow)는 RAW FLOW와 브라우저 저장 공간을 같이 써요.
+//   team-config.js에 store(예: 'rawflow')가 있으면 이 사이트가 쓰는 저장 칸 이름 앞에 그 이름을 붙여서 서로 안 섞이게 해요.
+//   RAW FLOW는 store가 없어서 지금 그대로예요 (기기에 저장된 것 하나도 안 바뀌어요).
+(function () {
+  const raw = (window.DAESE_TEAM && window.DAESE_TEAM.store) || '';
+  const P = typeof raw === 'string' && /^[a-z0-9_-]{2,30}$/i.test(raw) ? raw + ':' : '';
+  if (!P || !window.Storage || Storage.prototype.__teamStore) return;
+  const SP = Storage.prototype, g = SP.getItem, st = SP.setItem, rm = SP.removeItem, ky = SP.key;
+  const len = Object.getOwnPropertyDescriptor(SP, 'length');
+  const mine = s => { const out = []; const n = len.get.call(s); for (let i = 0; i < n; i++) { const k = ky.call(s, i); if (k && k.indexOf(P) === 0) out.push(k); } return out; };
+  SP.getItem = function (k) { return g.call(this, P + k); };
+  SP.setItem = function (k, v) { return st.call(this, P + k, v); };
+  SP.removeItem = function (k) { return rm.call(this, P + k); };
+  SP.key = function (i) { const k = mine(this)[i]; return k == null ? null : k.slice(P.length); };
+  SP.clear = function () { mine(this).forEach(k => rm.call(this, k)); };
+  if (len && len.get) Object.defineProperty(SP, 'length', { configurable: true, get() { return mine(this).length; } });
+  SP.__teamStore = P;
+})();
+
 /* RAW FLOW 공통 — RAW FLOW 기록장(구글 시트) 연결, 이니셜·팀 코드, 이니셜 고르기 창
  * 모든 RAW FLOW 페이지(보드, 미터, 앞으로 힐타임·게이트·자세)가 이 파일 하나를 같이 써요.
  * 이니셜과 팀 코드는 기기마다 한 번만 고르면 모든 RAW FLOW 페이지에 똑같이 적용돼요.
@@ -17,8 +36,10 @@
       trackVenues: arr(t.trackVenues, []).filter(Boolean), raceVenues: arr(t.raceVenues, []).filter(Boolean),
       weather: arr(t.weather, []).filter(v => v && v.id && v.name && isFinite(v.lat) && isFinite(v.lon)), place: str(t.place, ''),
       official: { days: arr(o.days, [0, 3, 6]), min: +o.min > 0 ? +o.min : 4, hours: +o.hours > 0 ? +o.hours : 3 },
-      birthday: /^\d{2}-\d{2}$/.test(t.birthday || '') ? t.birthday : '', birthYear: +t.birthYear || 0
+      birthday: /^\d{2}-\d{2}$/.test(t.birthday || '') ? t.birthday : '', birthYear: +t.birthYear || 0,
+      store: /^[a-z0-9_-]{2,30}$/i.test(t.store || '') ? t.store : ''   // 다른 팀 사이트의 저장 칸 이름표 (RAW FLOW는 빈칸)
     };
+    T.ns = n => T.store ? T.store + '_' + n : n;   // indexedDB·BroadcastChannel 이름도 팀마다 따로
     if (!T.trackVenues.length) T.trackVenues = ['기타'];
     // 공식훈련 요일 글자 (월요일부터: 수·토·일)
     T.officialLabel = T.official.days.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(d => '일월화수목금토'[d]).join('·');
