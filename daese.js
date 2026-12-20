@@ -84,7 +84,10 @@
     adminSame: '관리자 코드가 팀 코드와 같아요. 기록장 스크립트에서 다르게 바꿔 주세요.',
     rider: `명단에 없는 이니셜이라 저장하지 않았어요. ${TEAM.leader}께 이니셜을 넣어 달라고 말해 주세요.`,
     limit: '숫자가 너무 크거나 작아서 저장하지 않았어요. 다시 확인해 주세요.',
-    many: '오늘은 이 도구에 기록을 너무 많이 저장했어요. 내일 다시 해 주세요.'
+    many: '오늘은 이 도구에 기록을 너무 많이 저장했어요. 내일 다시 해 주세요.',
+    codeSame: '팀 코드와 관리자 코드는 달라야 해요.',
+    codeRule: '팀 코드는 4~30자, 관리자 코드는 6~40자로, 띄어쓰기 없이 써 주세요.',
+    action: '기록장 스크립트가 예전 버전이에요. 기록장을 새 버전으로 다시 배포해 주세요.'
   };
   const K_LEFT = 'daese_left';   // 팀을 나간 아이 (보드 대회 결과에서 빼요)
   // 이 기기에서 고른 아이들 (부모님 폰 하나로 아이 여럿 기록할 때 칩으로 바로 바꿔요)
@@ -148,7 +151,7 @@
     return m && m.from === rider ? m.to : rider;
   }
   const lastItems = {};   // 이 폰에서 방금 저장한 기록 (옮길 때 다시 보내려고 기억해요)
-  const QUIET_APPS = () => [EGG_APP, BDAY_APP, PROF_APP, QUIZ_APP];
+  const QUIET_APPS = () => [EGG_APP, BDAY_APP, PROF_APP, QUIZ_APP, RACE_APP];
 
   /** 기록 저장. opts.rider: 이 아이로 (안 주면 지금 고른 아이), opts.quiet: 저장 뒤 '다른 아이로' 줄을 안 띄워요 */
   async function save(app, values, id, opts) {
@@ -824,6 +827,40 @@
     Object.keys(m).forEach(r => { if (!m[r]) delete m[r]; });
     set(K_BDAY, Object.keys(m).length ? JSON.stringify(m) : '');
   }
+  // ---------- 직접 넣은 대회 결과 (관리 모드 보드 › 경기 실적에서 넣어요. 기록장 '대회 입력' 탭) ----------
+  // 연맹 사이트에서 가져온 races.json과 합쳐서 보여 줘요. 같은 날짜·같은 대회 이름·같은 아이면 직접 넣은 쪽으로 바꿔 보여요.
+  // Claude 없이도 대회 결과를 넣을 수 있게 하려고 만들었어요
+  const RACE_APP = '대회 입력', K_RACEIN = 'daese_race_in';
+  const RACE_H = ['날짜', '이니셜', '대회', '경기장', '종목', '모토1(초)', '모토2(초)', '모토3(초)', '준결승(초)', '결승(초)', '가장 빠른 기록(초)', '순위(위)', '비고'];
+  const RACE_T = RACE_H.slice(5, 10);
+  // list 줄: [날짜시간, 이니셜, 기록ID, 대회 날짜(20260906), 대회, 경기장, 종목, 모토1(초)…, 순위(위), 비고] → races.json 줄 모양으로
+  function raceInRows(apps) {
+    const t = (apps || []).find(a => a && a.name === RACE_APP), out = [];
+    if (t && Array.isArray(t.rows)) {
+      const h = (t.headers || []).map(String), ix = k => h.indexOf(k);
+      t.rows.forEach(x => {
+        const v = k => { const i = ix(k); return i < 0 || x[i] == null ? '' : x[i]; };
+        const n = k => { const a = v(k); return typeof a === 'number' ? a : a !== '' && isFinite(+a) ? +a : ''; };
+        const r = String(x[1] || ''), d = String(v('대회 날짜')).replace(/\D/g, ''), name = String(v('대회')).trim();
+        if (!r || d.length !== 8 || !name) return;
+        const ts = RACE_T.map(n), ok = ts.filter(z => typeof z === 'number' && z > 0);
+        out.push({ id: String(x[2] || ''), row: [d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6), r, name, String(v('경기장')).trim(), String(v('종목')).trim(), ...ts, ok.length ? Math.min(...ok) : '', n('순위(위)'), String(v('비고')).trim()] });
+      });
+    }
+    set(K_RACEIN, out.length ? JSON.stringify(out) : '');
+  }
+  /** 직접 넣은 대회 결과 [{ id, row }] (row는 races.json 줄 모양) */
+  function raceIn() { try { const a = JSON.parse(get(K_RACEIN) || '[]'); return Array.isArray(a) ? a.filter(o => o && Array.isArray(o.row)) : []; } catch (e) { return []; } }
+  /** races.json에 직접 넣은 결과를 합쳐요. manual: 직접 넣은 줄 수 */
+  function mergeRaces(j) {
+    j = j && Array.isArray(j.rows) ? j : { rows: [] };
+    const h = j.headers && j.headers.length ? j.headers : RACE_H, mine = raceIn();
+    if (!mine.length) return Object.assign({}, j, { headers: h, manual: 0 });
+    const conv = row => h.map(k => { const i = RACE_H.indexOf(k); return i < 0 ? '' : row[i]; });
+    const key = r => [r[h.indexOf('날짜')], r[h.indexOf('이니셜')], String(r[h.indexOf('대회')]).trim()].join('|');
+    const add = mine.map(o => conv(o.row)), keys = new Set(add.map(key));
+    return Object.assign({}, j, { headers: h, rows: j.rows.filter(r => !keys.has(key(r))).concat(add), manual: add.length });
+  }
   // 첫 화면: 이 폰 아이들 생일을 하루 한 번 기록장에서 받아요 (가벼운 요청, 아이마다 '생일' 탭만)
   async function bdayFetch() {
     if (!API || !get(K_CODE) || !navigator.onLine) return;
@@ -1183,7 +1220,7 @@
     /** 지난번에 받아 둔 명단 (화면을 바로 그리려고. 새 명단은 riders()로) */
     ridersCached: () => { try { const a = JSON.parse(get('daese_roster') || '[]'); return Array.isArray(a) ? a.filter(r => typeof r === 'string') : []; } catch (e) { return []; } },
     /** 기록 탭들 ('숨은비밀' 탭은 빼고, 아이들 찾은 비밀로 따로 챙겨요) */
-    list: () => (listP = call({ action: 'list' }).then(j => { eggRows(j.apps); try { if (get(K_RIDER)) sessionStorage.setItem('daese_egg_got', get(K_RIDER)); } catch (e) {} bdayRows(j.apps); profRows(j.apps); quizRows(j.apps); return (j.apps || []).filter(a => !QUIET_APPS().includes(a.name)); })),
+    list: () => (listP = call({ action: 'list' }).then(j => { eggRows(j.apps); try { if (get(K_RIDER)) sessionStorage.setItem('daese_egg_got', get(K_RIDER)); } catch (e) {} bdayRows(j.apps); raceInRows(j.apps); profRows(j.apps); quizRows(j.apps); return (j.apps || []).filter(a => !QUIET_APPS().includes(a.name)); })),
     /** 한 선수의 옛 기록 (날짜와 숫자만). since를 주면 그 뒤에 들어온 줄만 */
     history: (rider, since, apps) => call({ action: 'history', rider, since: since || '', apps: (apps || []).join(',') }).then(j => j.apps),
     /** 관리자: 새 아이 이니셜 넣기 */
@@ -1233,6 +1270,8 @@
     eggClear,
     /** 생일: bdayOf(이니셜) → 1214 같은 수, isBday(이니셜, 날짜), bdayFetch(), setBday(이니셜, 1214) (관리자) */
     bdayOf,
+    /** 직접 넣은 대회 결과: RACE_APP 탭 이름, raceIn() 줄들, mergeRaces(races.json) 합친 것 */
+    RACE_APP, raceIn, mergeRaces,
     isBday,
     bdayFetch,
     setBday,
@@ -1248,6 +1287,8 @@
     /** 관리자 (지우기). 관리자 코드는 이 기기에만 저장돼요. */
     admin: () => adminGet(),
     setAdmin: c => adminSet(c),
+    /** 관리자: 팀 코드·관리자 코드 바꾸기 (빈 값은 그대로). 성공하면 이 기기에도 새 코드를 넣어요 */
+    setCodes: (team, admin) => call({ action: 'setCodes', newCode: team || '', newAdmin: admin || '', admin: adminGet() }, true).then(j => { if (team) set(K_CODE, team); if (admin) adminSet(admin); return j; }),
     checkAdmin: c => call({ action: 'admin', admin: c }, true),
     del: (app, id) => call({ action: 'delete', app, id, admin: adminGet() }, true),
     /** 관리자: 그 아이 기록을 모두 지우고 명단에서 빼요. left면 팀을 나간 아이로 기억해요 */

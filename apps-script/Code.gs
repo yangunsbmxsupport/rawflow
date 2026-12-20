@@ -30,9 +30,17 @@ const ROSTER = [];
 const AUTO_RENAME = {};
 // ======================================================================================
 
+// 보드 관리 › 코드 바꾸기로 바꾼 코드는 스크립트 속성(teamCode, adminCode)에 들어가고, 위 두 줄보다 먼저 써요.
+// 그래서 코드를 바꿀 때 이 스크립트를 열거나 다시 배포하지 않아도 돼요.
+function codes_() {
+  const pr = PropertiesService.getScriptProperties();
+  return { team: pr.getProperty('teamCode') || TEAM_CODE, admin: pr.getProperty('adminCode') || ADMIN_CODE };
+}
+let CODES = null;
+
 const RIDER_TAB = '선수';
 const FIXED = ['날짜시간', '이니셜', '기록ID'];
-const NOT_RECORDS = ['숨은비밀', '생일', '아이정보', '퀴즈'];   // 훈련 기록이 아닌 탭 (선수 탭의 기록 수에 안 세요)
+const NOT_RECORDS = ['숨은비밀', '생일', '아이정보', '퀴즈', '대회 입력'];   // 훈련 기록이 아닌 탭 (선수 탭의 기록 수에 안 세요)
 const PROF_TAB = '아이정보';                 // 아이마다 몸무게·키·크랭크·자전거·기어·타이어 한 줄 (팀 코드가 있어야 받아요)
 const MAX_ROWS = 3000;               // 탭마다 보드로 보내는 최근 기록 수
 
@@ -46,8 +54,9 @@ function doPost(e) {
 
 function handle_(p) {
   try {
-    if (TEAM_CODE === '여기에-팀코드') return out_({ ok: false, error: 'setup' });
-    if (String(p.code || '') !== TEAM_CODE) return out_({ ok: false, error: 'code' });
+    CODES = codes_();
+    if (CODES.team === '여기에-팀코드') return out_({ ok: false, error: 'setup' });
+    if (String(p.code || '') !== CODES.team) return out_({ ok: false, error: 'code' });
     autoRename_();
     seedRoster_();
     if (ADMIN_ACTIONS.indexOf(p.action) >= 0) {
@@ -62,6 +71,7 @@ function handle_(p) {
       case 'history': return out_({ ok: true, apps: history_(p) });
       case 'save': return withLock_(() => save_(p));
       case 'admin': return out_({ ok: true });
+      case 'setCodes': return withLock_(() => setCodes_(p));
       case 'delete': return withLock_(() => delete_(p));
       case 'deleteRider': return withLock_(() => deleteRider_(p));
       case 'renameRider': return withLock_(() => renameRider_(p));
@@ -75,12 +85,27 @@ function handle_(p) {
 }
 
 // ---------- 관리자 (지우기) ----------
-const ADMIN_ACTIONS = ['admin', 'addRider', 'delete', 'deleteRider', 'renameRider'];   // 새 이니셜도 관리자만 넣어요
+const ADMIN_ACTIONS = ['admin', 'addRider', 'delete', 'deleteRider', 'renameRider', 'setCodes'];   // 새 이니셜도 관리자만 넣어요
 function adminError_(p) {
-  if (!ADMIN_CODE || ADMIN_CODE === '여기에-관리자코드') return 'adminSetup';
-  if (ADMIN_CODE === TEAM_CODE) return 'adminSame';
-  if (String(p.admin || '') !== ADMIN_CODE) { Utilities.sleep(1500); return 'admin'; } // 마구 넣어 보기 늦추기
+  const C = CODES || codes_();
+  if (!C.admin || C.admin === '여기에-관리자코드') return 'adminSetup';
+  if (C.admin === C.team) return 'adminSame';
+  if (String(p.admin || '') !== C.admin) { Utilities.sleep(1500); return 'admin'; } // 마구 넣어 보기 늦추기
   return '';
+}
+
+// 관리자: 팀 코드·관리자 코드 바꾸기 (빈 칸은 그대로). 팀 코드를 바꾸면 모든 기기에서 새 팀 코드를 한 번 넣어요
+function setCodes_(p) {
+  const C = codes_(), t = String(p.newCode || '').trim(), a = String(p.newAdmin || '').trim();
+  const team = t || C.team, admin = a || C.admin;
+  if (!t && !a) return { ok: false, error: 'codeRule' };
+  if (t && (t.length < 4 || t.length > 30 || /\s/.test(t))) return { ok: false, error: 'codeRule' };
+  if (a && (a.length < 6 || a.length > 40 || /\s/.test(a))) return { ok: false, error: 'codeRule' };
+  if (team === admin) return { ok: false, error: 'codeSame' };
+  const pr = PropertiesService.getScriptProperties();
+  if (t) pr.setProperty('teamCode', t);
+  if (a) pr.setProperty('adminCode', a);
+  return { ok: true, team: !!t, admin: !!a };
 }
 
 function withLock_(fn) {

@@ -77,6 +77,19 @@ button.go{background:var(--acc);color:#ffffff;border-color:var(--acc)}
 .resSum{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .resSum span{background:#e0e0e0;border-radius:10px;padding:6px 10px;font-size:14px;color:var(--dim)}
 .resSum b{color:var(--ink);font:800 20px var(--num);margin-right:2px}
+/* 관리 모드: 대회 결과 직접 넣기 */
+.raHint{margin:4px 0 10px;color:var(--dim);font-size:14px}
+.raGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px 10px}
+.raGrid label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--dim);min-width:0}
+.raGrid label.wide{grid-column:1/-1}
+.raGrid input,.raGrid select{font:700 16px "Noto Sans KR",sans-serif;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid #bbbbbb;background:#d9d9d9;color:var(--ink);width:100%;box-sizing:border-box;min-width:0}
+.raBtns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.raBtns button{flex:1 1 140px}
+#raList{margin-top:14px}
+#raList h3{margin:0 0 6px;font-size:15px}
+#raList td button{min-height:36px;padding:0 10px;font-size:14px}
+#raList td:nth-child(3){white-space:normal;min-width:100px}
+#raList td:last-child{white-space:nowrap}
 td.rank{font:800 20px var(--num)}
 td.rank.pod{color:#0b0b0b}
 #dayTable tr.goDay{cursor:pointer}
@@ -248,12 +261,36 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="uline sub" id="lapSeg" role="group" aria-label="랩타임 종류" hidden><button data-k="랩타임" aria-pressed="true">일반 트랙</button><button data-k="BMX 트랙" aria-pressed="false">BMX 트랙</button></div>
   <p id="raceNote" class="raceNote" hidden></p>
   <div id="resView" hidden>
-   <div class="card" style="margin-top:10px">
+   <div class="card" id="resNone" style="margin-top:10px" hidden><p style="margin:0">아직 대회 결과가 없어요.</p></div>
+   <div class="card" id="resPickCard" style="margin-top:10px">
     <div class="chips" id="resRiders" aria-label="선수" style="margin-bottom:10px"></div>
     <div class="resPick"><button id="resPrev" aria-label="이전 대회">◀</button><select id="resSel" aria-label="대회 고르기"></select><button id="resNext" aria-label="다음 대회">▶</button></div>
     <div class="resHead" id="resHead"></div>
    </div>
-   <div class="card" style="margin-top:10px"><h2>우리 팀 결과 (순위 순)</h2><div class="tbl"><table id="resTable"></table></div></div>
+   <div class="card" id="resTblCard" style="margin-top:10px"><h2>우리 팀 결과 (순위 순)</h2><div class="tbl"><table id="resTable"></table></div></div>
+   <div class="card" id="raceAdd" style="margin-top:10px" hidden>
+    <h2>대회 결과 직접 넣기</h2>
+    <p class="raHint">대회가 끝나면 아이마다 한 줄씩 넣어요. 날짜·대회 이름·이니셜이 같은 줄을 다시 넣으면 고쳐 써요. 기록은 초로 써요 (1분 16초 644는 1:16.644).</p>
+    <form id="raForm" autocomplete="off" novalidate>
+     <div class="raGrid">
+      <label>날짜<input type="date" name="d"></label>
+      <label>경기장<input name="venue" list="raVenues" maxlength="20"></label>
+      <label class="wide">대회 이름<input name="name" list="raNames" maxlength="60"></label>
+      <label>이니셜<select name="r"></select></label>
+      <label>종목<input name="cls" list="raCls" maxlength="30" placeholder="예: Boys 10"></label>
+      <label>모토1<input name="m1" inputmode="decimal" placeholder="초"></label>
+      <label>모토2<input name="m2" inputmode="decimal" placeholder="초"></label>
+      <label>모토3<input name="m3" inputmode="decimal" placeholder="초"></label>
+      <label>준결승<input name="semi" inputmode="decimal" placeholder="초"></label>
+      <label>결승<input name="fin" inputmode="decimal" placeholder="초"></label>
+      <label>순위<input name="rank" inputmode="numeric" placeholder="위"></label>
+      <label class="wide">비고<input name="note" maxlength="60" placeholder="예: 3모토파이널, 예선출전"></label>
+     </div>
+     <datalist id="raVenues"></datalist><datalist id="raNames"></datalist><datalist id="raCls"></datalist>
+     <div class="raBtns"><button class="go" type="submit" id="raSave">저장</button><button type="button" id="raClear">새로 쓰기</button></div>
+    </form>
+    <div id="raList"></div>
+   </div>
   </div>
   <div id="anaView">
   <div class="card" style="margin-top:10px">
@@ -314,7 +351,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
  </div>
 </div>
 <script src="../team-config.js?v=91307"></script>
-<script src="../daese.js?v=64"></script>
+<script src="../daese.js?v=65"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -372,13 +409,19 @@ let races = null, racesFresh = false;
 const STATIC = 'daese_board_static';
 function readStatic() { try { return JSON.parse(localStorage.getItem(STATIC) || 'null') || {}; } catch (e) { return {}; } }
 function keepStatic(k, j) { try { const o = readStatic(); o[k] = j; localStorage.setItem(STATIC, JSON.stringify(o)); } catch (e) {} }
+let raceJson = null;   // 받아 둔 races.json (직접 넣은 결과는 기록장에서 와서 그때마다 합쳐요)
 function useRaces(j) {
+  raceJson = j;
+  if (D.mergeRaces) j = D.mergeRaces(j);
   const gone = D.left ? D.left() : [];
   j = Object.assign({}, j, { rows: j.rows.filter(r => !gone.includes(r[1])) });   // 팀을 나간 아이는 대회 결과에서도 빼요
   raceRaw = j;
   const headers = ['날짜시간', '이니셜', '기록ID', ...j.headers.slice(2)], vi = j.headers.indexOf('경기장');
-  races = VENUES.map(p => ({ name: '대회 ' + p, updated: j.updated, headers,
-    rows: j.rows.filter(r => r[vi] === p).map(r => [r[0] + 'T12:00:00+09:00', r[1], 'race-' + r[0] + '-' + r[1], ...r.slice(2)]) }))
+  // 경기장 탭: 팀 설정 raceVenues 먼저, 직접 넣은 결과에 다른 경기장이 있으면 뒤에 붙여요
+  const vs = VENUES.concat([...new Set(j.rows.map(r => String(r[vi] || '').trim()))].filter(p => p && !VENUES.includes(p)).sort());
+  for (const p of vs) if (!META['대회 ' + p]) META['대회 ' + p] = Object.assign({}, META['대회 ' + VENUES[0]] || { main: '가장 빠른 기록(초)', low: ['모토1(초)', '모토2(초)', '모토3(초)', '준결승(초)', '결승(초)', '가장 빠른 기록(초)', '순위(위)'] }, { label: p + ' 기록 변화' });
+  races = vs.map(p => ({ name: '대회 ' + p, updated: j.updated, headers,
+    rows: j.rows.filter(r => String(r[vi] || '').trim() === p).map(r => [r[0] + 'T12:00:00+09:00', r[1], 'race-' + r[0] + '-' + r[1], ...r.slice(2)]) }))
     .filter(a => a.rows.length);
 }
 async function loadRaces() {
@@ -387,7 +430,7 @@ async function loadRaces() {
   try {
     const j = await (await fetch('races.json', { cache: 'no-cache' })).json();
     useRaces(j); keepStatic('races', j); racesFresh = true;
-  } catch (e) { if (!races) races = []; }
+  } catch (e) { if (!races) useRaces({ headers: [], rows: [] }); }
   await pp;
   return races;
 }
@@ -478,6 +521,7 @@ async function load_(seq) {
     if (seq !== loadSeq) return; // 더 나중에 시작한 불러오기가 있어요
     writeCache(apps);
     message('');
+    if (raceJson) useRaces(raceJson);   // 기록장 '대회 입력'(직접 넣은 대회 결과)도 같이 왔어요
     useApps(apps);
     loadedAt = Date.now();
     if (!histBusy.has(V.rider)) $('foot').textContent = '불러온 시각 ' + hm(loadedAt);
@@ -537,7 +581,7 @@ function useApps(apps) {
   // 새로고침하기 전에 보던 탭(주소의 t), 또는 첫 화면 '경기 실적'에서 왔으면(board/?s=race) 대회 결과를 열어요.
   // 대회 탭이면 대회 기록이 온 뒤에 한 번만요
   if (V.want) {
-    const hasR = !!(races && races.length && !V.demo), w = V.want;
+    const hasR = !V.demo && races !== null, w = V.want;   // 대회 결과가 없어도 경기 실적 화면은 열려요 (관리 모드에서 직접 넣어요)
     const needR = w.t ? (w.t === RES || isRaceName(w.t)) : w.s === 'race';
     if (!needR || hasR || V.demo || races !== null) { // 대회 기록을 못 받았으면 기다리지 않고 기본 탭을 열어요
       if (w.t && (w.t === RES ? hasR : V.apps.some(a => a.name === w.t))) V.app = w.t;
@@ -545,7 +589,7 @@ function useApps(apps) {
       V.want = null;
     }
   }
-  if (V.app === RES && !(races && races.length && !V.demo)) V.app = '';
+  if (V.app === RES && V.demo) V.app = '';
   if (V.app !== RES && !V.apps.some(a => a.name === V.app)) V.app = (V.apps.find(a => a.name === '미터') || V.apps[0]).name;
   emptyAdmin(false);
   $('board').hidden = false;
@@ -824,7 +868,10 @@ function drawAll_() {
   $('raceNote').hidden = !inR;
   $('resView').hidden = V.app !== RES; $('anaView').hidden = V.app === RES;
   if (V.app === RES) {
-    $('raceNote').textContent = `대한자전거연맹 BMX 대회 경기실적에서 가져온 2025년부터의 우리 팀 대회 결과예요 (${races[0].updated} 기준). 대회를 고르면 그 대회에 나간 선수 결과가 순위 순으로 나와요. 경기장마다 코스 길이가 달라서, 기록이 얼마나 줄었는지는 같은 경기장 기록끼리 비교해요.`;
+    const auto = raceJson && raceJson.rows && raceJson.rows.length, by = raceRaw && raceRaw.manual;
+    $('raceNote').textContent = (auto ? `대한자전거연맹 BMX 대회 경기실적에서 가져온 우리 팀 대회 결과예요 (${raceJson.updated} 기준).` + (by ? ' 관리자가 직접 넣은 결과도 같이 보여요.' : '') : by ? '관리자가 직접 넣은 우리 팀 대회 결과예요.' : '') +
+      (raceRaw && raceRaw.rows.length ? ' 대회를 고르면 그 대회에 나간 선수 결과가 순위 순으로 나와요. 경기장마다 코스 길이가 달라서, 기록이 얼마나 줄었는지는 같은 경기장 기록끼리 비교해요.' : '');
+    $('raceNote').hidden = !$('raceNote').textContent;
     return drawResults();
   }
   const A = app();
@@ -859,7 +906,10 @@ function raceList() {
 }
 const ymd = s => { const [y, m, d] = s.split('-'); return `${y}.${+m}.${+d}`; };
 function drawResults() {
-  const list = raceList(), FK = '가장 빠른 기록(초)';
+  const list = raceRaw ? raceList() : [], FK = '가장 빠른 기록(초)';
+  $('resNone').hidden = !!list.length; $('resPickCard').hidden = $('resTblCard').hidden = !list.length;
+  drawRaceAdd();
+  if (!list.length) return;
   if (!list.some(x => x.key === V.race)) V.race = list[0].key;
   const i = list.findIndex(x => x.key === V.race), R = list[i];
   $('resSel').innerHTML = list.map(x => `<option value="${esc(x.key)}" ${x.key === V.race ? 'selected' : ''}>${esc(ymd(x.date).slice(2) + ' ' + x.venue + ' · ' + x.name)}</option>`).join('');
@@ -1312,6 +1362,91 @@ function drawTable() {
   $('more').textContent = `더 보기 (${recs.length - V.shown}개 더)`;
 }
 
+// ---------- 대회 결과 직접 넣기 (관리 모드, 경기 실적 › 대회별 결과) ----------
+// 연맹 사이트에서 못 가져오는 대회도 넣을 수 있게, 기록장 '대회 입력' 탭에 아이마다 한 줄씩 저장해요 (Claude 없이도 돼요)
+const RA_T = { m1: '모토1(초)', m2: '모토2(초)', m3: '모토3(초)', semi: '준결승(초)', fin: '결승(초)' };
+// '38.123', '1:16.644' → 초. 비면 '', 못 읽으면 NaN
+const raSec = t => {
+  t = String(t || '').trim().replace(',', '.'); if (!t) return '';
+  const m = t.match(/^(?:(\d{1,2}):)?(\d{1,3}(?:\.\d{1,3})?)$/); if (!m) return NaN;
+  const v = (m[1] ? +m[1] * 60 : 0) + +m[2];
+  return v >= 10 && v <= 600 ? Math.round(v * 1000) / 1000 : NaN;
+};
+const raToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function drawRaceAdd() {
+  const box = $('raceAdd'), on = !!D.raceIn && isAdmin() && V.app === RES;
+  box.hidden = !on; if (!on) return;
+  const F = $('raForm').elements, h = (raceRaw && raceRaw.headers) || [], rows = (raceRaw && raceRaw.rows) || [], ix = k => h.indexOf(k);
+  const opts = a => [...new Set(a.map(x => String(x || '').trim()).filter(Boolean))].map(v => `<option value="${esc(v)}">`).join('');
+  $('raVenues').innerHTML = opts(VENUES.concat(rows.map(x => x[ix('경기장')])));
+  $('raNames').innerHTML = opts(rows.slice().sort((a, b) => a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0).map(x => x[ix('대회')]).slice(0, 200));
+  $('raCls').innerHTML = opts(rows.map(x => x[ix('종목')]).sort());
+  const gone = D.left ? D.left() : [], cur = F.r.value;
+  const rs = D.kidsFirst([...new Set(D.ridersCached().concat(roster || []))].filter(r => r && !gone.includes(r)).sort());
+  F.r.innerHTML = '<option value="">고르기</option>' + rs.map(r => `<option${r === cur ? ' selected' : ''}>${esc(r)}</option>`).join('');
+  if (!F.d.value) F.d.value = raToday();
+  const mine = D.raceIn().slice().sort((a, b) => a.row[0] < b.row[0] ? 1 : a.row[0] > b.row[0] ? -1 : String(a.row[1]).localeCompare(String(b.row[1])));
+  $('raList').innerHTML = !mine.length ? '' : `<h3>직접 넣은 결과 ${mine.length}줄</h3><div class="tbl"><table><thead><tr><th class="txt">날짜</th><th class="txt">이니셜</th><th class="txt">대회</th><th>순위</th><th class="txt">관리</th></tr></thead><tbody>` +
+    mine.map(o => `<tr><td class="txt">${esc(ymd(o.row[0]).slice(2))}</td><td class="txt">${esc(o.row[1])}</td><td class="txt">${esc(o.row[3] + ' · ' + o.row[2])}</td><td>${typeof o.row[11] === 'number' ? o.row[11] + '위' : '–'}</td>` +
+      `<td class="txt"><button data-raedit="${esc(o.id)}">고치기</button> <button class="danger" data-radel="${esc(o.id)}" aria-label="${esc(o.row[1] + ' ' + o.row[2])} 결과 지우기">지우기</button></td></tr>`).join('') + '</tbody></table></div>';
+}
+function raClearKid() {   // 같은 대회 다음 아이를 바로 넣게 날짜·경기장·대회 이름은 남겨요
+  const F = $('raForm').elements;
+  for (const k of ['r', 'cls', 'm1', 'm2', 'm3', 'semi', 'fin', 'rank', 'note']) F[k].value = '';
+}
+$('raClear').addEventListener('click', () => { const F = $('raForm').elements; raClearKid(); F.name.value = ''; F.venue.value = ''; F.d.value = raToday(); });
+$('raForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!isAdmin()) return;
+  const F = e.target.elements, bad = m => { D.toast(m, 'bad'); };
+  const d = F.d.value, name = F.name.value.trim().replace(/\s+/g, ' '), venue = F.venue.value.trim(), r = F.r.value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return bad('대회 날짜를 골라 주세요');
+  if (d > raToday()) return bad('아직 안 온 날짜예요. 대회 날짜를 다시 골라 주세요');
+  if (!venue) return bad('경기장을 써 주세요');
+  if (!name) return bad('대회 이름을 써 주세요');
+  if (!r) return bad('이니셜을 골라 주세요');
+  const vals = { '대회 날짜': +d.replace(/-/g, ''), '대회': name, '경기장': venue, '종목': F.cls.value.trim() };
+  for (const k of Object.keys(RA_T)) {
+    const v = raSec(F[k].value);
+    if (Number.isNaN(v)) { F[k].focus(); return bad(`${bare(RA_T[k])} 기록을 초로 써 주세요. 예: 38.123 또는 1:16.644`); }
+    vals[RA_T[k]] = v;
+  }
+  const rk = F.rank.value.trim();
+  if (rk && !/^[1-9]\d{0,2}$/.test(rk)) { F.rank.focus(); return bad('순위는 숫자로 써 주세요. 예: 3'); }
+  vals['순위(위)'] = rk ? +rk : ''; vals['비고'] = F.note.value.trim();
+  if (!Object.values(RA_T).some(c => vals[c] !== '') && !rk && !vals['비고']) return bad('기록, 순위, 비고 가운데 하나는 넣어 주세요');
+  const same = D.raceIn().find(o => o.row[0] === d && o.row[1] === r && String(o.row[2]).trim() === name);
+  const btn = $('raSave'); btn.disabled = true;
+  try {
+    const j = await D.save(D.RACE_APP, vals, same ? same.id : D.newId(), { rider: r, quiet: true });
+    if (j && j.queued) D.toast('신호가 없어서 이 폰에 보관했어요. 신호가 잡히면 보내요', 'ok');
+    else D.toast(`${r} ${name} 결과를 ${same ? '고쳤어요' : '넣었어요'}`, 'ok');
+    V.race = d + '|' + name; raClearKid();
+    await load();
+  } catch (err) { D.toast(err.message, 'bad'); }
+  finally { btn.disabled = false; }
+});
+$('raList').addEventListener('click', async e => {
+  const ed = e.target.closest('button[data-raedit]'), del = e.target.closest('button[data-radel]');
+  if (!isAdmin() || (!ed && !del)) return;
+  const o = D.raceIn().find(x => x.id === (ed || del).dataset[ed ? 'raedit' : 'radel']); if (!o) return;
+  const R = o.row;
+  if (ed) {
+    const F = $('raForm').elements, n = v => typeof v === 'number' ? String(v) : '';
+    F.d.value = R[0]; F.venue.value = R[3]; F.name.value = R[2]; F.cls.value = R[4];
+    if (![...F.r.options].some(x => x.value === R[1])) F.r.insertAdjacentHTML('beforeend', `<option>${esc(R[1])}</option>`);
+    F.r.value = R[1];
+    ['m1', 'm2', 'm3', 'semi', 'fin'].forEach((k, i) => { F[k].value = n(R[5 + i]); });
+    F.rank.value = n(R[11]); F.note.value = R[12] || '';
+    $('raForm').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    return;
+  }
+  if (!confirm(`${ymd(R[0])} ${R[1]} ${R[2]} 결과를 지울까요?\n지운 결과는 되돌릴 수 없어요.`)) return;
+  del.disabled = true;
+  try { await D.del(D.RACE_APP, o.id); await afterDelete(`${R[1]} ${R[2]} 결과를 지웠어요`); }
+  catch (err) { del.disabled = false; adminFail(err); }
+});
+
 // ---------- 관리자 모드 (관리자 코드를 넣은 기기에서만 지우기) ----------
 const isAdmin = () => !V.demo && !!D.admin();
 // 관리자만 쓰는 기록장 바로가기. 기록장은 정모 님 구글 계정만 열 수 있게 되어 있어서, 다른 사람은 눌러도 못 열어요
@@ -1328,12 +1463,13 @@ async function loadOrphans() {
   drawAdminBar();
 }
 function drawAdminBar() {
+  drawRaceAdd();
   const bar = $('adminBar');
   $('adminBtn').hidden = V.demo;
   $('adminBtn').textContent = isAdmin() ? '관리 끄기' : '관리';
   if (!isAdmin()) { bar.hidden = true; bar.innerHTML = ''; return; }
   const n = V.rider ? V.apps.filter(a => !isRaceName(a.name)).reduce((t, a) => t + a.recs.filter(o => o.rider === V.rider).length, 0) : 0;
-  bar.innerHTML = '<b>관리자 모드예요. 지운 기록은 되돌릴 수 없어요. ⚠️ 표시는 그 아이 평소 기록과 많이 다른 기록이에요.</b>' + (SHEET_URL ? '<a class="sheetBtn" href="' + SHEET_URL + '" target="_blank" rel="noopener">📒 기록장 열기</a>' : '') + '<button data-badges="1">🗝️ 배지 전체 목록</button><button data-addrider="1">➕ 새 아이 넣기</button><button data-bdaylist="1" aria-pressed="' + !!bdayAll + '">🎂 생일 넣기</button>' +
+  bar.innerHTML = '<b>관리자 모드예요. 지운 기록은 되돌릴 수 없어요. ⚠️ 표시는 그 아이 평소 기록과 많이 다른 기록이에요.</b>' + (SHEET_URL ? '<a class="sheetBtn" href="' + SHEET_URL + '" target="_blank" rel="noopener">📒 기록장 열기</a>' : '') + '<button data-badges="1">🗝️ 배지 전체 목록</button><button data-addrider="1">➕ 새 아이 넣기</button><button data-bdaylist="1" aria-pressed="' + !!bdayAll + '">🎂 생일 넣기</button><button data-codes="1">🔑 코드 바꾸기</button>' +
     (bdayAll ? `<span class="orph">생일: ${bdayAll.map(r => { const b = D.bdayOf && D.bdayOf(r); return `<button data-bday="${esc(r)}">${esc(r)} ${b ? `${Math.floor(b / 100)}/${b % 100}` : '넣기'}</button>`; }).join('')}</span>` : '') +
     (V.rider ? `<button data-bday="${esc(V.rider)}">🎂 ${esc(V.rider)} 생일${D.bdayOf && D.bdayOf(V.rider) ? ` (${Math.floor(D.bdayOf(V.rider) / 100)}월 ${D.bdayOf(V.rider) % 100}일)` : ' 넣기'}</button><button data-adult="${esc(V.rider)}">${adult(V.rider) ? `🧒 ${esc(V.rider)} 아이로 바꾸기` : `🧑 ${esc(V.rider)} 어른으로 바꾸기`}</button><button data-rename="${esc(V.rider)}">${esc(V.rider)} 이니셜 바꾸기</button><button class="danger" data-delrider="${esc(V.rider)}">🚪 ${esc(V.rider)} 팀에서 내보내기 (기록 ${n}개)</button>` : '') +
     (orphans.length ? `<span class="orph">아직 기록 없는 아이: ${orphans.map(r => `<button class="danger" data-delrider="${esc(r)}" aria-label="${esc(r)} 팀에서 내보내기">${esc(r)} ✕</button>`).join('')}</span>` : '');
@@ -1419,6 +1555,7 @@ $('adminBar').addEventListener('click', async e => {
     catch (err) { adminFail(err); }
     return;
   }
+  if (e.target.closest('[data-codes]') && isAdmin()) { changeCodes(); return; }
   const rb = e.target.closest('button[data-rename]');
   if (rb && isAdmin()) { renameRider(rb.dataset.rename, rb); return; }
   const b = e.target.closest('button[data-delrider]'); if (!b || !isAdmin()) return;
@@ -1440,6 +1577,24 @@ $('adminBar').addEventListener('click', async e => {
   } catch (err) { b.disabled = false; adminFail(err); }
 });
 
+// 코드 바꾸기: 기록장 스크립트를 열지 않고 팀 코드·관리자 코드를 바꿔요 (팀을 넘겨받은 사람이 처음 한 번 해요)
+async function changeCodes() {
+  if (!confirm('팀 코드와 관리자 코드를 바꿔요.\n\n팀 코드를 바꾸면 모든 폰에서 새 팀 코드를 한 번 다시 넣어야 해요.\n바꾼 코드는 잊지 않게 꼭 적어 두세요.\n\n계속할까요?')) return;
+  const t = prompt('새 팀 코드 (팀원 모두가 쓰는 코드, 4~30자, 띄어쓰기 없이)\n그대로 두려면 비워 두세요.', '');
+  if (t === null) return;
+  const a = prompt('새 관리자 코드 (코치님만 아는 코드, 6~40자, 팀 코드와 다르게)\n그대로 두려면 비워 두세요.', '');
+  if (a === null) return;
+  const T = t.trim(), A = a.trim();
+  if (!T && !A) { D.toast('바꾼 코드가 없어요', 'bad'); return; }
+  if ((T && (T.length < 4 || T.length > 30 || /\s/.test(T))) || (A && (A.length < 6 || A.length > 40 || /\s/.test(A)))) { D.toast('팀 코드는 4~30자, 관리자 코드는 6~40자로, 띄어쓰기 없이 써 주세요', 'bad'); return; }
+  if (T && A && T === A) { D.toast('팀 코드와 관리자 코드는 달라야 해요', 'bad'); return; }
+  if (!confirm(`이렇게 바꿀까요?\n\n팀 코드: ${T || '그대로'}\n관리자 코드: ${A || '그대로'}`)) return;
+  try {
+    await D.setCodes(T, A);
+    D.toast(`${[T && '팀 코드', A && '관리자 코드'].filter(Boolean).join('와 ')}를 바꿨어요. 새 코드를 적어 두세요`, 'ok');
+    drawAdminBar();
+  } catch (err) { adminFail(err); }
+}
 // 이니셜 바꾸기: 모든 도구의 기록이 새 이니셜로 옮겨가고, 옛 이니셜을 쓰던 기기도 저절로 따라와요
 async function renameRider(r, b) {
   const v = prompt(`${r}의 새 이니셜을 써 주세요.\n성까지 영어 세 글자예요. 예: 홍길동 → HGD`, '');

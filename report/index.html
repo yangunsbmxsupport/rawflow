@@ -212,7 +212,7 @@ header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
  <p class="foot" id="foot"></p>
 </main>
 <script src="../team-config.js?v=91307"></script>
-<script src="../daese.js?v=64"></script>
+<script src="../daese.js?v=65"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -507,7 +507,7 @@ function drawRank(rows) {
   }).join('');
 }
 function drawRacesTeam() {
-  const j = RACES;
+  const j = D.mergeRaces ? D.mergeRaces(RACES) : RACES;
   if (!j || !j.rows || !j.rows.length) { $('raceCard').hidden = true; return; }
   const h = j.headers, ix = k => h.indexOf(k), [s, e] = cur(), m = new Map();
   j.rows.forEach(r => {
@@ -600,7 +600,7 @@ function drawCards(R, P, Q, pbs) {
 }
 
 function drawRaces() {
-  const j = RACES;
+  const j = D.mergeRaces ? D.mergeRaces(RACES) : RACES;
   if (!j || !j.rows || !j.rows.length) { $('raceCard').hidden = true; return; }
   const h = j.headers, ix = k => h.indexOf(k), [s, e] = cur();
   const list = j.rows.filter(r => r[1] === V.rider).map(r => ({ r, at: new Date(r[0] + 'T12:00:00+09:00') })).filter(x => x.at >= s && x.at < e).sort((a, b) => a.at - b.at);
