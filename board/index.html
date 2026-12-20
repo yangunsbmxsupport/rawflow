@@ -843,8 +843,8 @@ function drawAll_() {
   if (!A.nums.includes(V.metric)) V.metric = A.nums.includes((META[A.name] || {}).main) ? META[A.name].main : (A.nums[0] || '');
   $('metric').innerHTML = A.nums.map(k => `<option ${k === V.metric ? 'selected' : ''}>${esc(k)}</option>`).join('');
   drawChart(); drawRing(); drawStats(); drawDays(); drawTable(); drawShotBtn(); drawGrapes();
-  // 기록이 하나도 없는 갈래(아직 빈 BMX 트랙)는 빈 항목 칸과 '모든 기록' 접기를 숨겨요
-  $('metric').hidden = !A.nums.length; $('tblTog').parentElement.hidden = !A.recs.length;
+  // 기록이 하나도 없는 갈래(아직 빈 BMX 트랙)는 빈 항목 칸을 숨겨요 ('모든 기록' 칸은 foldTable에서)
+  $('metric').hidden = !A.nums.length;
 }
 
 // ---------- 대회별 결과 ----------
@@ -1271,8 +1271,11 @@ $('table').addEventListener('click', e => {
 const K_TBL = 'daese_board_tbl';
 let tblOpen = (() => { try { return sessionStorage.getItem(K_TBL) === '1'; } catch (e) { return false; } })();
 function foldTable() {
-  const open = tblOpen || isAdmin();
-  $('tblBody').hidden = !open; $('tblTog').hidden = isAdmin();
+  // 기록이 하나도 없는 탭: 표와 접기는 숨기고, 관리 모드면 관리 줄만 보여요 (새 기록장에서 빈 도구 탭에서도 관리를 써요)
+  const A = V.app !== RES && app(), none = !!A && !A.recs.length;
+  const open = !none && (tblOpen || isAdmin());
+  $('tblBody').hidden = !open; $('tblTog').hidden = isAdmin() || none;
+  $('tblTog').parentElement.hidden = none && !isAdmin();
   $('tblTog').setAttribute('aria-expanded', open);
   $('tblTog').textContent = open ? '모든 기록 접기 ▴' : '모든 기록 보기 ▾';
 }
