@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="../icons/dmark-64.png" type="image/png">
+<link rel="apple-touch-icon" href="../icons/app-180.png?v=2">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="RAW FLOW RACING">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RAW FLOW 단체 화면 · 실시간 페달</title>
+<meta name="claude:search" content="RAW FLOW 단체 화면 · 실시간 페달: RAW FLOW RACING BMX 훈련 도구 페이지예요.">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+html{word-break:keep-all;overflow-wrap:break-word}
+:root{color-scheme:light;--bg:#ffffff;--tile:#f3f3f3;--ink:#0b0b0b;--dim:#595959;--acc:#f26a00;--cad:#0099bf;--fire:#d63d00;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0;min-height:0}
+html,body{height:100%;margin:0}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);color:var(--ink);font:15px/1.4 "Noto Sans KR",system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{flex:none;display:flex;align-items:center;gap:10px;padding:6px 8px;background:var(--acc);color:#ffffff}
+.home{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:0 10px;border-radius:12px;background:#ffffff;color:var(--acc);text-decoration:none;font:700 14px "Noto Sans KR",sans-serif;white-space:nowrap}
+.tic{flex:none;display:block;width:30px;height:30px}
+h1{margin:0;font:400 19px/1.1 "Black Han Sans","Noto Sans KR",sans-serif;white-space:nowrap;flex:none}
+h1 a{color:inherit;text-decoration:none}
+#net{margin-left:auto;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 0;text-align:right}
+#net::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#ffffff;opacity:.35;margin-right:6px;vertical-align:-1px}
+#net.on::before{opacity:1;background:#3bffa5;box-shadow:0 0 0 2px #ffffff}
+header button{font:700 14px "Noto Sans KR",sans-serif;min-height:38px;padding:0 12px;border-radius:12px;border:0;background:#ffffff;color:var(--acc);cursor:pointer;flex:none;white-space:nowrap}
+:focus-visible{outline:3px solid var(--cad);outline-offset:2px}
+main{flex:1;display:grid;gap:8px;padding:8px}
+.empty{grid-column:1/-1;align-self:center;justify-self:center;max-width:520px;text-align:center;color:var(--dim);font-size:16px;line-height:1.6}
+.empty b{display:block;color:var(--ink);font:400 24px/1.3 "Black Han Sans","Noto Sans KR",sans-serif;margin-bottom:8px}
+.t{container-type:size;position:relative;background:var(--tile);border:2px solid #d9d9d9;border-radius:16px;padding:1.2cqh 3cqw 1.5cqh;display:flex;flex-direction:column;gap:1cqh;overflow:hidden;transition:border-color .3s,box-shadow .3s}
+.t.go{border-color:#fae3d1}
+.t.fire{border-color:var(--fire);box-shadow:0 0 22px rgba(214,61,0,.55),inset 0 0 26px rgba(214,61,0,.25)}
+.t.gone{opacity:.4}
+.top{flex:none;display:flex;align-items:center;gap:2cqw}
+.who{font:800 clamp(16px,min(15cqh,13cqw),64px)/1 var(--num);letter-spacing:.04em;color:var(--acc)}
+/* 센서 신호가 늦을 때 */
+.pace.slow{background:#ffcfa5;color:#853800}
+.pace{padding:.2em .8em;border-radius:999px;background:#cccccc;color:#000000;font:400 clamp(11px,min(7cqh,5cqw),26px)/1.3 "Black Han Sans","Noto Sans KR",sans-serif;white-space:nowrap}
+.pace.hot{background:var(--acc);color:#ffffff}.pace.fire{background:var(--fire);color:#ffffff}
+.goal{margin-left:auto;flex:none;display:flex;align-items:baseline;gap:.35em;padding:.25em .7em;border-radius:12px;border:1px dashed #aaaaaa;background:#f8f8f8;color:var(--dim);font:700 clamp(11px,min(6.5cqh,4.2cqw),24px)/1.2 "Noto Sans KR",sans-serif;cursor:pointer;white-space:nowrap}
+.goal.set{border-style:solid;border-color:#fae3d1;color:var(--ink)}
+.goal b{font:800 clamp(15px,min(12cqh,8cqw),52px)/1 var(--num);font-variant-numeric:tabular-nums;color:var(--acc)}
+.goal.hit{border-color:#3bffa5}.goal.hit b{color:#1fff99}
+.time{margin-left:2cqw;font:800 clamp(13px,min(9cqh,7cqw),36px)/1 var(--num);font-variant-numeric:tabular-nums;color:var(--dim);white-space:nowrap}
+.time.rec{color:var(--ink)}
+.big{flex:1;display:grid;grid-template-columns:var(--bc,1.25fr 1fr);gap:2cqw;align-items:center}
+.big div{display:flex;align-items:baseline;justify-content:center;gap:.15em;white-space:nowrap}
+.big .v{font:800 min(40cqh,25cqw)/.9 var(--num);font-variant-numeric:tabular-nums}
+.big i{font-style:normal;color:var(--dim);font-size:clamp(11px,min(8cqh,5cqw),28px)}
+.pw .v{color:var(--acc)}.cd .v{color:var(--cad)}.nm .v{color:#b89500}
+.bar{flex:none;height:max(4px,2.2cqh);border-radius:99px;background:#d9d9d9;overflow:hidden}
+.bar span{display:block;height:100%;width:0;background:var(--cad);border-radius:99px;transition:width .4s linear,background .3s}
+.t.fire .bar span{background:var(--fire)}
+.bar.g span{background:var(--acc)}.bar.g.hit span{background:#1fff99}
+.sm{flex:none;display:grid;grid-template-columns:repeat(var(--sc,4),minmax(0,1fr));gap:1.5cqw}
+.sm div{background:#f8f8f8;border-radius:10px;padding:.6cqh 2cqw;overflow:hidden}
+.sm span{display:block;font-size:clamp(10px,min(5.5cqh,3.6cqw),18px);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sm b{display:block;font:800 clamp(13px,min(11cqh,7.5cqw),44px)/1.05 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lost{position:absolute;inset:auto 0 0 0;text-align:center;font:700 clamp(11px,min(6cqh,4cqw),20px) "Noto Sans KR",sans-serif;color:#ffffff;background:#595959;padding:2px}
+/* 칸이 낮으면 아래 작은 숫자 줄 빼기 */
+@container (max-height:150px){.sm{display:none}}
+/* 칸이 좁으면 (폰 세로에서 두 줄로 놓일 때) 이니셜이 세로로 쪼개지거나 숫자가 칸 밖으로 나가지 않게 */
+@container (max-width:340px){.top{flex-wrap:wrap;row-gap:.8cqh}.who{white-space:nowrap}.goal{margin-left:0}.time{margin-left:auto}.big .v{font-size:min(40cqh,17cqw)}.sm{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#itemBox{position:fixed;inset:0;z-index:20;background:rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;padding:16px}#itemBox[hidden]{display:none}
+#itemBox form{width:min(440px,100%);background:#f4f4f4;border-radius:16px;padding:18px}#itemBox h2{margin:0 0 6px;font:400 21px/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:var(--acc)}#itemBox p{margin:6px 0;color:var(--dim);font-size:14px}
+.its{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.its label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;border:1px solid #cccccc;border-radius:10px;background:#f0f0f0;font-weight:700;cursor:pointer}.its input{width:20px;height:20px;accent-color:#f26a00}
+#codeBox,#goalBox{position:fixed;inset:0;z-index:20;background:rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;padding:16px}
+#codeBox[hidden],#goalBox[hidden]{display:none}
+#codeBox form,#goalBox form{width:min(420px,100%);background:#f4f4f4;border-radius:16px;padding:18px}
+#codeBox h2,#goalBox h2{margin:0 0 6px;font:400 21px/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:var(--acc)}
+#codeBox p,#goalBox p{margin:6px 0;color:var(--dim);font-size:14px}
+#codeBox input,#goalBox input{display:block;width:100%;margin-top:10px;min-height:46px;font:700 18px "Noto Sans KR",sans-serif;background:#dddddd;color:#000000;border:1px solid #bbbbbb;border-radius:10px;padding:0 12px}
+#codeErr,#goalErr{color:#a32e00;min-height:1.2em}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.row .left{margin-right:auto}
+.row button{font:700 16px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #bbbbbb;background:#d9d9d9;color:#0b0b0b;cursor:pointer}
+.row .go{background:var(--acc);color:#ffffff;border-color:var(--acc)}
+@media (max-width:560px){h1,.tic{display:none}.home span{display:none}#net{font-size:12px;flex:1 1 calc(100% - 100px)}header{gap:6px;flex-wrap:wrap}header button{flex:1 1 0;padding:0 4px;font-size:13px}}
+/* 폰 세로: 버튼 넷은 둘째 줄에 고르게, 연결 상태 글자는 첫 줄에 잘리지 않게 */
+/* 전체 화면: 머리줄·아래 줄을 숨기고 아이 칸만 크게. 폰·패드는 가로로 돌리면 저절로, 노트북은 전체 화면 버튼으로 */
+body.clean header,body.clean #snBar{display:none!important}
+body.clean.peek header{display:flex!important}body.clean.peek #snBar{display:flex!important}
+#peek{position:fixed;right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));z-index:6;display:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #bbbbbb;background:rgba(244,244,244,.75);color:#0b0b0b;font:700 14px "Noto Sans KR",sans-serif;cursor:pointer}
+#unclean{position:fixed;left:calc(8px + env(safe-area-inset-left));bottom:calc(8px + env(safe-area-inset-bottom));z-index:6;display:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #bbbbbb;background:rgba(244,244,244,.75);color:#0b0b0b;font:700 14px "Noto Sans KR",sans-serif;cursor:pointer}
+body.clean #peek,body.clean #unclean{display:block}
+#emb{position:fixed;left:50%;bottom:calc(6px + env(safe-area-inset-bottom));width:46px;height:46px;margin-left:-23px;z-index:5;display:none;pointer-events:none;opacity:.85}
+body.clean #emb{display:block}body.clean.peek #emb{display:none}
+body.clean{padding-top:env(safe-area-inset-top)}body.clean.peek{padding-top:0}
+/* 아이폰 사파리: 다른 도구처럼 분홍 머리줄을 상태 막대 밑까지 올려요 (위가 검게 번지고 머리줄 글자가 뿌옇게 보이던 것 고침) */
+body{padding-top:0}
+header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inset-top))}
+</style>
+</head>
+<body>
+<header><a class="home" href="../" title="RAW FLOW 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a><a class="home" href="../meter/" title="RAW FLOW 페달로 돌아가기"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4 7.5 12l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>RAW FLOW 페달</span></a><img class="tic" src="../icons/meter.svg" alt="" width="30" height="30"><h1><a href="./" title="새로고침">단체 화면</a></h1><span id="net">연결 중…</span><button id="fsBtn" title="아이 칸만 크게 보여요">전체 화면</button><button id="itemBtn" title="아이 칸에 보일 항목 고르기">항목</button><button id="senBtn" title="이 기기에 케이던스 센서나 파워미터를 직접 붙여요 (단체 훈련)">센서 붙이기</button><button id="codeBtn">팀 코드</button></header>
+<main id="grid" aria-live="off"></main>
+<img id="emb" src="../icons/dmark-96.webp" alt="" width="46" height="46" loading="lazy"><button id="unclean">원래 화면</button><button id="peek" aria-label="메뉴 보기">메뉴</button>
+<div id="codeBox" hidden>
+ <form id="codeForm">
+  <h2>팀 코드</h2>
+  <p>아이들 폰과 같은 팀 코드를 쓰는 화면에만 아이들 숫자가 나와요. 코치님께 받은 코드를 넣어 주세요.</p>
+  <input id="codeIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="코치님께 받은 코드">
+  <p id="codeErr"></p>
+  <div class="row"><button type="button" id="codeCancel">닫기</button><button class="go" id="codeOk">확인</button></div>
+ </form>
+</div>
+<div id="itemBox" hidden>
+ <form id="itemForm">
+  <h2>보이는 항목</h2>
+  <p>고른 항목이 모든 아이 칸에 똑같이 나와요. 이 화면 기기에만 저장돼요. 적게 고를수록 숫자가 커져요.</p>
+  <div class="its" id="itemList"></div>
+  <p id="itemErr" style="color:#a32e00;min-height:1.2em"></p>
+  <div class="row"><button type="button" class="left" id="itemReset">처음대로</button><button type="button" id="itemCancel">닫기</button><button class="go">확인</button></div>
+ </form>
+</div>
+<div id="goalBox" hidden>
+ <form id="goalForm">
+  <h2 id="goalT">목표 파워</h2>
+  <p>이 아이 칸에 지금 파워가 목표의 몇 %인지 크게 보여 줘요. 목표는 이 화면 기기에만 저장돼요.</p>
+  <input id="goalIn" type="number" inputmode="numeric" min="20" max="2000" step="5" placeholder="예: 250 (W)">
+  <p id="goalErr"></p>
+  <div class="row"><button type="button" class="left" id="goalDel">목표 지우기</button><button type="button" id="goalCancel">닫기</button><button class="go">확인</button></div>
+ </form>
+</div>
+<script src="../team-config.js?v=1"></script>
+<script src="../daese.js?v=61"></script>
+<script src="../live.js?v=1"></script>
+<script src="sensors.js?v=7"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const D = window.Daese, L = window.DaeseLive;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FIRE = 200, LOST = 5000, DROP = 90000;
+const demo = new URLSearchParams(location.search).has('demo');
+const riders = new Map(); // 키 -> { d, at(받은 시각), el, order }
+let order = 0, handle = null;
+
+// ---------- 받은 값 정리 ----------
+function onData(d) {
+  if (!d || typeof d.ts !== 'number') return;
+  const key = String(d.r || ('?' + String(d.dev || '').slice(0, 3))).slice(0, 8);
+  let x = riders.get(key);
+  if (x && x.d.dev === d.dev && d.ts <= x.d.ts) return; // 같은 값이 두 서버로 두 번 오면 하나만
+  if (d.bye) { if (x) { x.at = Date.now() - LOST; x.bye = true; } return; }
+  if (!x) { x = { order: order++, key }; riders.set(key, x); layout(); }
+  x.d = d; x.at = Date.now(); x.bye = false;
+}
+
+// ---------- 보이는 항목 (코치가 고르고, 모든 아이 칸에 똑같이. 이 기기에만 저장) ----------
+const ITEMS = [['pw', '파워', 'big', 'W'], ['cd', '케이던스', 'big', 'rpm'], ['nm', '페달 힘', 'big', 'Nm'], ['wk', '체중당 파워', 'sm'], ['sp', '속도', 'sm'], ['ap', '평균 파워', 'sm'], ['mp', '최대 파워', 'sm'], ['lr', '좌:우', 'sm'], ['goal', '목표 %', 'top'], ['time', '탄 시간', 'top']];
+const IK = 'daese_live_items', I_DEF = ['pw', 'cd', 'wk', 'sp', 'ap', 'mp', 'goal', 'time'];
+let shown = (() => { try { const a = JSON.parse(localStorage.getItem(IK) || 'null'); return Array.isArray(a) && a.some(k => ITEMS.some(i => i[0] === k && i[2] === 'big')) ? a : I_DEF; } catch (e) { return I_DEF; } })();
+const has = k => shown.includes(k);
+function tileHTML() {
+  const big = ITEMS.filter(i => i[2] === 'big' && has(i[0])), sm = ITEMS.filter(i => i[2] === 'sm' && has(i[0]));
+  return `<div class="top"><span class="who"></span><span class="pace"></span>${has('goal') ? '<button type="button" class="goal" title="목표 파워 정하기"></button>' : ''}${has('time') ? '<span class="time"></span>' : ''}</div>
+<div class="big" style="--bc:${big.map((i, n) => n === 0 && i[0] === 'pw' && big.length > 1 ? '1.25fr' : '1fr').join(' ')}">${big.map(i => `<div class="${i[0]}"><span class="v">--</span><i>${i[3]}</i></div>`).join('')}</div>
+<div class="bar"><span></span></div>
+${sm.length ? `<div class="sm" style="--sc:${sm.length}">${sm.map(i => `<div><span>${i[1]}</span><b class="${i[0]}">--</b></div>`).join('')}</div>` : ''}`;
+}
+function rebuild() { for (const x of riders.values()) { if (x.el) x.el.remove(); x.el = null; } lastN = -1; layout(); draw(); }
+function itemsOpen() {
+  $('itemList').innerHTML = ITEMS.map(i => `<label><input type="checkbox" value="${i[0]}"${has(i[0]) ? ' checked' : ''}>${i[1]}</label>`).join('');
+  $('itemErr').textContent = ''; $('itemBox').hidden = false;
+}
+$('itemBtn').onclick = itemsOpen;
+$('itemCancel').onclick = () => { $('itemBox').hidden = true; };
+$('itemReset').onclick = () => { $('itemList').querySelectorAll('input').forEach(c => { c.checked = I_DEF.includes(c.value); }); };
+$('itemForm').onsubmit = e => {
+  e.preventDefault();
+  const a = [...$('itemList').querySelectorAll('input:checked')].map(c => c.value);
+  if (!a.some(k => ITEMS.some(i => i[0] === k && i[2] === 'big'))) { $('itemErr').textContent = '파워·케이던스·페달 힘 가운데 하나는 골라 주세요.'; return; }
+  shown = a; try { localStorage.setItem(IK, JSON.stringify(a)); } catch (er) {}
+  $('itemBox').hidden = true; rebuild();
+};
+
+// ---------- 칸 크기: 화면에 다 들어가게 줄·칸 수를 골라요 ----------
+let lastN = -1;
+function layout() {
+  const g = $('grid'), n = riders.size;
+  if (!n) {
+    g.style.gridTemplateColumns = g.style.gridTemplateRows = '';
+    g.innerHTML = `<div class="empty"><b>아이들을 기다리는 중</b>아이들이 자기 폰에서 <b style="display:inline;font:700 16px 'Noto Sans KR'">RAW FLOW 페달</b>을 켜고 페달을 돌리면 여기에 한 명씩 칸이 생겨요. 이 화면과 같은 팀 코드를 쓰는 폰만 나와요. 칸 위쪽 <b style="display:inline;font:700 16px 'Noto Sans KR'">목표</b>를 누르면 아이마다 목표 파워를 정해 지금 몇 %인지 볼 수 있어요.<br>단체 훈련 때는 오른쪽 위 <b style="display:inline;font:700 16px 'Noto Sans KR'">센서 붙이기</b>로 이 기기에 아이들 센서를 바로 붙여도 돼요.</div>`;
+    lastN = 0; return;
+  }
+  const r = g.getBoundingClientRect(), W = r.width - 16, H = r.height - 16, gap = 8;
+  let best = 1, score = -1;
+  for (let c = 1; c <= n; c++) {
+    const rows = Math.ceil(n / c), w = (W - gap * (c - 1)) / c, h = (H - gap * (rows - 1)) / rows;
+    const s = Math.min(w / 1.55, h); // 칸 하나가 가로:세로 1.55:1 쯤일 때 숫자가 가장 커요
+    if (s > score) { score = s; best = c; }
+  }
+  g.style.gridTemplateColumns = `repeat(${best},minmax(0,1fr))`;
+  g.style.gridTemplateRows = `repeat(${Math.ceil(n / best)},minmax(0,1fr))`;
+  if (lastN === 0) g.innerHTML = '';
+  lastN = n;
+  [...riders.values()].sort((a, b) => a.order - b.order).forEach(x => {
+    if (!x.el) {
+      x.el = document.createElement('div'); x.el.className = 't'; x.el.dataset.k = x.key;
+      x.el.innerHTML = tileHTML();
+    }
+    g.appendChild(x.el);
+  });
+}
+window.addEventListener('resize', () => { lastN = -1; layout(); });
+
+// ---------- 화면 그리기 (0.25초마다) ----------
+const pace = r => r < 1 ? '멈춤' : r < 60 ? '천천히' : r < 95 ? '보통' : r < 130 ? '빠르게!' : r < FIRE ? '전력 질주!' : '불꽃 질주!';
+const clock = s => { const t = Math.floor(s || 0), m = Math.floor(t / 60), x = t % 60; return `${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}`; };
+const num = (v, f) => v == null || v === '' || !isFinite(v) ? '--' : f ? (+v).toFixed(1) : Math.round(v);
+const DUMMY = document.createElement('i');
+function draw() {
+  const now = Date.now();
+  let changed = false;
+  for (const [k, x] of riders) if (now - x.at > (x.bye ? 15000 : DROP)) { if (x.el) x.el.remove(); riders.delete(k); changed = true; }
+  if (changed) { lastN = -1; layout(); }
+  for (const x of riders.values()) {
+    if (!x.el) continue;
+    const d = x.d, el = x.el, q = s => el.querySelector(s) || DUMMY;
+    const lost = now - x.at > LOST;
+    const c = lost || !d.live ? 0 : +d.c || 0;
+    q('.who').textContent = x.key;
+    const pc = q('.pace'); pc.textContent = lost ? (x.bye ? '나감' : '끊김') : d.q === 2 ? '센서 신호 끊김' : d.q === 1 ? '센서 신호 느림' : pace(c);   // q: 단체 화면에 직접 붙인 센서의 수신 상태
+    pc.className = 'pace' + (d.q && !lost ? ' slow' : c >= FIRE ? ' fire' : c >= 95 ? ' hot' : '');
+    const tm = q('.time'); tm.textContent = d.t > 0 ? clock(d.t) : ''; tm.className = 'time' + (d.rec ? ' rec' : '');
+    q('.pw .v').textContent = lost ? '--' : num(d.p);
+    q('.cd .v').textContent = lost || !d.live ? '--' : num(d.c);
+    q('.nm .v').textContent = lost || !d.live || d.p == null || !(d.c >= 10) ? '--' : Math.round(d.p / (d.c * Math.PI / 30));   // 페달 힘(Nm) = 파워 ÷ 회전 속도
+    q('.lr').textContent = lost || d.lb == null ? '--' : `${d.lb}:${100 - d.lb}`;
+    const goal = has('goal') ? goals[x.key] : null, gb = q('.goal'), bar = q('.bar');
+    const pct = goal && !lost && d.p != null ? Math.round(d.p / goal * 100) : null;
+    gb.className = 'goal' + (goal ? ' set' : '') + (pct >= 100 ? ' hit' : '');
+    if (gb !== DUMMY) gb.innerHTML = goal ? `목표 ${goal}W <b>${pct == null ? '--' : pct}%</b>` : '목표 정하기';
+    bar.className = 'bar' + (goal ? ' g' : '') + (pct >= 100 ? ' hit' : '');
+    (el.querySelector('.bar span') || DUMMY).style.width = (goal ? Math.min(100, (pct || 0)) : Math.min(100, c / FIRE * 100)) + '%';
+    q('.wk').textContent = lost ? '--' : num(d.w, 1);
+    q('.sp').textContent = lost ? '--' : num(d.s, 1);
+    q('.ap').textContent = num(d.ap);
+    q('.mp').textContent = num(d.mp);
+    el.classList.toggle('fire', c >= FIRE);
+    el.classList.toggle('go', !lost && c > 0 && c < FIRE);
+    el.classList.toggle('gone', lost);
+  }
+  const live = handle ? handle.count() : 0;
+  const net = $('net');
+  net.className = live || demo ? 'on' : '';
+  net.textContent = demo ? '예시 화면' : live ? `실시간 연결됨 · ${[...riders.values()].filter(x => now - x.at <= LOST).length}명` : '중계 서버에 연결 중…';
+}
+
+// ---------- 아이마다 목표 파워 (이 화면 기기에만 저장) ----------
+const GK = 'daese_live_goals';
+let goals = (() => { try { const g = JSON.parse(localStorage.getItem(GK) || '{}'); return g && typeof g === 'object' ? g : {}; } catch (e) { return {}; } })();
+const saveGoals = () => { if (demo) return; try { localStorage.setItem(GK, JSON.stringify(goals)); } catch (e) {} };
+let goalKey = '';
+$('grid').addEventListener('click', e => {
+  const b = e.target.closest('.goal'); if (!b) return;
+  goalKey = b.closest('.t').dataset.k;
+  $('goalT').textContent = goalKey + ' 목표 파워 (W)';
+  $('goalIn').value = goals[goalKey] || ''; $('goalErr').textContent = '';
+  $('goalDel').hidden = !goals[goalKey];
+  $('goalBox').hidden = false; $('goalIn').focus();
+});
+$('goalCancel').onclick = () => { $('goalBox').hidden = true; };
+$('goalDel').onclick = () => { delete goals[goalKey]; saveGoals(); $('goalBox').hidden = true; draw(); };
+$('goalForm').onsubmit = e => {
+  e.preventDefault();
+  const v = Math.round(+$('goalIn').value);
+  if (!(v >= 20 && v <= 2000)) { $('goalErr').textContent = '20에서 2000 사이 숫자(W)로 넣어 주세요.'; return; }
+  goals[goalKey] = v; saveGoals(); $('goalBox').hidden = true; draw();
+};
+
+// ---------- 팀 코드 ----------
+function askCode(msg) {
+  $('codeIn').value = D ? D.code() : ''; $('codeErr').textContent = msg || '';
+  $('codeBox').hidden = false; $('codeIn').focus();
+}
+$('codeBtn').onclick = () => askCode();
+$('codeCancel').onclick = () => { $('codeBox').hidden = true; };
+$('codeForm').onsubmit = async e => {
+  e.preventDefault();
+  const c = $('codeIn').value.trim();
+  if (!c) { $('codeErr').textContent = '팀 코드를 넣어 주세요.'; return; }
+  const before = D.code();
+  D.setCode(c);
+  if (D.configured) {
+    $('codeErr').textContent = '확인하는 중…'; $('codeOk').disabled = true;
+    try { await D.riders(); }
+    catch (err) { $('codeOk').disabled = false; if (err.kind === 'code') { D.setCode(before); $('codeErr').textContent = err.message; return; } }
+    $('codeOk').disabled = false;
+  }
+  $('codeBox').hidden = true;
+  start();
+};
+
+async function start() {
+  if (handle) { handle.stop(); handle = null; }
+  riders.forEach(x => x.el && x.el.remove()); riders.clear(); lastN = -1; layout();
+  const code = D && D.code();
+  if (!code) { askCode(); return; }
+  try { handle = await L.listen(code, onData); }
+  catch (e) { $('net').textContent = '이 브라우저는 실시간 화면을 못 열어요 (https 주소로 열어 주세요)'; }
+}
+
+// ---------- 예시 ----------
+function runDemo() {
+  const kids = [['HGD', 34, 92], ['KMS', 41, 118], ['LJH', 29, 76], ['PSY', 38, 160], ['JSH', 45, 205]];
+  goals = { HGD: 230, KMS: 380, PSY: 600 };
+  const st = kids.map(() => ({ t: 0, ap: 0, mp: 0, n: 0 }));
+  setInterval(() => {
+    const tt = Date.now() / 1000;
+    kids.forEach(([r, kg, base], i) => {
+      const s = st[i], c = Math.max(0, base + 18 * Math.sin(tt / 3 + i) + 6 * Math.sin(tt * 1.7 + i * 2));
+      const p = Math.round(c * c * 0.021 + kg * 1.2), sp = c * 2.75 * 1.515 * 60 / 1000;
+      s.t += 0.5; s.n++; s.ap += (p - s.ap) / s.n; s.mp = Math.max(s.mp, p);
+      onData({ r, dev: 'demo' + i, ts: Date.now(), live: 1, rec: 1, c: Math.round(c), p, w: p / kg, s: sp, ap: Math.round(s.ap), mp: s.mp, t: s.t });
+    });
+  }, 500);
+}
+
+// ---------- 화면 켜 두기, 전체 화면 ----------
+let wake = null;
+async function keepAwake() { if (!('wakeLock' in navigator) || wake) return; try { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+// 폰·패드(손가락 화면)는 가로로 돌리면 저절로 전체 화면, 세로로 돌리면 원래대로. 노트북은 전체 화면 버튼 (Esc로 나가요)
+const fsOk = document.fullscreenEnabled || document.webkitFullscreenEnabled;
+const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const touchLand = matchMedia('(pointer: coarse) and (orientation: landscape)');
+let manual = false, peekT = 0;
+function setClean() {
+  const on = manual || (touchLand.matches && !touchLand._off) || isFs();
+  document.body.classList.toggle('clean', on);
+  if (!on) document.body.classList.remove('peek');
+  $('fsBtn').textContent = on ? '전체 화면 끄기' : '전체 화면';
+  lastN = -1; layout();
+}
+function peek(on) {
+  clearTimeout(peekT);
+  document.body.classList.toggle('peek', on);
+  $('peek').textContent = on ? '메뉴 닫기' : '메뉴';
+  if (on) peekT = setTimeout(() => peek(false), 8000);
+  lastN = -1; layout();
+}
+$('unclean').onclick = () => { if (document.body.classList.contains('clean')) $('fsBtn').onclick(); };
+$('peek').onclick = () => peek(!document.body.classList.contains('peek'));
+$('fsBtn').onclick = () => {
+  const on = document.body.classList.contains('clean');
+  if (on) {
+    manual = false; peek(false);
+    if (touchLand.matches) touchLand._off = true;   // 가로인 채로 끄면 다시 돌릴 때까지 꺼 둬요
+    if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  } else {
+    manual = true; keepAwake();
+    if (fsOk) { const el = document.documentElement; try { const r = (el.requestFullscreen || el.webkitRequestFullscreen).call(el); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+  }
+  setClean();
+};
+const onLand = () => { touchLand._off = false; setClean(); };
+if (touchLand.addEventListener) touchLand.addEventListener('change', onLand); else if (touchLand.addListener) touchLand.addListener(onLand);
+['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (!isFs()) manual = false; setClean(); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('codeBox').hidden = true; $('goalBox').hidden = true; $('itemBox').hidden = true; } });
+
+layout();
+keepAwake();
+setClean();
+setInterval(draw, 250);
+// 단체 훈련: 이 기기에 센서를 직접 붙여요 (sensors.js). 붙인 아이도 다른 칸처럼 나오고, 다른 단체 화면에도 보내요
+if (!demo && window.DaeseSensors) {
+  window.DaeseSensorsCount = n => { $('senBtn').textContent = n ? `센서 ${n}` : '센서 붙이기'; };
+  DaeseSensors.mount({ onPack: onData, after: $('grid') });
+  $('senBtn').onclick = () => DaeseSensors.open();
+} else $('senBtn').hidden = true;
+if (demo) { $('codeBtn').hidden = true; runDemo(); } else start();
+}
+</script>
+</body>
+</html>
