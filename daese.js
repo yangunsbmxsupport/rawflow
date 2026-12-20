@@ -37,7 +37,8 @@
       weather: arr(t.weather, []).filter(v => v && v.id && v.name && isFinite(v.lat) && isFinite(v.lon)), place: str(t.place, ''),
       official: { days: arr(o.days, [0, 3, 6]), min: +o.min > 0 ? +o.min : 4, hours: +o.hours > 0 ? +o.hours : 3 },
       birthday: /^\d{2}-\d{2}$/.test(t.birthday || '') ? t.birthday : '', birthYear: +t.birthYear || 0,
-      store: /^[a-z0-9_-]{2,30}$/i.test(t.store || '') ? t.store : ''   // 다른 팀 사이트의 저장 칸 이름표 (RAW FLOW는 빈칸)
+      store: /^[a-z0-9_-]{2,30}$/i.test(t.store || '') ? t.store : '',   // 다른 팀 사이트의 저장 칸 이름표 (RAW FLOW는 빈칸)
+      sheet: /^https:\/\/docs\.google\.com\/spreadsheets\//.test(t.sheet || '') ? t.sheet : ''   // 관리자 '기록장 열기' 단추 (비우면 단추 없음)
     };
     T.ns = n => T.store ? T.store + '_' + n : n;   // indexedDB·BroadcastChannel 이름도 팀마다 따로
     if (!T.trackVenues.length) T.trackVenues = ['기타'];

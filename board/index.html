@@ -201,6 +201,7 @@ body.bOnly main>*:not(#bPage){display:none!important}
 .footRow{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
 .footRow .foot{margin:0}
 .linkBtn{background:none;border:0;color:var(--dim);text-decoration:underline;font-weight:400;font-size:13px;min-height:36px;padding:0 6px}
+#emptyAdm{margin-top:10px}
 #adminBar{background:#fadfd5;border:1px solid #edac94;border-radius:12px;padding:8px 12px;margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:#662000}
 #adminBar[hidden]{display:none}
 #adminBar b{margin-right:auto}
@@ -235,6 +236,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
 <main>
  <div data-ds-outbox hidden></div>
  <div id="msg" class="card" hidden></div>
+ <div id="emptyAdm" hidden></div>
  <div id="demoNote" hidden>예시 데이터예요. 실제 기록이 아니에요. 기록장을 연결하면 팀 기록이 나와요.</div>
  <section id="bPage" aria-label="배지">
   <div class="bpTop"><a href="#" id="bBack">← 보드로</a><h2 id="bTitle"></h2></div>
@@ -312,7 +314,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
  </div>
 </div>
 <script src="../team-config.js?v=69842"></script>
-<script src="../daese.js?v=62"></script>
+<script src="../daese.js?v=63"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -483,7 +485,7 @@ async function load_(seq) {
     fromCache = false;
     if (seq !== loadSeq) return;
     busy(false);
-    if (e.kind === 'code') { clearCache(); forgetHist(); roster = []; rosterAsked = false; V.apps = []; $('board').hidden = true; D.setCode(''); return load(); }
+    if (e.kind === 'code') { clearCache(); forgetHist(); roster = []; rosterAsked = false; V.apps = []; $('board').hidden = true; emptyAdmin(false); D.setCode(''); return load(); }
     if (V.apps.length && !V.demo) {
       // 화면에 기록이 있으면 그대로 두고, 새 기록을 못 받았다고만 알려 줘요.
       const c = readCache();
@@ -523,8 +525,8 @@ function useApps(apps) {
     if (rs.length && D.once('bday-board-' + rs.join(','))) D.toast(`🎂 오늘은 ${rs.join(', ')} 생일이에요! 축하해 주세요`, 'ok');
   }, 1500);
   if (!V.apps.length) {
-    message('<p><b>아직 기록이 하나도 없어요.</b></p><p>RAW FLOW 페달에서 10초 넘게 타고 끝·저장을 누르면 여기에 첫 기록이 생겨요.</p>');
-    $('board').hidden = true; return;
+    message('<p><b>아직 기록이 하나도 없어요.</b></p><p>RAW FLOW 페달에서 10초 넘게 타고 끝·저장을 누르면 여기에 첫 기록이 생겨요.</p><p>처음이면 아래 <b>관리</b>에서 관리자 코드를 넣고 <b>➕ 새 아이 넣기</b>로 이니셜부터 만들어요.</p>');
+    $('board').hidden = true; emptyAdmin(true); return;
   }
   // 새로고침하기 전에 보던 탭(주소의 t), 또는 첫 화면 '경기 실적'에서 왔으면(board/?s=race) 대회 결과를 열어요.
   // 대회 탭이면 대회 기록이 온 뒤에 한 번만요
@@ -539,6 +541,7 @@ function useApps(apps) {
   }
   if (V.app === RES && !(races && races.length && !V.demo)) V.app = '';
   if (V.app !== RES && !V.apps.some(a => a.name === V.app)) V.app = (V.apps.find(a => a.name === '미터') || V.apps[0]).name;
+  emptyAdmin(false);
   $('board').hidden = false;
   drawAll();
   if (D.fest && D.fest() === 'fools' && !V.foolDone && D.once('fools-board')) { // 숨은 재미: 만우절에는 그래프가 잠깐 뒤집혀요
@@ -1302,7 +1305,7 @@ function drawTable() {
 // ---------- 관리자 모드 (관리자 코드를 넣은 기기에서만 지우기) ----------
 const isAdmin = () => !V.demo && !!D.admin();
 // 관리자만 쓰는 기록장 바로가기. 기록장은 정모 님 구글 계정만 열 수 있게 되어 있어서, 다른 사람은 눌러도 못 열어요
-const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1QHg4CFYSEtFzkjcaC5Ux39-zm1Eo10TglOJzu57rM70/edit';
+const SHEET_URL = D.team.sheet;
 let orphans = []; // 명단에는 있는데 기록이 하나도 없는 이니셜
 let bdayAll = null; // 관리: 생일 넣기 목록 (명단 전체, 아직 기록 없는 아이도)
 async function loadOrphans() {
@@ -1320,20 +1323,28 @@ function drawAdminBar() {
   $('adminBtn').textContent = isAdmin() ? '관리 끄기' : '관리';
   if (!isAdmin()) { bar.hidden = true; bar.innerHTML = ''; return; }
   const n = V.rider ? V.apps.filter(a => !isRaceName(a.name)).reduce((t, a) => t + a.recs.filter(o => o.rider === V.rider).length, 0) : 0;
-  bar.innerHTML = '<b>관리자 모드예요. 지운 기록은 되돌릴 수 없어요. ⚠️ 표시는 그 아이 평소 기록과 많이 다른 기록이에요.</b><a class="sheetBtn" href="' + SHEET_URL + '" target="_blank" rel="noopener">📒 기록장 열기</a><button data-badges="1">🗝️ 배지 전체 목록</button><button data-addrider="1">➕ 새 아이 넣기</button><button data-bdaylist="1" aria-pressed="' + !!bdayAll + '">🎂 생일 넣기</button>' +
+  bar.innerHTML = '<b>관리자 모드예요. 지운 기록은 되돌릴 수 없어요. ⚠️ 표시는 그 아이 평소 기록과 많이 다른 기록이에요.</b>' + (SHEET_URL ? '<a class="sheetBtn" href="' + SHEET_URL + '" target="_blank" rel="noopener">📒 기록장 열기</a>' : '') + '<button data-badges="1">🗝️ 배지 전체 목록</button><button data-addrider="1">➕ 새 아이 넣기</button><button data-bdaylist="1" aria-pressed="' + !!bdayAll + '">🎂 생일 넣기</button>' +
     (bdayAll ? `<span class="orph">생일: ${bdayAll.map(r => { const b = D.bdayOf && D.bdayOf(r); return `<button data-bday="${esc(r)}">${esc(r)} ${b ? `${Math.floor(b / 100)}/${b % 100}` : '넣기'}</button>`; }).join('')}</span>` : '') +
     (V.rider ? `<button data-bday="${esc(V.rider)}">🎂 ${esc(V.rider)} 생일${D.bdayOf && D.bdayOf(V.rider) ? ` (${Math.floor(D.bdayOf(V.rider) / 100)}월 ${D.bdayOf(V.rider) % 100}일)` : ' 넣기'}</button><button data-adult="${esc(V.rider)}">${adult(V.rider) ? `🧒 ${esc(V.rider)} 아이로 바꾸기` : `🧑 ${esc(V.rider)} 어른으로 바꾸기`}</button><button data-rename="${esc(V.rider)}">${esc(V.rider)} 이니셜 바꾸기</button><button class="danger" data-delrider="${esc(V.rider)}">🚪 ${esc(V.rider)} 팀에서 내보내기 (기록 ${n}개)</button>` : '') +
     (orphans.length ? `<span class="orph">아직 기록 없는 아이: ${orphans.map(r => `<button class="danger" data-delrider="${esc(r)}" aria-label="${esc(r)} 팀에서 내보내기">${esc(r)} ✕</button>`).join('')}</span>` : '');
   bar.hidden = false;
 }
+// 기록이 하나도 없는 새 기록장에서도 관리(새 아이 넣기)를 써야 해서, 관리 버튼과 관리 줄을 빈 안내 아래로 잠깐 옮겨요
+const admHome = { bar: [$('adminBar').parentNode, $('adminBar').nextSibling], foot: [$('adminBtn').parentNode.parentNode, $('adminBtn').parentNode.nextSibling] };
+function emptyAdmin(on) {
+  const box = $('emptyAdm'), bar = $('adminBar'), foot = $('adminBtn').parentNode;
+  if (on) { box.append(bar, foot); box.hidden = false; drawAdminBar(); }
+  else if (box.contains(bar)) { admHome.bar[0].insertBefore(bar, admHome.bar[1]); admHome.foot[0].insertBefore(foot, admHome.foot[1]); box.hidden = true; }
+}
+const drawAdm = () => $('emptyAdm').contains($('adminBar')) ? drawAdminBar() : drawTable();
 function adminFail(e) {
-  if (e.kind === 'admin' || e.kind === 'adminSetup' || e.kind === 'adminSame') { D.setAdmin(''); drawTable(); }
+  if (e.kind === 'admin' || e.kind === 'adminSetup' || e.kind === 'adminSame') { D.setAdmin(''); drawAdm(); }
   D.toast(e.message, 'bad');
 }
 async function afterDelete(msg) { D.toast(msg, 'ok'); await load(); loadOrphans(); }
 $('adminBtn').addEventListener('click', async () => {
-  if (isAdmin()) { D.setAdmin(''); orphans = []; bdayAll = null; drawTable(); D.toast('관리자 모드를 껐어요'); return; }
-  if (await D.adminLogin()) { drawTable(); loadOrphans(); D.toast('관리자 모드예요. 표에 옮기기·지우기 버튼이 생겼어요', 'ok'); }
+  if (isAdmin()) { D.setAdmin(''); orphans = []; bdayAll = null; drawAdm(); D.toast('관리자 모드를 껐어요'); return; }
+  if (await D.adminLogin()) { drawAdm(); loadOrphans(); D.toast('관리자 모드예요. 표에 옮기기·지우기 버튼이 생겼어요', 'ok'); }
 });
 $('table').addEventListener('click', async e => {
   const m = e.target.closest('button[data-mv]');
