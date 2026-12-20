@@ -313,8 +313,8 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="shotBtns"><button class="go" id="shotShare">공유하기</button><button id="shotSave">사진 저장</button><button id="shotClose">닫기</button></div>
  </div>
 </div>
-<script src="../team-config.js?v=69842"></script>
-<script src="../daese.js?v=63"></script>
+<script src="../team-config.js?v=91307"></script>
+<script src="../daese.js?v=64"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -514,6 +514,12 @@ function useApps(apps) {
     const capped = !isRaceName(a.name) && (typeof a.total === 'number' ? a.total > a.rows.length : a.rows.length >= 3000);
     return { name: a.name, recs, keys, nums, capped, from: capped && recs.length ? recs[0].at : null };
   });
+  // 팀 설정 emptyTabs (새 팀 기록장용): 기록이 아직 없는 도구도 탭을 보여 주고 '아직 기록이 없어요'라고 해요. 탭 순서는 첫 화면 도구 순서
+  if (!V.demo && D.team.emptyTabs) {
+    const ALL = ['미터', '힐타임', '게이트', '랩타임', '폼', '웨이트'], at = n => { const i = ALL.indexOf(n); return i < 0 ? 99 : i; };
+    for (const n of ALL) if (!V.apps.some(a => a.name === n)) { const m = META[n]; V.apps.push({ name: n, recs: [], keys: (m.cols || [m.main]).slice(), nums: [], capped: false, from: null }); }
+    V.apps.sort((x, y) => at(x.name) - at(y.name));
+  }
   if (!V.demo && past && past.length && !V.apps.some(a => a.name === LAP))
     V.apps.push({ name: LAP, recs: [], keys: LAP_KEYS.slice(), nums: LAP_NUMS.slice(), capped: false, from: null });
   // 랩타임은 일반 트랙 · BMX 트랙 두 갈래로 봐요. BMX 트랙 기록이 아직 없어도 갈래는 보여요 (빈 안내)
@@ -813,7 +819,8 @@ function drawAll_() {
   const lapOn = !inR && isLap(V.app) && V.apps.some(a => a.name === LAP);
   $('lapSeg').hidden = !lapOn;
   if (lapOn) $('lapSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === V.app)));
-  $('empty').textContent = V.app === BMX ? '아직 BMX 트랙 기록이 없어요. 랩타임 › BMX 트랙에서 출발 폰·결승 폰으로 재고 결승 폰에서 경기장을 고르면 여기에 쌓여요.' : '아직 기록이 없어요.';
+  $('empty').textContent = V.app === BMX ? '아직 BMX 트랙 기록이 없어요. 랩타임 › BMX 트랙에서 출발 폰·결승 폰으로 재고 결승 폰에서 경기장을 고르면 여기에 쌓여요.'
+    : (t => t ? `아직 ${t.label} 기록이 없어요. 재고 저장하면 여기에 쌓여요.` : '아직 기록이 없어요.')(tabs.find(t => t.name === V.app));
   $('raceNote').hidden = !inR;
   $('resView').hidden = V.app !== RES; $('anaView').hidden = V.app === RES;
   if (V.app === RES) {

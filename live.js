@@ -14,6 +14,9 @@
     'wss://test.mosquitto.org:8081/mqtt'
   ];
   const te = new TextEncoder(), td = new TextDecoder();
+  // 같은 팀 코드를 쓰는 다른 팀 사이트와 방이 섞이지 않게 팀 이름표(store)를 방 이름에 넣어요. RAW FLOW는 이름표가 없어 그대로예요
+  // (페달은 live.js를 team-config.js보다 먼저 읽어서, 방을 만들 때마다 읽어요)
+  const ts = () => { const s = window.DAESE_TEAM && window.DAESE_TEAM.store; return typeof s === 'string' && /^[a-z0-9_-]{2,30}$/i.test(s) ? s + '|' : ''; };
 
   // ---------- 아주 작은 MQTT 3.1.1 (QoS 0만) ----------
   const str = s => { const b = te.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
@@ -99,9 +102,9 @@
     if (roomCache.has(code)) return roomCache.get(code);
     if (!(window.crypto && crypto.subtle)) throw new Error('nocrypto');
     const p = (async () => {
-      const h = new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode('daese-live-room|' + code)));
+      const h = new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode('daese-live-room|' + ts() + code)));
       let hex = ''; for (let i = 0; i < 12; i++) hex += h[i].toString(16).padStart(2, '0');
-      const raw = await crypto.subtle.digest('SHA-256', te.encode('daese-live-key|' + code));
+      const raw = await crypto.subtle.digest('SHA-256', te.encode('daese-live-key|' + ts() + code));
       const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
       return { topic: 'daese/live/' + hex, key };
     })();
@@ -178,9 +181,9 @@
     if (pairCache.has(k)) return pairCache.get(k);
     if (!(window.crypto && crypto.subtle)) throw new Error('nocrypto');
     const p = (async () => {
-      const h = new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode('daese-track-room|' + code + '|' + no)));
+      const h = new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode('daese-track-room|' + ts() + code + '|' + no)));
       let hex = ''; for (let i = 0; i < 12; i++) hex += h[i].toString(16).padStart(2, '0');
-      const raw = await crypto.subtle.digest('SHA-256', te.encode('daese-track-key|' + code));
+      const raw = await crypto.subtle.digest('SHA-256', te.encode('daese-track-key|' + ts() + code));
       const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
       return { topic: 'daese/track/' + hex, key };
     })();

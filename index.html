@@ -150,8 +150,8 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
   <p>Unauthorized copying, reproduction or distribution<br>of any part of this site is prohibited.</p>
  </footer>
 </main>
-<script src="team-config.js?v=69842"></script>
-<script src="daese.js?v=63"></script>
+<script src="team-config.js?v=91307"></script>
+<script src="daese.js?v=64"></script>
 <script>try { localStorage.removeItem('daese_vote'); localStorage.removeItem('daese_dev'); } catch (e) {}
 // 팀 이름·로고·저작권 줄은 team-config.js 값으로 채워요 (위 글자는 같은 값이라 우리 화면은 그대로예요)
 {
@@ -163,6 +163,20 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
   sub.hidden = !T.subtitle;
   const c = document.getElementById('teamCopy'); if (c.textContent !== T.copyright) c.textContent = T.copyright;
   const want = T.site + (T.subtitle ? ' · ' + T.subtitle : ''); if (T.site && document.title !== want) document.title = want;
+  // 다른 팀 사이트(brand가 있는 팀)는 제목이 길어서, 제목+로고 줄을 아래 도구 상자 폭에 딱 맞춰요 (RAW FLOW는 그대로)
+  if (window.DAESE_TEAM && DAESE_TEAM.brand) {
+    const box = h.parentElement, row = box.parentElement;
+    box.style.flex = '1 0 100%';
+    const fit = () => {
+      const W = row.clientWidth; if (!W) return;
+      h.style.fontSize = '40px'; h.style.letterSpacing = '0';
+      const rg = document.createRange(); rg.selectNodeContents(h);
+      for (let i = 0; i < 3; i++) { const fs = parseFloat(h.style.fontSize) * W / rg.getBoundingClientRect().width; h.style.fontSize = Math.min(fs, 96).toFixed(2) + 'px'; }
+    };
+    fit(); addEventListener('resize', fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    if (!logo.complete) logo.addEventListener('load', fit, { once: true });
+  }
 }
 </script>
 <script src="weather.js?v=13" defer></script>
