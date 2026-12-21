@@ -8,6 +8,8 @@ window.DAESE_TEAM = {
   accent: '#f26a00',     // 가장 중요한 숫자·1위 막대 색 (주황)
   name: 'RAW FLOW RACING',           // 팀 이름 (요약 이미지, 크레딧)
   site: 'RAW FLOW RACING',           // 첫 화면 큰 제목
+  siteHome: 'RAW FLOW',             // 첫 화면 큰 제목은 짧게 (RACING은 로고에 있어요)
+  logoLeft: true,                    // 첫 화면 로고를 제목 왼쪽 끝에
   subtitle: 'BMX 레이싱 훈련 도구',    // 첫 화면 제목 아래 한 줄 (비우면 안 보여요)
   copyright: 'RAW FLOW RACING',      // 첫 화면 맨 아래 저작권 줄
   logo: 'icons/logo.webp',           // 첫 화면 로고 (비우면 로고 자리가 안 보여요)
