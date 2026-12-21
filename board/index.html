@@ -1723,16 +1723,19 @@ async function makeShot() {
   g2.font = `700 30px ${KR}`; g2.fillText(`${y0}. ${m0}. ${dd0}. (${wk})`, PAD, 218);
   const riders = new Set(); let total = 0; for (const g of data) { total += g.n; g.rows.forEach(r => riders.add(r.rider)); }
   g2.textAlign = 'right';
-  g2.font = `800 96px ${NUM}`; g2.fillText(String(riders.size), Wd - PAD - 150, 166);
   g2.font = `800 96px ${NUM}`; g2.fillText(String(total), Wd - PAD, 166);
-  g2.font = `700 26px ${KR}`; g2.fillText('명', Wd - PAD - 150, 210); g2.fillText('번 기록', Wd - PAD, 210);
+  const rx = Wd - PAD - Math.max(150, g2.measureText(String(total)).width + 50);   // 기록 수가 커도 선수 수와 겹치지 않게
+  g2.fillText(String(riders.size), rx, 166);
+  g2.font = `700 26px ${KR}`; g2.fillText('명', rx, 210); g2.fillText('번 기록', Wd - PAD, 210);
   g2.textAlign = 'left';
   let y = 300;
   for (const g of data) {
     g2.fillStyle = '#f26a00'; g2.fillRect(PAD, y + 10, 8, 50);
     g2.fillStyle = '#0b0b0b'; g2.font = `400 46px ${BH}`; g2.fillText(g.label, PAD + 26, y + 54);
     const lw = g2.measureText(g.label).width;
-    g2.fillStyle = '#595959'; g2.font = `400 26px ${KR}`; g2.fillText(`${bare(g.k)}${lowBetter(g.name, g.k) ? ' · 낮을수록 좋아요' : ''}`, PAD + 46 + lw, y + 52);
+    { const t = `${bare(g.k)}${lowBetter(g.name, g.k) ? ' · 낮을수록 좋아요' : ''}`, mw = Wd - PAD * 2 - 46 - lw; let fs = 26;   // 길면 글자를 줄여 오른쪽 끝을 넘지 않게
+      do { g2.font = `400 ${fs}px ${KR}`; if (g2.measureText(t).width <= mw) break; fs -= 2; } while (fs > 16);
+      g2.fillStyle = '#595959'; g2.fillText(t, PAD + 46 + lw, y + 52); }
     y += HEAD;
     g.rows.slice(0, MAXR).forEach((r, i) => {
       const hi = r.team || r.me, tag = r.team ? '팀 신기록' : r.me ? '개인 최고' : r.first ? '첫 기록' : '';
@@ -1741,15 +1744,9 @@ async function makeShot() {
       if (r.team) { g2.strokeStyle = '#b88d00'; g2.lineWidth = 3; rr(g2, PAD, y, Wd - PAD * 2, ROW - 10, 16); g2.stroke(); }
       const cy = y + (ROW - 10) / 2 + 13;
       g2.fillStyle = i === 0 ? '#f26a00' : '#595959'; g2.font = `800 38px ${NUM}`; g2.fillText(String(i + 1), PAD + 26, cy);
-      const ad = adult(r.rider);   // 어른: 이니셜은 회색, 가운데 빈 곳에 '어른' 표시
-      g2.fillStyle = ad ? '#595959' : '#0b0b0b'; g2.font = `800 44px ${NUM}`; g2.fillText(r.rider, PAD + 88, cy + 2);
-      let nx = PAD + 88 + g2.measureText(r.rider).width + 18;
-      if (ad) {   // 회색 이니셜 바로 옆에 '어른' 딱지
-        g2.font = `700 24px ${KR}`; const aw = g2.measureText('어른').width + 28;
-        g2.strokeStyle = '#858585'; g2.lineWidth = 2; rr(g2, nx, cy - 30, aw, 40, 20); g2.stroke();
-        g2.fillStyle = '#595959'; g2.fillText('어른', nx + 14, cy - 1);
-        nx += aw + 16;
-      }
+      const ad = adult(r.rider);   // 어른: 이니셜만 연보라 (화면과 같아요, '어른' 글씨는 없어요)
+      g2.fillStyle = ad ? ADULT : '#0b0b0b'; g2.font = `800 44px ${NUM}`; g2.fillText(r.rider, PAD + 88, cy + 2);
+      const nx = PAD + 88 + g2.measureText(r.rider).width + 18;
       g2.fillStyle = '#858585'; g2.font = `400 24px ${KR}`; g2.fillText(`${r.n}번`, nx, cy);
       const bx = nx + g2.measureText(`${r.n}번`).width + 50;
       if (tag) {   // 팀 신기록 노랑 · 개인 최고 핑크 · 첫 기록 하늘색 테두리
