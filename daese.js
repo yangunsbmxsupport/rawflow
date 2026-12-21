@@ -675,6 +675,7 @@
     line: '빠른 라인 찾기', lineace: '라인 박사',
     puzzle: '정비 퍼즐', puzzle6: '정비 퍼즐 6×6', gonogo: '게이트 순발력', course: '코스 기억력', stroop: '레이스 집중력', lapmath: '랩타임 계산력',
     room: '선수 대기실', quiz100: '퀴즈 100개', eagle: '황금 독수리', crash: '와장창' };
+  if (!TEAM.eagle) delete EGGS.eagle;   // 독수리 그림이 없는 팀은 그 비밀이 없어요 (모두 찾기·비밀 탐정이 막히지 않게)
   const EGG_APP = '숨은비밀', K_EGG = 'daese_eggs_by', K_EGG_SENT = 'daese_eggs_sent', K_EGG_WAIT = 'daese_eggs_wait';
   set('daese_eggs', '');   // 이니셜별 저장 전(폰에만 모으던 때) 것은 테스트였어서 새로 시작해요
   const eggList = a => (Array.isArray(a) ? a : []).filter((k, i, s) => EGGS[k] && s.indexOf(k) === i);
