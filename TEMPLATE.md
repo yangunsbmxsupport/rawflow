@@ -18,6 +18,8 @@ RAW FLOW의 화면·기능은 그대로 두고, 팀마다 다른 것만 바꿔�
 | `name` | 팀 이름 (보드 요약 그림, 크레딧) | 새 팀 이름 |
 | `site` | 사이트 이름 (첫 화면 큰 제목) | 원하면 바꿔요 |
 | `siteSmall` | 큰 제목 끝 낱말을 작게 써요 (예: `site: 'RAW FLOW RACING'`, `siteSmall: 'RACING'`). 제목이 길어 사용법 보기가 아래로 내려갈 때 | 없으면 빼요 |
+| `siteHome` | 첫 화면 큰 제목만 짧게 써요 (예: `site: 'RAW FLOW RACING'`, `siteHome: 'RAW FLOW'`). 팀 이름이 로고에 있을 때 | 없으면 빼요 |
+| `logoLeft` | `true`면 첫 화면 로고를 제목 왼쪽 끝에 둬요 | 없으면 빼요 (로고는 제목 오른쪽) |
 | `subtitle` | 큰 제목 아래 줄 | 새 팀 이름 + 훈련 연구소, 또는 `''` |
 | `copyright` | 첫 화면 맨 아래 줄 | 새 팀 이름 |
 | `logo` / `logoAlt` | 첫 화면 로고 그림 | `''` 이면 로고 자리가 비어요 |

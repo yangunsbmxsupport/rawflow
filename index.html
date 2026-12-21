@@ -39,6 +39,7 @@ a.help:hover,a.help:focus-visible{background:#fdf2ea}
 @media (max-width:350px){a.help{padding:0 9px}a.help i{display:none}}
 h1{margin:0;display:flex;align-items:center;gap:.12em;font:400 clamp(24px,7.6vw,64px)/1 "Black Han Sans","Noto Sans KR",sans-serif;color:#0b0b0b;letter-spacing:2px;white-space:nowrap}
 h1 img{flex:none;display:block;width:auto;height:1.05em;margin:0 0 0 .14em}
+h1 img.left{order:-1;height:1.12em;margin:0 .1em 0 0}
 h1 .h1s{align-self:flex-end;margin:0 0 .12em .08em;font-size:.38em;letter-spacing:.06em}
 /* 좁은 폰(갤럭시 360px 등)에서도 사용법 보기가 제목 오른쪽 같은 줄에 오게 제목을 조금 줄여요 */
 @media (max-width:374px){h1{font-size:6.9vw}}
@@ -157,17 +158,21 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
   <p>Unauthorized copying, reproduction or distribution<br>of any part of this site is prohibited.</p>
  </footer>
 </main>
-<script src="team-config.js?v=32454"></script>
-<script src="daese.js?v=66"></script>
+<script src="team-config.js?v=76411"></script>
+<script src="daese.js?v=67"></script>
 <script>try { localStorage.removeItem('daese_vote'); localStorage.removeItem('daese_dev'); } catch (e) {}
 // 팀 이름·로고·저작권 줄은 team-config.js 값으로 채워요 (위 글자는 같은 값이라 우리 화면은 그대로예요)
 {
   const T = Daese.team, h = document.querySelector('h1'), logo = h.querySelector('img'), sub = document.querySelector('.sub');
   // siteSmall: 제목 끝 낱말을 작게 써요 (예: RAW FLOW 크게 + RACING 작게). 그래야 사용법 보기가 같은 줄 오른쪽에 와요
-  const small = T.siteSmall && T.site.endsWith(' ' + T.siteSmall) ? T.siteSmall : '';
-  const big = small ? T.site.slice(0, -small.length - 1) : T.site;
+  // siteHome: 첫 화면 제목만 짧게 써요 (예: RAW FLOW. 팀 이름 RACING은 로고에 있어서 빼요). logoLeft: 로고를 제목 왼쪽 끝에 둬요
+  const small = !T.siteHome && T.siteSmall && T.site.endsWith(' ' + T.siteSmall) ? T.siteSmall : '';
+  const big = T.siteHome || (small ? T.site.slice(0, -small.length - 1) : T.site);
+  const oneRow = !!(small || T.siteHome);   // 제목과 사용법 보기를 한 줄에 둬요
   if (h.firstChild && h.firstChild.nodeType === 3 && h.firstChild.nodeValue !== big) h.firstChild.nodeValue = big;
   if (small) { const sm = document.createElement('small'); sm.className = 'h1s'; sm.textContent = small; h.insertBefore(sm, logo); h.setAttribute('aria-label', T.site); }
+  else if (big !== T.site) h.setAttribute('aria-label', T.site);
+  if (T.logoLeft) logo.classList.add('left');   // 글자 줄(firstChild)은 그대로 두고 보이는 순서만 바꿔요 (숨은 재미가 글자를 찾아요)
   if (T.logo) { const u = T.url(T.logo); if (logo.src !== new URL(u, location.href).href) logo.src = u; logo.alt = T.logoAlt; }
   else logo.hidden = true;   // 로고를 비워 두면 로고 자리가 안 보여요
   if (sub.textContent !== T.subtitle) sub.textContent = T.subtitle;
@@ -178,15 +183,15 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
   //   끝 낱말을 작게 쓰는 팀(siteSmall)은 사용법 보기 버튼 자리를 빼고 남은 폭에 맞춰요 (버튼이 같은 줄 오른쪽에 와요)
   if (window.DAESE_TEAM && DAESE_TEAM.brand) {
     const box = h.parentElement, row = box.parentElement, help = row.querySelector('.tr');
-    if (!small) box.style.flex = '1 0 100%';
+    if (!oneRow) box.style.flex = '1 0 100%';
     else { row.style.flexWrap = 'nowrap'; box.style.flex = '0 1 auto'; }   // 사용법 보기를 늘 같은 줄 오른쪽에 둬요
     let lastW = 0;
     const fit = () => {
-      const W = row.clientWidth - (small && help ? help.offsetWidth + 12 : 0); if (W <= 0 || W === lastW) return;
+      const W = row.clientWidth - (oneRow && help ? help.offsetWidth + 12 : 0); if (W <= 0 || W === lastW) return;
       lastW = W;
       h.style.fontSize = '40px'; h.style.letterSpacing = '0';
       const rg = document.createRange(); rg.selectNodeContents(h);
-      for (let i = 0; i < 3; i++) { const fs = parseFloat(h.style.fontSize) * W / rg.getBoundingClientRect().width; h.style.fontSize = Math.min(fs, small ? 64 : 96).toFixed(2) + 'px'; }
+      for (let i = 0; i < 3; i++) { const fs = parseFloat(h.style.fontSize) * W / rg.getBoundingClientRect().width; h.style.fontSize = Math.min(fs, oneRow ? 64 : 96).toFixed(2) + 'px'; }
     };
     // 폰은 스크롤할 때 주소창이 숨으면서 화면 높이만 바뀌어도 resize가 자꾸 와요. 폭이 바뀔 때만 다시 맞춰요 (안 그러면 스크롤·숨은 재미 때 화면이 끊겨요)
     let raf = 0;
@@ -195,7 +200,7 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
     if (!logo.complete) logo.addEventListener('load', refit, { once: true });
     // 글꼴이 늦게 와서 사용법 보기 버튼 폭이 바뀌면 다시 맞춰요
-    if (small && help && window.ResizeObserver) { let hw = 0; new ResizeObserver(() => { if (help.offsetWidth !== hw) { hw = help.offsetWidth; refit(); } }).observe(help); }
+    if (oneRow && help && window.ResizeObserver) { let hw = 0; new ResizeObserver(() => { if (help.offsetWidth !== hw) { hw = help.offsetWidth; refit(); } }).observe(help); }
   }
 }
 </script>
