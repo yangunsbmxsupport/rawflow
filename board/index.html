@@ -756,6 +756,7 @@ function sessions(recs, k) {
 }
 // ---------- 날짜별 순위 (대회 탭을 뺀 모든 도구 탭. META에 byDay: false를 쓰면 그 탭만 빠져요) ----------
 // 날짜를 고르면 그날 탄 아이들만, 그날 가장 좋은 기록으로 순위를 매겨요. '모든 날'이면 지금처럼 선수별 최고 순위예요.
+// 처음 열면(V.day가 '') 그 탭에서 기록이 있는 가장 최근 날이 나와요. '모든 날'을 고르면 V.day = 'all'.
 const byDay = () => !isRace() && !!V.app && (META[V.app] || {}).byDay !== false;
 const WK = '일월화수목금토';
 const dLab = key => { const [y, m, d] = key.split('-').map(Number); return y !== new Date().getFullYear() ? `${String(y).slice(2)}.${m}.${d}` : `${m}/${d}`; };
@@ -770,9 +771,12 @@ function dayList(A, k) { // 기록이 있는 날, 최근 날 먼저 (예전 기�
   return [...m.values()].sort((a, b) => a.key < b.key ? 1 : -1);
 }
 function curDay() { // 지금 보고 있는 날 (없으면 '')
-  if (!byDay() || V.rider || V.mode === 'grow' || !V.day || !V.metric) return '';
+  if (!byDay() || V.rider || V.mode === 'grow' || V.day === 'all' || !V.metric) return '';
   const A = app();
-  return A && A.recs.some(o => dayKey(o.at) === V.day) ? V.day : '';
+  if (!A) return '';
+  if (V.day && A.recs.some(o => dayKey(o.at) === V.day)) return V.day;
+  const l = dayList(A, V.metric); // 안 고른 채(또는 고른 날이 없어졌으면) 마지막 훈련 날
+  return l.length ? l[0].key : '';
 }
 function dayOpt(d) {
   const [y, m, n] = d.key.split('-').map(Number);
@@ -980,13 +984,13 @@ function drawChart() {
   }
   else (V.mode === 'grow' ? drawGrowth : drawRanking)(A, k, recs, low);
 }
-// 날짜 고르기 줄: 최근 날 먼저. ◀는 하루 전(모든 날에서는 가장 최근 날로), ▶는 하루 뒤(가장 최근 날에서는 모든 날로)
+// 날짜 고르기 줄: 최근 날 먼저(처음 열면 가장 최근 날). ◀는 하루 전(모든 날에서는 가장 최근 날로), ▶는 하루 뒤(가장 최근 날에서는 모든 날로)
 function drawDayPick(A, k) {
   const show = byDay() && !V.rider && V.mode !== 'grow';
   $('dayPick').hidden = !show;
   if (!show) return '';
   const list = dayList(A, k), cur = curDay(), i = list.findIndex(d => d.key === cur);
-  $('daySel').innerHTML = '<option value="">모든 날</option>' + list.map(d => `<option value="${d.key}" ${d.key === cur ? 'selected' : ''}>${esc(dayOpt(d))}</option>`).join('');
+  $('daySel').innerHTML = `<option value="all"${cur ? '' : ' selected'}>모든 날</option>` + list.map(d => `<option value="${d.key}" ${d.key === cur ? 'selected' : ''}>${esc(dayOpt(d))}</option>`).join('');
   $('dayPrev').disabled = !list.length || (cur && i >= list.length - 1);
   $('dayNext').disabled = !cur;
   return cur;
@@ -1624,7 +1628,7 @@ function setDay(key) { V.day = key; V.shown = 30; if (key) V.mode = 'best'; // �
   drawChart(); drawStats(); drawDays(); drawTable(); keepPlace(); }
 $('daySel').addEventListener('change', () => setDay($('daySel').value));
 $('dayPrev').addEventListener('click', () => { const l = dayList(app(), V.metric), i = l.findIndex(d => d.key === curDay()); if (l[i + 1]) setDay(l[i + 1].key); });
-$('dayNext').addEventListener('click', () => { const l = dayList(app(), V.metric), i = l.findIndex(d => d.key === curDay()); if (i >= 0) setDay(i > 0 ? l[i - 1].key : ''); });
+$('dayNext').addEventListener('click', () => { const l = dayList(app(), V.metric), i = l.findIndex(d => d.key === curDay()); if (i >= 0) setDay(i > 0 ? l[i - 1].key : 'all'); });
 $('dayTable').addEventListener('click', e => { const tr = e.target.closest('tr[data-day]'); if (!tr) return; setDay(tr.dataset.day); $('modeSeg').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 // 숨은 재미: '전체 순위'를 빠르게 7번 누르면 이니셜 버튼들이 춤을 춰요
 let allTaps = [];
@@ -1637,7 +1641,7 @@ function rankDance() {
 onTap($('riders'), 'button[data-r]', b => { if (!b.dataset.r) rankDance(); V.rider = b.dataset.r; V.wantRider = ''; V.shown = 30; drawAll(); if (V.rider) ensureHist(V.rider); else if (loadedAt) $('foot').textContent = '불러온 시각 ' + hm(loadedAt); });
 $('legend').addEventListener('click', e => { const b = e.target.closest('button[data-main]'); if (!b) return; V.metric = b.dataset.main; $('metric').value = V.metric; drawChart(); drawRing(); drawStats(); drawDays(); drawTable(); keepPlace(); });
 $('metric').addEventListener('change', () => { V.metric = $('metric').value; drawChart(); drawRing(); drawStats(); drawDays(); drawTable(); keepPlace(); });
-onTap($('modeSeg'), 'button[data-m]', b => { V.mode = b.dataset.m; if (V.day) setDay(''); else { drawChart(); keepPlace(); } });
+onTap($('modeSeg'), 'button[data-m]', b => { V.mode = b.dataset.m; V.shown = 30; drawChart(); drawStats(); drawDays(); drawTable(); keepPlace(); });
 $('more').addEventListener('click', () => { V.shown += 50; drawTable(); });
 $('reload').addEventListener('click', () => V.demo ? useApps(demoData()) : load());
 function meLabel() { const r = D.rider(); $('me').textContent = r || '내 이니셜'; }
@@ -2447,7 +2451,7 @@ function demoData() {
   V.wantRider = (q.get('r') || '').trim().toUpperCase();
   // 새로고침해도 보던 그대로: 항목, 늘어난 만큼 순위, 고른 대회
   V.metric = (q.get('m') || '').slice(0, 60); V.mode = q.get('v') === 'grow' ? 'grow' : 'best'; V.race = (q.get('c') || '').slice(0, 120);
-  V.day = /^\d{4}-\d\d-\d\d$/.test(q.get('d') || '') ? q.get('d') : ''; // 날짜별 순위에서 고른 날
+  V.day = /^(\d{4}-\d\d-\d\d|all)$/.test(q.get('d') || '') ? q.get('d') : ''; // 날짜별 순위에서 고른 날 ('all' = 모든 날, 없으면 마지막 훈련 날)
 }
 if (/[?&]demo\b/.test(location.search)) { V.demo = true; $('toRep').href = '../report/?demo'; $('demoNote').hidden = false; useApps(demoData()); meLabel(); }
 else { seedStatic(); load().then(loadOrphans); }
