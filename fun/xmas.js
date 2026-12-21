@@ -1,12 +1,12 @@
 /* 크리스마스 눈싸움 — 12월 25일(한국 날짜) 첫 화면에서만 불러와요. 다른 날은 이 파일을 아예 안 받아요.
- * 아래 대포를 막 누르면 눈이 날아가고, 50번 맞으면 박이 터지면서 '메리 크리스마스!' 가 펼쳐져요.
+ * 박을 막 누르면 아래 대포에서 눈이 날아가고, 50번 맞으면 박이 터지면서 'MERRY CHRISTMAS!' 가 펼쳐져요.
  * 색을 hsl()로만 적은 까닭: 흰 바탕 팀 사이트를 만들 때(tools/make-team-site.js) #색·rgb색은 밝기를 뒤집는데, 이 밤 풍경은 그대로여야 해요.
  * DaeseXmas.open({ n: 시작 숫자, save(숫자, 터졌는지), close() })
  */
 (function () {
   const NEED = 50, PI2 = Math.PI * 2, R = Math.random;
   const FONT = '"Black Han Sans","Noto Sans KR",sans-serif';
-  const WORDS = ['메리', '크리스마스!'];
+  const WORDS = ['MERRY', 'CHRISTMAS!'];
   const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const back = k => { k = clamp(k, 0, 1) - 1; return 1 + 2.2 * k * k * k + 1.2 * k * k; };   // 살짝 넘쳤다가 돌아오는 움직임
   const CONF = ['hsl(354,85%,58%)', 'hsl(140,55%,45%)', 'hsl(45,95%,60%)', 'hsl(0,0%,100%)', 'hsl(200,90%,68%)'];
@@ -17,10 +17,10 @@
     let calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
     const box = document.createElement('div');
     box.id = 'dsXmas'; box.tabIndex = -1;
-    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', '크리스마스 눈싸움. 대포를 눌러 박을 맞춰요');
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', '크리스마스 눈싸움. 박을 눌러 눈을 맞춰요');
     box.innerHTML = `<style>
 #dsXmas{position:fixed;inset:0;z-index:70;background:hsl(224,55%,12%);overflow:hidden;outline:none;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;animation:dsXin .35s ease-out}
-#dsXmas canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
+#dsXmas canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
 #dsXmas .pad{position:absolute;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 #dsXmas button{font:700 17px "Noto Sans KR",sans-serif;touch-action:manipulation;cursor:pointer}
 #dsXmas .x{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));width:44px;height:44px;padding:0;border-radius:50%;border:1px solid hsla(0,0%,100%,.35);background:hsla(224,50%,10%,.6);color:hsl(0,0%,100%);font-size:20px}
@@ -39,7 +39,7 @@ body.ds-xm .ds-snow{display:none}
     const cv = box.querySelector('canvas'), g = cv.getContext('2d'), say = box.querySelector('.sr'), end = box.querySelector('.end');
     const was = document.activeElement;
     try { box.focus({ preventScroll: true }); } catch (e) {}
-    try { document.fonts.load(`40px "Black Han Sans"`, WORDS.join('') + '크리스마스 눈싸움 대포를 막 눌러요! 좋아요 절반 넘었어요 조금만 더 금이 가요 0123456789/').catch(() => {}); } catch (e) {}
+    try { document.fonts.load(`40px "Black Han Sans"`, WORDS.join('') + '크리스마스 눈싸움 박을 막 눌러요! 좋아요 절반 넘었어요 조금만 더 금이 가요 0123456789/').catch(() => {}); } catch (e) {}
 
     // ---------- 화면 크기와 미리 그려 두는 그림 (배경 한 장, 박 반쪽 두 장) ----------
     let W = 0, H = 0, D = 1, top = 0, bot = 0, u = 1, wide = false, B = 100, cy = 0, L = 0, bg = null, half = [], marks = [];
@@ -138,7 +138,7 @@ body.ds-xm .ds-snow{display:none}
       W = w; H = h; D = Math.min(2, window.devicePixelRatio || 1);
       cv.width = W * D; cv.height = H * D;
       wide = W > H * 1.15; u = clamp(Math.min(W / 390, H / 680), .5, 1.4);
-      B = Math.min(W * .27, H * (wide ? .19 : .165)); cy = Math.max(top + 58 + 20 * u + B * 1.3, H * .33); L = cy + 30;
+      B = Math.min(W * .225, H * (wide ? .16 : .14)); cy = Math.max(top + 58 + 20 * u + B * 1.3, H * .33); L = cy + 30;
       paintBg(); paintBall();
       flakes = Array.from({ length: calm ? 0 : Math.round(clamp(W / 9, 30, 90)) }, () => ({ x: R() * W, y: R() * H, r: .8 + R() * 2.2, s: .4 + R() * 1.1, w: R() * 6 }));
     }
@@ -166,18 +166,28 @@ body.ds-xm .ds-snow{display:none}
     const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 
     // ---------- 쏘기 ----------
+    // 박을 눌렀나: 흔들리는 박을 따라가고, 빨리 연타해도 빗나가지 않게 그림보다 조금 넓게 봐요
+    const onBak = (x, y) => { const c = ballAt(); return Math.hypot(x - c.x, y - c.y) <= Math.max(B * 1.25, 62); };
     const spot = () => { const a = R() * PI2, d = Math.sqrt(R()) * .8; return { tx: Math.cos(a) * d, ty: Math.sin(a) * d }; };   // 박 위 아무 데나 고르게
-    function fire(x) {
+    function fire(x, y) {
       if (dead) return;
       tapT = now = performance.now(); taps++;
       if (!end.hidden) { return; }
       kick = 1;
-      aimTo = x == null ? (side = -side) * .16 : clamp((x - W / 2) / (W / 2), -1, 1) * .34;
+      const at = spot();
+      if (x != null) { const c = ballAt(), px = (x - c.x) / B + at.tx * .35, py = (y - c.y) / B + at.ty * .35, k = Math.min(1, .8 / (Math.hypot(px, py) || 1)); at.tx = px * k; at.ty = py * k; }   // 누른 자리로 날아가요
+      aimTo = (side = -side) * .1 + at.tx * .12;
       aim = lerp(aim, aimTo, .6);
       const b = base(), len = 104 * u, mx = b.x + Math.sin(aim) * len, my = b.y - 20 * u - Math.cos(aim) * len;
-      if (balls.length < 40) balls.push({ x0: mx, y0: my, dx: Math.sin(aim), t: 0, d: 330 + R() * 110, ...spot(), up: popped > 0 });
+      if (balls.length < 40) balls.push({ x0: mx, y0: my, dx: Math.sin(aim), t: 0, d: 330 + R() * 110, ...at, up: popped > 0 });
       puff(mx, my, 3, 1.3 * u);
       tone(190 + R() * 40, 70, .11, .2);
+    }
+    // 박이 아닌 데를 누르면 눈은 안 나가고, 어디를 누르는지만 알려 줘요
+    function miss() {
+      tapT = now = performance.now();
+      if (popped || dead) return;
+      cheer = { w: '박을 눌러요!', t: now }; say.textContent = cheer.w;
     }
     function hit(b) {
       const c = ballAt();
@@ -265,15 +275,16 @@ body.ds-xm .ds-snow{display:none}
       if (!popped) return;
       const p = (now - popped) / 1000 - .22; if (p <= 0) return;
       const c = { x: W / 2, y: -30 + L }, lines = wide ? [WORDS.join(' ')] : WORDS;
-      const z = Math.min(W * .86 / (wide ? 8 : 5.6), (H - bot - 104 * u - c.y - B * .2) / (lines.length * 1.18 + .7), 92 * u);
-      const w = z * (wide ? 8 : 5.6), h = z * (lines.length * 1.18 + .55), y = c.y + B * .16, e = back(p / .7), hh = h * Math.max(.02, e), tilt = Math.sin(now / 900) * .012;
+      g.font = `400 100px ${FONT}`; const tw = lines.map(s => g.measureText(s).width / 100), ww = Math.max(...tw) + .95;   // 글자 폭을 재서 천 크기를 맞춰요
+      const z = Math.min(W * .86 / ww, (H - bot - 104 * u - c.y - B * .2) / (lines.length * 1.18 + .7), 92 * u);
+      const w = z * ww, h = z * (lines.length * 1.18 + .55), y = c.y + B * .16, e = back(p / .7), hh = h * Math.max(.02, e), tilt = Math.sin(now / 900) * .012;
       g.save(); g.translate(c.x, y); g.rotate(tilt);
       g.strokeStyle = 'hsl(38,55%,60%)'; g.lineWidth = 3 * u; g.beginPath(); g.moveTo(0, -B * 1.1); g.lineTo(-w * .4, 0); g.moveTo(0, -B * 1.1); g.lineTo(w * .4, 0); g.stroke();
       g.shadowColor = 'hsla(224,60%,5%,.55)'; g.shadowBlur = 18 * u * D; g.fillStyle = 'hsl(150,55%,24%)'; g.fillRect(-w / 2, 0, w, hh); g.shadowBlur = 0; g.shadowColor = 'transparent';
       g.save(); g.beginPath(); g.rect(-w / 2, 0, w, hh); g.clip();
       g.strokeStyle = 'hsl(45,90%,62%)'; g.lineWidth = z * .05; g.strokeRect(-w / 2 + z * .12, z * .1, w - z * .24, h - z * .2);
       lines.forEach((s, i) => text(s, 0, h - z * (.27 + .59) - (lines.length - 1 - i) * z * 1.12, z, 'hsl(0,0%,100%)', 'hsl(354,80%,45%)'));
-      if (!wide) { star(g, -w * .33, z * .8, z * .24, 'hsl(48,95%,64%)', Math.sin(now / 400) * .3); star(g, w * .33, z * .8, z * .24, 'hsl(48,95%,64%)', -Math.sin(now / 400) * .3); }
+      if (!wide) { const sx = z * (tw[0] / 2 + .5); star(g, -sx, z * .8, z * .24, 'hsl(48,95%,64%)', Math.sin(now / 400) * .3); star(g, sx, z * .8, z * .24, 'hsl(48,95%,64%)', -Math.sin(now / 400) * .3); }
       g.restore();
       g.fillStyle = 'hsl(45,90%,60%)';
       for (const Y of [0, hh]) { g.fillRect(-w / 2 - z * .1, Y - z * .07, w + z * .2, z * .14); dot(g, -w / 2 - z * .1, Y, z * .12, 'hsl(45,95%,66%)'); dot(g, w / 2 + z * .1, Y, z * .12, 'hsl(45,95%,66%)'); }
@@ -335,7 +346,7 @@ body.ds-xm .ds-snow{display:none}
       const lo = cy + B * 1.36, hi = H - bot - 172 * u, side2 = hi - lo < 46, tx = side2 ? W / 2 + B * 1.3 + (W / 2 - B * 1.3) * .42 : W / 2, mid = side2 ? cy + B * .2 : (lo + hi) / 2;
       if (!popped) {
         const q = clamp((now - hitT) / 160, 0, 1);
-        if (n === 0) text('대포를 막 눌러요!', tx, mid, 31 * Math.max(.75, u) * (1 + (calm ? 0 : Math.sin(now / 260) * .035)), 'hsl(48,95%,68%)', 'hsl(224,55%,12%)');
+        if (n === 0 && !(cheer && now - cheer.t < 900)) text('박을 막 눌러요!', tx, mid, 31 * Math.max(.75, u) * (1 + (calm ? 0 : Math.sin(now / 260) * .035)), 'hsl(48,95%,68%)', 'hsl(224,55%,12%)');
         else if (cheer && now - cheer.t < 900) text(cheer.w, tx, mid, 34 * Math.max(.75, u) * back((now - cheer.t) / 220), 'hsl(48,95%,68%)', 'hsl(224,55%,12%)');
         else text(`${n} / ${NEED}`, tx, mid, 38 * Math.max(.75, u) * (1 + (1 - q) * .18), 'hsl(0,0%,100%)', 'hsl(224,55%,12%)');
       }
@@ -354,10 +365,11 @@ body.ds-xm .ds-snow{display:none}
       if (popped && !calm && now - popped < 220) { g.fillStyle = `hsla(48,100%,92%,${.75 * (1 - (now - popped) / 220)})`; g.fillRect(0, 0, W, H); }
     }
 
-    // ---------- 누르기: 손가락마다 한 발. 화면 어디를 눌러도 나가고, 확대·스크롤·글자 고르기는 막아요 ----------
+    // ---------- 누르기: 박을 누르면 손가락마다 한 발. 확대·스크롤·글자 고르기는 막아요 ----------
     const btn = t => t && t.closest && t.closest('button');
     const no = e => { if (e.cancelable && !btn(e.target)) e.preventDefault(); };
-    cv.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button) return; wake(); fire(e.clientX); });
+    cv.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button) return; wake(); onBak(e.clientX, e.clientY) ? fire(e.clientX, e.clientY) : miss(); });
+    cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') cv.style.cursor = onBak(e.clientX, e.clientY) ? 'pointer' : ''; });
     cv.addEventListener('contextmenu', no);
     for (const t of ['touchmove', 'wheel', 'gesturestart', 'dblclick', 'selectstart']) box.addEventListener(t, no, { passive: false });
     // 공통 코드의 '빠른 두 번째 톡' 처리까지 안 가게 여기서 끊어요. 소리는 손을 뗄 때 풀리는 폰이 많아서 한 번 더 깨워요
