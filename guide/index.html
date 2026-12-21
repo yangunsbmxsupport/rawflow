@@ -240,7 +240,13 @@ const crankSvg = `<svg viewBox="0 0 120 70" width="100%" height="70"><circle cx=
 
 // 첫 화면 (RAW FLOW)
 const MK = n => `<i class="m" style="--m:url(../icons/${n}.svg)"></i>`;
-const homeScr = me => `<div class="bd home"><div class="row" style="align-items:flex-end"><div style="min-width:0"><h1 style="font-size:${Math.min(34, Math.round(180 / Math.max(1, [...Daese.team.site].reduce((n, c) => n + (/[가-힣]/.test(c) ? 1 : c === ' ' ? .3 : .62), 0))))}px">${Daese.team.site}</h1><div class="dim" style="font-size:9px">${Daese.team.subtitle}</div></div><span style="margin-left:auto;align-self:flex-start;white-space:nowrap;border:1px solid #aaaaaa;border-radius:99px;color:#0b0b0b;padding:2px 6px;font:700 8px/1.2 sans-serif">? 사용법 보기</span></div>
+// 첫 화면 그림의 제목: 끝 낱말을 작게 쓰는 팀(siteSmall, 예: RAW FLOW + 작은 RACING)은 그림에서도 똑같이 보여요
+const mockSm = (() => { const T = Daese.team; return T.siteSmall && T.site.endsWith(' ' + T.siteSmall) ? T.siteSmall : ''; })();
+const mockBig = mockSm ? Daese.team.site.slice(0, -mockSm.length - 1) : Daese.team.site;
+const mockU = t => [...t].reduce((n, c) => n + (/[가-힣]/.test(c) ? 1 : c === ' ' ? .3 : .62), 0);
+const mockFs = () => Math.min(34, Math.round((mockSm ? 150 : 180) / Math.max(1, mockU(mockBig) + mockU(mockSm) * .38)));
+const mockTitle = () => mockBig + (mockSm ? `<small style="font-size:.38em;letter-spacing:.06em;margin-left:.14em">${mockSm}</small>` : '');
+const homeScr = me => `<div class="bd home"><div class="row" style="align-items:flex-end"><div style="min-width:0"><h1 style="font-size:${mockFs()}px">${mockTitle()}</h1><div class="dim" style="font-size:9px">${Daese.team.subtitle}</div></div><span style="margin-left:auto;align-self:flex-start;white-space:nowrap;border:1px solid #aaaaaa;border-radius:99px;color:#0b0b0b;padding:2px 6px;font:700 8px/1.2 sans-serif">? 사용법 보기</span></div>
  <div class="row" style="align-items:center;gap:4px"><span class="dim" style="font-size:8px">우리 아이</span>${me ? `<span class="me set">${me}</span><span class="me" style="border-style:dashed;color:#595959">+ 아이</span>` : `<span class="me" id="me" style="border-color:#aaaaaa;color:#0b0b0b">+ 내 이니셜</span>`}</div>
  <div class="hbox"><div class="hh">훈련 도구</div><div class="hg">${[['meter', '페달'], ['hilltime', '스타트힐'], ['gate', '게이트'], ['laptime', '랩타임'], ['form', '자세'], ['weight', '웨이트'], ['meter', '단체 화면'], ['randomgate', '랜덤게이트'], ['interval', '인터벌']].map(([i, t]) => `<div class="hc"><span class="ic">${MK(i)}</span><b>${t}</b></div>`).join('')}</div>
 </div>
