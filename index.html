@@ -523,7 +523,7 @@ hold(document.getElementById('bTrain'), 700, () => {
   }
 }
 // 숨은 재미: 자전거 그림을 꾹 누르면 (인터넷이 끊겼을 땐 한 번만 눌러도) BMX 펌핑 게임이 열려요
-// 모글 꼭대기에서 아래로 쓸고 누르고 있으면 펌핑 (살짝도 되고, 바닥까지 꾹 누르면 더 빨라요), 위로 쓸면 점프 (점프대 끝에서 하면 구덩이를 넘어요)
+// 모글 꼭대기를 넘으면 손가락을 아래로 밀고 누르고 있으면 펌핑 (살짝도 되고, 바닥까지 꾹 누르면 더 빨라요), 위로 밀면 점프 (점프대 끝에서 하면 구덩이를 넘어요)
 function jumpGame() {
   if (document.getElementById('jg')) return;
   const box = document.createElement('div'); box.id = 'jg';
@@ -657,7 +657,7 @@ function jumpGame() {
     if (st.pause > 0) return;
     st.started = true;
     if (kind === 'pump') {
-      // 펌핑은 누르고 있는 동안 해요: 모글 꼭대기에서 아래로 쓸고, 바닥까지 손가락을 떼지 말아요
+      // 펌핑은 누르고 있는 동안 해요: 모글 꼭대기를 넘으면 아래로 밀고, 바닥까지 손가락을 떼지 말아요
       // 큰 모글은 길게 꾹, 작은 모글은 짧게 살짝. 오르막에서 누르고 있으면 오히려 느려져요
       st.crouch = 1;
       if (st.hold) return;
@@ -671,7 +671,7 @@ function jumpGame() {
       else if (!st.popped && st.air < 8) { st.vy += POP * 0.9; st.popped = true; }
     }
   }
-  // 손가락: 아래로 쓸면 펌핑, 위로 쓸면 점프 (누르기만 하면 사용법을 알려 줘요)
+  // 손가락: 아래로 밀면 펌핑, 위로 밀면 점프 (누르기만 하면 사용법을 알려 줘요)
   let y0 = null, used = false;
   box.addEventListener('pointerdown', e => {
     if (e.target.tagName === 'BUTTON') return;
@@ -897,7 +897,7 @@ function jumpGame() {
       g.strokeStyle = '#b88d00'; g.lineWidth = 3 * u; g.setLineDash([10 * u, 8 * u]); g.beginPath(); g.moveTo(...S(f.x0 + f.up, f.a)); g.lineTo(...S(f.x0 + f.up + f.mid, f.a)); g.stroke(); g.setLineDash([]);
       const [px, py] = S(f.x0 + f.up + f.mid / 2, f.a + 22); g.fillStyle = '#b88d00'; g.font = `700 ${14 * u}px "Noto Sans KR",sans-serif`; g.fillText('넓은 점프대', px, py);
     }
-    // 처음 10점까지는 어디서 쓸지 화살표로 알려 줘요
+    // 처음 10점까지는 어디서 밀지 화살표로 알려 줘요
     if (st.score < 10) {
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${18 * u}px sans-serif`;
       for (const f of st.feats) {
@@ -952,7 +952,7 @@ function jumpGame() {
       if (sg < 4) { g.font = `${11 * u}px "Noto Sans KR",sans-serif`; g.fillStyle = '#757575'; g.fillText(`${[0, 30, 50, 70][sg]}점에 다음 단계`, px + 4 * u, py + ph + 12 * u); }
       g.restore();
     }
-    if (st.hint > 0) { st.hint--; g.fillStyle = '#b88d00'; g.font = `700 ${16 * u}px "Noto Sans KR",sans-serif`; g.fillText('누르지 말고 쓸어요 ⬇ 펌핑 · ⬆ 점프', W / 2, H * 0.9); }
+    if (st.hint > 0) { st.hint--; g.fillStyle = '#b88d00'; g.font = `700 ${16 * u}px "Noto Sans KR",sans-serif`; g.fillText('손가락을 밀어요 ⬇ 펌핑 · ⬆ 점프', W / 2, H * 0.9); }
     // 100점 축하 글씨가 화면 곳곳에 펑펑
     if (st.msgs.length) {
       for (const m of st.msgs) {
@@ -970,14 +970,14 @@ function jumpGame() {
       g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(0, H * 0.28, W, H * 0.3);
       g.fillStyle = '#000000'; g.font = `400 ${30 * u}px "Black Han Sans",sans-serif`; g.fillText('BMX 펌핑!', W / 2, H * 0.34);
       g.font = `${16 * u}px "Noto Sans KR",sans-serif`;
-      g.fillStyle = '#0099bf'; g.fillText('⬇ 꼭대기에서 아래로 쓸고 바닥까지 꾹!', W / 2, H * 0.34 + 38 * u);
-      g.fillStyle = '#b88d00'; g.fillText('⬆ 위로 쓸면 점프 (점프대 끝에서!)', W / 2, H * 0.34 + 64 * u);
+      g.fillStyle = '#0099bf'; g.fillText('⬇ 꼭대기를 넘으면 아래로 밀고 꾹!', W / 2, H * 0.34 + 38 * u);
+      g.fillStyle = '#b88d00'; g.fillText('⬆ 위로 밀면 점프 (점프대 끝에서!)', W / 2, H * 0.34 + 64 * u);
       g.fillStyle = '#595959'; g.font = `${13 * u}px "Noto Sans KR",sans-serif`; g.fillText('구덩이에 빠지거나 멈추면 끝나요', W / 2, H * 0.34 + 90 * u);
     }
     if (st.over) {
       g.fillStyle = '#f26a00'; g.font = `400 ${30 * u}px "Black Han Sans",sans-serif`; g.fillText(st.why === 'pit' ? '꽈당! 💥' : '멈췄어요 🐢', W / 2, H * 0.36);
       g.fillStyle = '#000000'; g.font = `${15 * u}px "Noto Sans KR",sans-serif`;
-      g.fillText(st.why === 'pit' ? '점프대 끝에서 위로 쓸어 봐요' : '모글 꼭대기에서 쓸고 바닥까지 꾹 눌러요', W / 2, H * 0.36 + 34 * u);
+      g.fillText(st.why === 'pit' ? '점프대 끝에서 위로 밀어 봐요' : '모글 꼭대기를 넘으면 아래로 꾹 눌러요', W / 2, H * 0.36 + 34 * u);
       const ready = performance.now() - st.overAt > LOCK, b = againBox(), nq = quizAgain() && Fun.need ? Fun.need() : 0;
       g.globalAlpha = ready ? 1 : 0.3;
       g.fillStyle = '#f26a00'; g.beginPath(); if (g.roundRect) g.roundRect(b.x, b.y, b.w, b.h, 14 * u); else g.rect(b.x, b.y, b.w, b.h); g.fill();
