@@ -7,8 +7,8 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="RAW FLOW RACING">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>RAW FLOW 인터벌 · 달리기·쉬기 반복 타이머</title>
-<meta name="claude:search" content="RAW FLOW 인터벌 · 달리기·쉬기 반복 타이머: RAW FLOW RACING BMX 훈련 도구 페이지예요.">
+<title>RAW FLOW 엔진 · 셔틀런·인터벌</title>
+<meta name="claude:search" content="RAW FLOW 엔진 · 셔틀런·인터벌: RAW FLOW RACING BMX 훈련 도구 페이지예요.">
 <meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -70,27 +70,119 @@ main{display:grid;gap:8px;padding:8px;max-width:720px;margin:0 auto}
 .note b{color:var(--ink)}
 fieldset{border:0;margin:0;padding:0;min-width:0}
 fieldset:disabled{opacity:.5}
+/* 셔틀런 · 인터벌 메뉴 탭 (랩타임과 같은 밑줄 탭) */
+header{flex-wrap:wrap;row-gap:4px}
+#tabs{flex:1 1 100%;margin:0 -14px -6px -8px;padding:0 4px;background:#ffffff;border-bottom:1px solid #cccccc}
+.uline{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.uline::-webkit-scrollbar{display:none}
+.uline button{position:relative;flex:none;min-height:42px;padding:0 14px;border:0;border-radius:0;background:none;color:var(--dim)}
+.uline button[aria-selected=true]{background:none;color:#000000}
+.uline button[aria-selected=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:#000000}
+body.tab-iv #shMain,body:not(.tab-iv) #ivMain{display:none!important}
+/* 셔틀런 */
+#sClock{position:relative;overflow:hidden;background:var(--tile);border-radius:18px;padding:12px 14px 16px;text-align:center;user-select:none;-webkit-user-select:none;--n:clamp(100px,36vw,200px)}
+#sPh{font:400 clamp(24px,7vw,36px)/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:var(--ink);white-space:nowrap}
+#sNum{font:800 var(--n)/1 var(--num);letter-spacing:-2px;font-variant-numeric:tabular-nums;color:var(--acc);margin:2px 0;height:calc(var(--n) * .95);display:flex;align-items:center;justify-content:center;overflow:hidden}
+#sNum.word{font:800 calc(var(--n) * .6)/1 var(--num);letter-spacing:0;color:var(--ink)}
+#sSub{font-size:15px;color:var(--dim);height:1.4em;line-height:1.4em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sBar{position:absolute;left:0;bottom:0;height:7px;width:100%;transform:scaleX(0);transform-origin:0 0;background:#0b0b0b;will-change:transform}
+#sClock.soon #sNum,#sClock.soon #sPh{color:#b89900}
+#sClock.up #sPh{color:var(--me)}
+#sClock.done #sPh{color:var(--ok)}
+#sClock.done #sNum{color:var(--ink)}
+#sStop{min-height:56px;font-size:18px}
+#sClock.pause{opacity:.6}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:42px;padding:0 14px;font:800 19px var(--num);letter-spacing:.5px}
+.chips button[aria-pressed=true]{background:#0b0b0b;color:#ffffff;border-color:#0b0b0b}
+.chips button.small{font:700 14px "Noto Sans KR",sans-serif}
+.box h2+.chips{margin-bottom:4px}
+.box .gap{margin-top:12px}
+#sWho{font-size:13px;color:var(--dim);margin:6px 0 0}
+#sRun{display:grid;gap:8px}
+#sGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+#sGrid button{min-height:80px;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:14px}
+#sGrid b{font:800 30px/1 var(--num);letter-spacing:.5px;color:var(--me)}
+#sGrid b,.rrow .who{color:var(--me)}
+#sGrid .adult b,.rrow .who.adult{color:#220066}
+#sGrid small{font:700 13px "Noto Sans KR",sans-serif;color:var(--dim)}
+#sGrid .warn{border-color:#b89900}
+#sGrid .warn small{color:#b89900}
+#sGrid button.out{opacity:.45}
+#sGrid button.out:disabled{opacity:.45}
+.runRow{display:flex;align-items:center;gap:10px}
+.runRow p{flex:1;margin:0;font-size:13px;color:var(--dim)}
+#sUndo{flex:none;min-height:40px;font-size:14px}
+#sRes h2{display:flex;justify-content:space-between}
+.rrow{display:flex;align-items:baseline;gap:12px;padding:6px 2px;border-top:1px solid #d5d5d5}
+.rrow:first-child{border-top:0}
+.rrow .who{font:800 26px var(--num);letter-spacing:.5px;min-width:3.4em}
+.rrow .n{font:800 34px/1 var(--num);color:var(--acc)}
+.rrow .n small{font:700 14px "Noto Sans KR",sans-serif;color:var(--dim);margin-left:2px}
+.rrow .lv{margin-left:auto;font-size:13px;color:var(--dim);text-align:right}
+#sResNote{margin:6px 0 0;font-size:13px;color:var(--dim)}
+#sResNote:empty{display:none}
+.resBtns{display:flex;gap:8px;margin-top:10px}
+.resBtns button{flex:1;min-height:52px}
+#sSave{flex:2}
+/* 폰 가로: 셔틀런은 숫자 칸 왼쪽, 아이 버튼 오른쪽 */
+@media (orientation:landscape) and (max-height:620px){
+ #shMain{max-width:1100px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;padding:6px 8px}
+ #sClock{grid-column:1;grid-row:1 / span 4;padding:6px 12px 12px;--n:clamp(60px,calc(100vh - 205px),200px)}
+ #shMain>:not(#sClock){grid-column:2}
+ #tabs button{min-height:36px}
+}
+@supports (height:100dvh){@media (orientation:landscape) and (max-height:620px){#sClock{--n:clamp(60px,calc(100dvh - 205px),200px)}}}
 /* 폰 가로: 큰 숫자 칸과 버튼을 옆으로 놓고, 숫자는 화면 높이에 맞춰요 (모든 상태에서 같은 크기) */
 @media (orientation:landscape) and (max-height:620px){
  header{padding-top:calc(3px + env(safe-area-inset-top));padding-bottom:3px}
  .home{min-height:34px}
- main{max-width:1100px;grid-template-columns:minmax(0,1fr) minmax(140px,24%);padding:6px 8px}
- #clock{grid-column:1;grid-row:1;padding:6px 12px 12px;--n:clamp(60px,calc(100vh - 185px),230px)}
+ #ivMain{max-width:1100px;grid-template-columns:minmax(0,1fr) minmax(140px,24%);padding:6px 8px}
+ #clock{grid-column:1;grid-row:1;padding:6px 12px 12px;--n:clamp(60px,calc(100vh - 222px),230px)}
  #ph{font-size:26px}
  #num{margin:2px 0 0}
  .btns{grid-column:2;grid-row:1;flex-direction:column}
  .btns button,#stopBtn{flex:1 1 0;min-height:56px}
  #set{grid-column:1 / -1}
 }
-@supports (height:100dvh){@media (orientation:landscape) and (max-height:620px){#clock{--n:clamp(60px,calc(100dvh - 185px),230px)}}}
+@supports (height:100dvh){@media (orientation:landscape) and (max-height:620px){#clock{--n:clamp(60px,calc(100dvh - 222px),230px)}}}
 </style>
 </head>
 <body>
+<script>/* 고른 탭을 먼저 보여요 (깜빡임 없게) */try{var q=new URL(location.href).searchParams.get('t');if(q==='interval'||(q!=='shuttle'&&localStorage.getItem('daese_engine_tab')==='interval'))document.body.classList.add('tab-iv')}catch(e){}</script>
 <header>
  <a class="home" href="../" title="RAW FLOW 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a>
- <img class="tic" src="../icons/interval.svg" alt="" width="30" height="30"><h1>인터벌</h1><p class="desc" aria-hidden="true"></p>
+ <img class="tic" src="../icons/interval.svg" alt="" width="30" height="30"><h1>엔진</h1><p class="desc" aria-hidden="true"></p>
+ <nav class="uline" id="tabs" role="tablist" aria-label="엔진 훈련"><button role="tab" data-t="shuttle" aria-selected="true">셔틀런</button><button role="tab" data-t="interval" aria-selected="false">인터벌</button></nav>
 </header>
-<main>
+<main id="shMain">
+ <div id="sClock" aria-live="polite">
+  <div id="sPh">셔틀런</div>
+  <div id="sNum" class="word">20m</div>
+  <div id="sSub"></div>
+  <div id="sBar"></div>
+ </div>
+ <div id="sRun" hidden>
+  <div id="sGrid"></div>
+  <div class="runRow"><p>삐 전에 선에 못 닿으면 이니셜을 눌러요. 두 번이면 끝이에요.</p><button type="button" id="sUndo" disabled>↩ 되돌리기</button></div>
+ </div>
+ <section id="sRes" class="box" hidden>
+  <h2>결과</h2>
+  <div id="sRows"></div>
+  <p id="sResNote"></p>
+  <div class="resBtns"><button class="go" id="sSave">보드에 저장</button><button id="sDrop">저장 안 함</button></div>
+ </section>
+ <div class="btns"><button class="go" id="sGo">시작</button><button id="sStop" hidden>그만</button></div>
+ <fieldset id="sSet" class="box">
+  <h2>누가 뛰어요? <small style="font-weight:400">여러 명 골라도 돼요</small></h2>
+  <div class="chips" id="sRiders"><p>명단 불러오는 중…</p></div>
+  <p id="sWho"></p>
+  <h2 class="gap">거리</h2>
+  <div class="chips" id="sDist"><button type="button" data-d="20">20m</button><button type="button" data-d="15">15m</button></div>
+  <p class="note">삐 소리마다 반대쪽 선까지 가요. <b>삐삐삐</b>가 나면 다음 단계, 조금 더 빨라져요.</p>
+ </fieldset>
+</main>
+<main id="ivMain">
  <div id="clock" aria-live="polite">
   <div id="ph">준비됐어요</div>
   <div id="num">10</div>
@@ -188,7 +280,7 @@ function plan() {
 
 // ---------- 흐름: idle → run ⇄ pause → done ----------
 let mode = 'idle', t0 = 0, act = 0, tickId = 0;
-window.dsBusy = () => mode === 'run' || mode === 'pause';
+window.dsBusy = () => mode === 'run' || mode === 'pause' || !!(window.shBusy && window.shBusy());
 const now = () => (performance.now() - t0) / 1000;
 
 function fire(e) {
@@ -339,6 +431,350 @@ document.querySelectorAll('.stp button').forEach(b => b.addEventListener('click'
 for (const k in LIM) $(k).addEventListener('change', () => { const v = parseFloat($(k).value); if (isFinite(v)) { S[k] = clamp(k, v); saveS(); } fill(); });
 
 fill(); setBtns();
+</script>
+<script>
+'use strict';
+// ================= 셔틀런 (20m 왕복오래달리기) =================
+// 삐 소리마다 반대쪽 선까지 가요. 1단계 8km/h, 2단계 9km/h, 그다음 단계마다 0.5km/h씩 빨라져요 (한 단계 약 1분)
+// 한 폰으로 여러 아이가 같이 뛰어요. 삐 전에 선에 못 닿은 아이는 이니셜을 눌러요. 두 번 놓치면 끝
+{
+const DS = window.Daese;
+const APP = '셔틀런';
+const K_SEL = 'daese_shuttle_sel', K_DIST = 'daese_shuttle_dist', K_RES = 'daese_shuttle_res';
+const MAXL = 25;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ld = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+const sv = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const speed = L => L === 1 ? 8 : 8 + 0.5 * L;
+/** 거리(m)에 맞춘 삐 시각표: 한 칸 = 한 번 왕복(한쪽 끝까지) */
+function table(dist) {
+  const out = []; let t = 0;
+  for (let L = 1; L <= MAXL; L++) {
+    const v = speed(L), dt = dist * 3.6 / v, n = Math.floor(60 / dt) + 1;
+    for (let i = 1; i <= n; i++) { t += dt; out.push({ t, L, i, n, v, dt }); }
+  }
+  return out;
+}
+const key = d => `${d}m 왕복(회)`;
+
+// ---------- 설정 ----------
+let dist = ld(K_DIST, 20) === 15 ? 15 : 20;
+let sel = ld(K_SEL, null);
+if (!Array.isArray(sel)) sel = DS.rider() ? [DS.rider()] : [];
+let riderList = [];
+
+// ---------- 소리 (인터벌과 같은 네모 파형 삐, 소리 장치 시계에 미리 예약) ----------
+let ctx = null, master = null; const playing = [];
+function ensureCtx() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!ctx) {
+    ctx = new AC({ latencyHint: 'interactive' }); master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
+    ctx.onstatechange = () => { if (mode === 'run' && ctx.state !== 'running') ctx.resume().catch(() => {}); };
+  }
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  return ctx;
+}
+function tone(f, t, dur) {
+  if (!ctx || t < ctx.currentTime) return;
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = 'square'; o.frequency.value = f;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5, t + 0.003);
+  g.gain.setValueAtTime(0.5, t + dur - 0.004); g.gain.linearRampToValueAtTime(0, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+  playing.push(o); o.onended = () => { const i = playing.indexOf(o); if (i >= 0) playing.splice(i, 1); };
+}
+function hush() { while (playing.length) { try { playing.pop().stop(); } catch (e) {} } }
+/** 삐 하나 소리: n 셋·둘·하나, go 출발, s 한 번 끝, L 단계 끝(삐삐삐) */
+function play(k, t) {
+  if (k === 'n') tone(1175, t, 0.12);
+  else if (k === 'go') tone(880, t, 0.5);
+  else if (k === 's') tone(880, t, 0.2);
+  else if (k === 'L') { tone(1047, t, 0.12); tone(1047, t + 0.18, 0.12); tone(1047, t + 0.36, 0.12); }
+}
+
+// ---------- 흐름: idle → run ⇄ pause → done ----------
+const PRE = 0.6;
+let mode = 'idle', T = null, B = null, t0 = 0, act = 0, tickId = 0, nextB = 0, R = [], undo = [], stopAt = 0;
+window.shBusy = () => mode === 'run' || mode === 'pause';
+const now = () => (performance.now() - t0) / 1000 - PRE - 3;   // 0 = 출발 삐
+const doneN = () => { let n = 0; while (n < T.length && T[n].t <= act) n++; return n; };
+
+function build() {
+  T = table(dist);
+  B = [{ t: -3, k: 'n' }, { t: -2, k: 'n' }, { t: -1, k: 'n' }, { t: 0, k: 'go' }].concat(T.map(s => ({ t: s.t, k: s.i === s.n ? 'L' : 's' })));
+}
+function start() {
+  if (window.Daese) Daese.sound.on('playback');
+  ensureCtx(); keepAwake2();
+  const who = sel.filter(r => riderList.length ? riderList.includes(r) : true);
+  R = (who.length ? who : ['-']).map(r => ({ r, miss: 0, at: 0, out: false, n: 0 }));
+  undo = []; build(); nextB = 0; mode = 'run';
+  sessionStorage.removeItem(K_RES); $('sRes').hidden = true;
+  t0 = performance.now(); act = now();
+  clearInterval(tickId); tickId = setInterval(tick, 40); tick();
+  if (ctx && window.Daese) Daese.sound.ready(ctx).then(ok => { if (!ok && mode === 'run') $('sSub').textContent = '삐 소리가 안 날 수 있어요. 음량을 봐 주세요.'; });
+  draw(); drawGrid(); setBtns();
+}
+let keepAt = 0, lastL = 1, flashTo = 0;
+function tick() {
+  if (mode !== 'run') return;
+  act = now();
+  if (performance.now() - keepAt > 3000) { keepAt = performance.now(); if (window.Daese) Daese.sound.on('playback'); if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }
+  // 0.35초 앞서 소리 장치 시계에 예약해요 (화면이 바빠도 삐가 밀리지 않게)
+  if (ctx) while (nextB < B.length && B[nextB].t - act < 0.35) { const b = B[nextB++]; if (b.t >= act - 0.05) play(b.k, ctx.currentTime + Math.max(0.01, b.t - act)); }
+  if (act > T[T.length - 1].t + 0.5) { finish(); return; }
+  draw();
+}
+const put = (el, k, v) => { if (el[k] !== v) el[k] = v; };
+function draw() {
+  const c = $('sClock');
+  if (mode === 'idle') {
+    c.className = '';
+    $('sPh').textContent = '셔틀런';
+    $('sNum').className = 'word'; $('sNum').textContent = dist + 'm';
+    const s = table(dist)[0];
+    $('sSub').textContent = `1단계 ${s.v.toFixed(1)}km/h · ${s.dt.toFixed(1)}초마다 삐`;
+    $('sBar').style.transform = 'scaleX(0)';
+    return;
+  }
+  if (mode === 'done') return;
+  let cls = '', ph, num, word = false, sub, bar = 0;
+  if (act < 0) {
+    const n = Math.ceil(-act);
+    cls = 'soon'; ph = '준비'; num = n > 3 ? 3 : n; sub = `${dist}m · 첫 삐까지 끝으로 가요`;
+    if (act > -1 && act < 0) bar = 1 + act;
+  } else {
+    const b = doneN(), s = T[Math.min(b, T.length - 1)];   // 지금 가고 있는 한 번
+    const prev = b ? T[b - 1].t : 0;
+    if (s.L !== lastL) { lastL = s.L; flashTo = performance.now() + 1600; }
+    cls = performance.now() < flashTo ? 'up' : '';
+    ph = cls === 'up' ? `${s.L}단계!` : `${s.L}단계`;
+    num = b; sub = `이번 단계 ${s.i}/${s.n} · ${s.v.toFixed(1)}km/h`;
+    bar = (act - prev) / (s.t - prev);
+  }
+  put(c, 'className', cls + (mode === 'pause' ? ' pause' : ''));
+  put($('sPh'), 'textContent', mode === 'pause' ? '잠깐 멈춤' : ph);
+  put($('sNum'), 'className', word ? 'word' : ''); put($('sNum'), 'textContent', String(num));
+  put($('sSub'), 'textContent', sub);
+  $('sBar').style.transform = `scaleX(${Math.max(0, Math.min(1, bar)).toFixed(4)})`;
+}
+// 아이 버튼: 누르면 '이번 삐 놓침'. 두 번째면 끝 (같은 한 번에 또 누르면 바로 끝)
+function drawGrid() {
+  const g = $('sGrid');
+  g.innerHTML = R.map((x, i) => {
+    const st = x.out ? `끝 · ${x.n}회` : x.miss ? '1번 놓침' : '';
+    const name = x.r === '-' ? '연습' : x.r;
+    return `<button type="button" data-i="${i}" class="${x.out ? 'out' : x.miss ? 'warn' : ''}${x.r !== '-' && DS.isAdult && DS.isAdult(x.r) ? ' adult' : ''}"${x.out ? ' disabled' : ''} aria-label="${esc(name)} 놓침"><b>${esc(name)}</b><small>${st || '놓치면 눌러요'}</small></button>`;
+  }).join('');
+  $('sUndo').disabled = !undo.length;
+}
+$('sGrid').addEventListener('click', e => {
+  const b = e.target.closest('button[data-i]'); if (!b || mode !== 'run') return;
+  const x = R[+b.dataset.i]; if (!x || x.out) return;
+  if (act < 0) { DS.toast('첫 삐가 난 뒤에 눌러요'); return; }
+  const n = doneN();
+  if (n < 1) { DS.toast('첫 삐가 난 뒤에 눌러요'); return; }
+  undo.push({ i: +b.dataset.i, s: Object.assign({}, x) });
+  if (x.miss) { x.out = true; x.n = Math.max(0, n - 1); }
+  else { x.miss = 1; x.at = n; }
+  if (navigator.vibrate) try { navigator.vibrate(30); } catch (er) {}
+  drawGrid();
+  if (R.every(y => y.out)) setTimeout(() => { if (mode === 'run' && R.every(y => y.out)) finish(); }, 400);
+});
+$('sUndo').addEventListener('click', () => {
+  const u = undo.pop(); if (!u || mode !== 'run') return;
+  Object.assign(R[u.i], u.s); drawGrid();
+});
+function setBtns() {
+  const on = mode === 'run' || mode === 'pause';
+  $('sGo').hidden = mode === 'run' || (!$('sRes').hidden && !$('sSave').hidden);   // 저장할지 먼저 골라요 (다시 시작하면 결과가 없어져요)
+  $('sGo').textContent = mode === 'pause' ? '계속' : mode === 'done' ? '다시 시작' : '시작';
+  $('sStop').hidden = !on;
+  $('sStop').textContent = '그만';
+  $('sRun').hidden = !on;
+  $('sSet').disabled = on;
+  $('sSet').hidden = on;
+}
+function pause(msg) {
+  if (mode !== 'run') return;
+  act = now(); mode = 'pause'; clearInterval(tickId); hush();
+  nextB = B.findIndex(b => b.t > act); if (nextB < 0) nextB = B.length;
+  if (window.Daese) Daese.sound.off();
+  draw(); setBtns();
+  if (msg) $('sSub').textContent = msg;
+}
+function resume() {
+  if (window.Daese) Daese.sound.on('playback');
+  ensureCtx(); keepAwake2();
+  t0 = performance.now() - (act + PRE + 3) * 1000; mode = 'run';
+  clearInterval(tickId); tickId = setInterval(tick, 40); tick(); setBtns();
+}
+// 그만: 실수로 끝나지 않게 2초 안에 한 번 더 눌러요
+$('sStop').addEventListener('click', () => {
+  if (performance.now() - stopAt > 2000) { stopAt = performance.now(); $('sStop').textContent = '한 번 더 누르면 끝'; setTimeout(() => { if (performance.now() - stopAt >= 1990 && !$('sStop').hidden) $('sStop').textContent = '그만'; }, 2000); return; }
+  stopAt = 0;
+  if (act < 0 || doneN() === 0) { stopAll(); return; }   // 첫 삐 전이면 그냥 처음으로
+  finish();
+});
+$('sGo').addEventListener('click', () => { if (mode === 'pause') resume(); else start(); });
+function stopAll() {
+  mode = 'idle'; clearInterval(tickId); hush(); R = [];
+  if (window.Daese) Daese.sound.off();
+  letSleep2(); draw(); setBtns();
+}
+function finish() {
+  const n = act < 0 ? 0 : doneN();
+  mode = 'done'; clearInterval(tickId); hush();
+  for (const x of R) if (!x.out) { x.out = true; x.n = n; }
+  if (ctx) { const c = ctx.currentTime + 0.05; [784, 988, 1175, 1568].forEach((f, i) => tone(f, c + i * 0.13, i === 3 ? 0.45 : 0.11)); }
+  setTimeout(() => { if (mode !== 'run' && window.Daese) Daese.sound.off(); }, 3000);
+  letSleep2();
+  const res = { dist, at: Date.now(), rows: R.map(x => ({ r: x.r, n: x.n })), saved: false };
+  try { sessionStorage.setItem(K_RES, JSON.stringify(res)); } catch (e) {}
+  showRes(res); setBtns();
+}
+const lvOf = (d, n) => n > 0 ? table(d)[n - 1] : null;
+function showRes(res) {
+  mode = 'done';
+  const c = $('sClock'); c.className = 'done';
+  const rows = res.rows.slice().sort((a, b) => b.n - a.n);
+  const top = rows[0] || { n: 0 };
+  $('sPh').textContent = '수고했어요';
+  $('sNum').className = ''; $('sNum').textContent = String(top.n);
+  const tl = lvOf(res.dist, top.n);
+  $('sSub').textContent = `${res.dist}m · ${tl ? `${tl.L}단계 ${tl.i}번째 · ${tl.v.toFixed(1)}km/h` : '첫 삐 전에 끝났어요'}`;
+  $('sBar').style.transform = 'scaleX(1)';
+  const real = rows.filter(x => x.r !== '-' && x.n > 0);
+  $('sRows').innerHTML = rows.map(x => { const l = lvOf(res.dist, x.n); return `<div class="rrow"><b class="who${x.r !== '-' && DS.isAdult && DS.isAdult(x.r) ? ' adult' : ''}">${esc(x.r === '-' ? '연습' : x.r)}</b><span class="n">${x.n}<small>회</small></span><span class="lv">${l ? `${l.L}단계 ${l.i}번째 · ${l.v.toFixed(1)}km/h` : '–'}</span></div>`; }).join('');
+  $('sResNote').textContent = res.saved ? '보드에 저장했어요' : !real.length ? (rows.some(x => x.r === '-') ? '연습이라 저장하지 않아요' : '0회는 저장하지 않아요') : '';
+  $('sSave').hidden = res.saved || !real.length;
+  $('sSave').textContent = `보드에 저장 (${real.length}명)`;
+  $('sSave').disabled = false;
+  $('sDrop').textContent = res.saved || !real.length ? '닫기' : '저장 안 함';
+  $('sRes').hidden = false;
+  setBtns();
+}
+$('sDrop').addEventListener('click', () => { sessionStorage.removeItem(K_RES); $('sRes').hidden = true; mode = 'idle'; draw(); setBtns(); });
+// 신기록이면 폭죽: 팀 신기록이 하나라도 있으면 팀 연출로 한 번만
+async function cheer(list) {
+  const hits = [];
+  for (const x of list) { try { const k = await DS.best(APP, key(x.d), x.r, x.id, x.n, { higher: true, show: false }); if (k) hits.push({ k, x }); } catch (e) {} }
+  if (!hits.length) return;
+  const team = hits.filter(h => h.k === 'team'), top = team.length ? team : hits;
+  DS.celebrate(team.length ? 'team' : 'me', top.slice(0, 2).map(h => `${h.x.r} ${h.x.n}회`).join(' · ') + (top.length > 2 ? ` 외 ${top.length - 2}명` : ''));
+}
+let saving = false;
+async function saveAll() {
+  if (saving) return;
+  let res; try { res = JSON.parse(sessionStorage.getItem(K_RES)); } catch (e) {}
+  if (!res || res.saved) return;
+  if (!DS.configured) { DS.toast('기록장이 아직 연결되지 않았어요.', 'bad'); return; }
+  const list = res.rows.filter(x => x.r !== '-' && x.n > 0);
+  if (!list.length) return;
+  saving = true; $('sSave').disabled = true; $('sSave').textContent = '저장 중…';
+  const done = [], keep = DS.rider();
+  let queued = 0, err = null;
+  for (const x of list) {
+    if (x.ok) continue;
+    const l = lvOf(res.dist, x.n), id = x.id || (x.id = DS.newId());
+    const values = { [key(res.dist)]: x.n, '단계': l.L, '속도(km/h)': l.v };
+    try {
+      const j = await DS.save(APP, values, id, { rider: x.r, quiet: list.length > 1 });
+      x.ok = true; if (j && j.queued) queued++;
+      done.push({ r: x.r, n: x.n, id, d: res.dist });
+    } catch (e) { err = e; break; }
+    try { sessionStorage.setItem(K_RES, JSON.stringify(res)); } catch (e) {}
+  }
+  if (keep && DS.rider() !== keep) DS.setRider(keep);
+  saving = false;
+  if (err) { DS.toast(err.message, 'bad', { label: '다시', run: saveAll }); $('sSave').disabled = false; $('sSave').textContent = `보드에 저장 (${list.filter(x => !x.ok).length}명)`; return; }
+  res.saved = true; try { sessionStorage.setItem(K_RES, JSON.stringify(res)); } catch (e) {}
+  showRes(res);
+  cheer(done);
+  DS.toast(queued ? `신호가 없어서 ${queued}명 기록을 이 폰에 보관했어요. 신호가 잡히면 저절로 보내요.` : `${done.map(x => x.r).join(' · ')} 셔틀런 기록을 보드에 저장했어요 ✓`, 'ok');
+}
+$('sSave').addEventListener('click', saveAll);
+
+// ---------- 누가 뛰어요? (여러 명 고르기) ----------
+function drawRiders() {
+  const box = $('sRiders');
+  if (!DS.configured || !DS.code()) {
+    box.innerHTML = (DS.configured ? '<button type="button" class="small" id="sCode">팀 코드 넣기</button>' : '') + '<button type="button" class="small" aria-pressed="true">연습 (저장 안 함)</button>';
+    if ($('sCode')) $('sCode').onclick = addRider;
+    $('sWho').textContent = '연습: 저장 안 해요'; return;
+  }
+  const have = riderList.length ? sel.filter(r => riderList.includes(r)) : sel;
+  const L = DS.chipList(riderList, have[0] || DS.rider());
+  const list = L.list.concat(have.filter(r => !L.list.includes(r)));
+  const chip = (r, label, on) => `<button type="button" data-r="${esc(r)}" aria-pressed="${on}"${label ? ' class="small"' : ''}>${esc(label || r)}</button>`;
+  box.innerHTML = list.map(r => chip(r, '', have.includes(r))).join('') + (L.more ? '<button type="button" class="small" id="sMore">다른 아이 ▾</button>' : '') + chip('-', '연습 (저장 안 함)', !have.length) + '<button type="button" class="small" id="sNew">+ 새 이니셜</button>';
+  $('sNew').onclick = addRider;
+  if ($('sMore')) $('sMore').onclick = () => { DS.showAllRiders(); drawRiders(); };
+  $('sWho').textContent = have.length ? `${have.length}명 같이 뛰어요 · 저장해요` : '연습: 저장 안 해요';
+}
+$('sRiders').addEventListener('click', e => {
+  const b = e.target.closest('button[data-r]'); if (!b) return;
+  const r = b.dataset.r;
+  if (r === '-') sel = [];
+  else if (sel.includes(r)) sel = sel.filter(x => x !== r);
+  else { sel = sel.concat(r); if (sel.length === 1) DS.setRider(r); }
+  sv(K_SEL, sel); drawRiders();
+});
+async function loadRiders() {
+  if (!DS.configured || !DS.code()) { drawRiders(); return; }
+  if (!riderList.length) riderList = DS.ridersCached ? DS.ridersCached() : [];
+  drawRiders();
+  try { riderList = await DS.riders(); } catch (e) { if (e.kind === 'code') DS.setCode(''); }
+  drawRiders();
+}
+async function addRider() {
+  const before = DS.rider();
+  const r = await DS.pick({ title: '누가 뛰어요?', note: '팀 코드는 이 기기에서 한 번만 넣으면 돼요. 기록은 이니셜로만 저장돼요.' });
+  if (r) { if (!sel.includes(r)) sel = sel.concat(r); sv(K_SEL, sel); }
+  else if (before) DS.setRider(before);
+  await loadRiders();
+}
+$('sDist').addEventListener('click', e => {
+  const b = e.target.closest('button[data-d]'); if (!b) return;
+  dist = +b.dataset.d; sv(K_DIST, dist);
+  $('sDist').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.d === dist)));
+  draw();
+});
+$('sDist').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.d === dist)));
+
+// ---------- 화면 켜 두기, 다른 앱에 다녀오면 잠깐 멈춤 ----------
+let wake = null;
+async function keepAwake2() { try { if (navigator.wakeLock && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) {} }
+function letSleep2() { try { if (wake) wake.release(); } catch (e) {} wake = null; }
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') { if (mode === 'run') pause('다른 화면에 다녀와서 잠깐 멈췄어요. 계속을 눌러요.'); return; }
+  if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+});
+
+// 새로고침해도 저장 안 한 결과는 그대로 보여요
+{ let res = null; try { res = JSON.parse(sessionStorage.getItem(K_RES)); } catch (e) {} if (res && res.rows) showRes(res); else draw(); }
+setBtns(); loadRiders();
+window.Shuttle = { table };
+}
+
+// ================= 셔틀런 · 인터벌 탭 =================
+// 고른 탭은 이 폰과 주소(?t=)에 남아서 새로고침해도 그대로예요
+{
+  const q = new URL(location.href).searchParams.get('t');
+  let tab = q === 'interval' || q === 'shuttle' ? q : (() => { try { return localStorage.getItem('daese_engine_tab') === 'interval' ? 'interval' : 'shuttle'; } catch (e) { return 'shuttle'; } })();
+  const setTab = (t, first) => {
+    if (!first && t === tab) return;
+    if (!first && window.dsBusy()) { window.Daese.toast('하는 중이에요. 끝낸 뒤 바꿔 주세요'); return; }
+    tab = t;
+    try { localStorage.setItem('daese_engine_tab', t); } catch (e) {}
+    const u = new URL(location.href); u.searchParams.set('t', t); history.replaceState(history.state, '', u);
+    document.body.classList.toggle('tab-iv', t === 'interval');
+    document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t)));
+  };
+  $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) setTab(b.dataset.t); });
+  setTab(tab, true);
+}
 </script>
 </body>
 </html>

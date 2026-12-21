@@ -211,7 +211,7 @@ td.slow{color:var(--acc);font-weight:700}
     row('리포트 새 기록까지', ms(r.done), `${r.n}개 · ${kb(r.body)}`, r.done > 3000);
 
     head('도구 페이지 (다 뜰 때까지)');
-    const pages = [['첫 화면', '../'], ['페달', '../meter/'], ['힐타임', '../hilltime/'], ['게이트', '../gate/'], ['랩타임', '../laptime/'], ['폼', '../form/'], ['영상 재기', '../clip/'], ['웨이트', '../weight/'], ['인터벌', '../interval/'], ['단체 화면', '../live/'], ['랜덤게이트', '../randomgate/'], ['사용법', '../guide/']];
+    const pages = [['첫 화면', '../'], ['페달', '../meter/'], ['힐타임', '../hilltime/'], ['게이트', '../gate/'], ['랩타임', '../laptime/'], ['폼', '../form/'], ['영상 재기', '../clip/'], ['웨이트', '../weight/'], ['엔진', '../interval/'], ['단체 화면', '../live/'], ['랜덤게이트', '../randomgate/'], ['사용법', '../guide/']];
     for (const [nm, u] of pages) {
       const p = await openPage(u, null, 4000);
       row(nm, ms(p.load), `${p.n}개 · ${kb(p.body)}`, p.load > 2500);

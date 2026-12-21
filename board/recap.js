@@ -10,6 +10,7 @@ const TOOL = {   // 짧은 이름, 아이콘, 결산에서 보는 항목 (리포
   '랩타임': ['랩타임', 'laptime', TEAM.roadVenues.map(window.Daese.lapKey)],   // 일반 트랙 장소마다 따로
   '폼': ['자세', 'form', ['360도 힘 고르기(%)']],
   '웨이트': ['웨이트', 'weight', ['제자리 멀리뛰기(cm)', '점프 스쿼트(회)', '푸시업(회)', '플랭크(초)', '윗몸일으키기(회)', '벽 앉기(초)', '1분 버피(회)']],
+  '셔틀런': ['셔틀런', 'interval', ['20m 왕복(회)', '15m 왕복(회)']],
 };
 const ORDER = Object.keys(TOOL);
 let A = null, W = null, box = null, idx = 0, cards = [], seenAnim = new Set(), shotFn = null;
@@ -448,6 +449,22 @@ function demoData() {   // 리포트 ?demo 와 같은 예시 기록
     }
   });
   const H = { 미터: ['탄 시간(분)', '평균 케이던스(rpm)', '최대 케이던스(rpm)', '평균 파워(W)', '최대 파워(W)', '최고 속도(km/h)', '거리(km)'], 힐타임: ['힐 타임(초)'], 게이트: ['반응 시간(초)'], 랩타임: ['가장 빠른 랩(초)', '두 번째 랩(초)', '랩 수(바퀴)', '장소'], 웨이트: ['제자리 멀리뛰기(cm)', '점프 스쿼트(회)', '푸시업(회)', '플랭크(초)'] };
+  // 예시 셔틀런 (따로 뽑아서 다른 예시 기록은 그대로예요). 20m 왕복 수, 가끔 15m
+  {
+    let s2 = 11; const r2 = () => (s2 = (s2 * 16807) % 2147483647) / 2147483647;
+    const SH = [7, 8, 8, 9, 9, 10, 10, 11, 11, 11, 12, 12, 13, 13, 13, 14, 14, 15, 15, 16, 16];
+    out.셔틀런 = [];
+    riders.forEach((r, ri) => {
+      for (let d = new Date(start); d <= now; d.setDate(d.getDate() + 1)) {
+        if (r2() > .05) continue;
+        const f = (d - start) / (now - start), at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 18), m15 = r2() < .2;
+        let n = Math.round(28 + 30 * f + r2() * 8 - ri * 3), L = 1; const c = n;
+        while (L < SH.length && n > SH[L - 1]) { n -= SH[L - 1]; L++; }
+        out.셔틀런.push([at.toISOString(), r, r + at.getTime() + 's', m15 ? '' : c, m15 ? c + 6 : '', L, L === 1 ? 8 : 8 + .5 * L]);
+      }
+    });
+    H.셔틀런 = ['20m 왕복(회)', '15m 왕복(회)', '단계', '속도(km/h)'];
+  }
   return Object.keys(out).map(n => ({ name: n, headers: ['날짜시간', '이니셜', '기록ID', ...H[n]], rows: out[n], total: out[n].length }));
 }
 window.DaeseRecap = { open, close, demoData };
