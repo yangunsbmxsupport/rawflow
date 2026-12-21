@@ -1888,6 +1888,7 @@ const BADGES = [
   { e: '🎆', n: '마지막 날 훈련', g: '계절·기념일', why: '12월 31일에 훈련' },
   { e: '🧁', n: 'RAW FLOW 생일 훈련', g: '계절·기념일', why: `RAW FLOW 생일(${D.team.birthday ? `${+D.team.birthday.slice(0, 2)}월 ${+D.team.birthday.slice(3)}일` : '팀 설정'})에 훈련` },
 ];
+if (!D.team.birthday) BADGES.splice(BADGES.findIndex(B => B.e === '🧁'), 1);   // 팀 생일을 안 정한 팀은 생일 배지를 빼요 (받을 수 없는 배지가 남지 않게)
 const FEST_BADGE = { newyear: '새해 첫 훈련', seollal: '명절 훈련', chuseok: '명절 훈련', samil: '태극 전사', liberation: '태극 전사', fools: '만우절 훈련', children: '어린이날 훈련', hangul: '한글날 훈련',
   valentine: '과자의 날 훈련', whiteday: '과자의 날 훈련', pepero: '과자의 날 훈련', halloween: '할로윈 훈련', christmas: '크리스마스 훈련', yearend: '마지막 날 훈련', daese: 'RAW FLOW 생일 훈련' };
 // 공식훈련 날 (team-config.js의 official): 수·토·일에 3시간 안에 선수 4명 이상 기록이 쌓인 날 (형제 3명인 집만 탄 날은 빼요. 수요일은 방학 때 시작해도 따로 안 바꿔도 돼요)
