@@ -29,7 +29,7 @@
     const str = (v, d) => typeof v === 'string' ? v : d;
     const o = t.official || {};
     const T = {
-      name: str(t.name, ''), site: str(t.site, 'RAW FLOW RACING'), subtitle: str(t.subtitle, ''), siteSmall: str(t.siteSmall, ''), copyright: str(t.copyright, 'DAESE'),
+      name: str(t.name, ''), site: str(t.site, 'RAW FLOW RACING'), subtitle: str(t.subtitle, ''), siteSmall: str(t.siteSmall, ''), siteHome: str(t.siteHome, ''), logoLeft: t.logoLeft === true, copyright: str(t.copyright, 'DAESE'),
       logo: str(t.logo, ''), logoAlt: str(t.logoAlt, '팀 로고'), eagle: str(t.eagle, ''),
       api: str(t.api, ''), leader: str(t.leader, '') || '관리자님', leaderIcon: str(t.leaderIcon, ''), coach: str(t.coach, ''),
       adults: arr(t.adults, []).map(r => String(r).toUpperCase()),
