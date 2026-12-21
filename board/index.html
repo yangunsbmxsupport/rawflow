@@ -377,6 +377,8 @@ const META = {
     cols: ['360도 힘 고르기(%)', '힘 빠지는 곳', '판정', '케이던스(rpm)', '믿을 만한 정도(%)', '분석 바퀴', '크랭크/다리(%)', '크랭크 길이(mm)', '맞는 크랭크(mm)', '측정'],
     rename: { '페달 고르기(%)': '360도 힘 고르기(%)' }, ring: '힘 지도' },
   '웨이트': { label: 'RAW FLOW 웨이트', main: '제자리 멀리뛰기(cm)', low: [] },
+  // 엔진 도구의 셔틀런(20m 왕복오래달리기). 많이 왕복할수록 좋아요. 15m로 뛴 기록은 '15m 왕복(회)' 칸으로 따로 봐요
+  '셔틀런': { label: 'RAW FLOW 셔틀런', main: '20m 왕복(회)', low: [], cols: ['20m 왕복(회)', '15m 왕복(회)', '단계', '속도(km/h)'] },
   // 랩타임 BMX 트랙 탭(출발 폰 + 결승 폰). 경기장마다 코스가 달라서 경기장별 칸으로 따로 비교해요
   // 경기장 이름은 team-config.js의 trackVenues ('대전' → '대전 기록(초)' 칸)
   'BMX 트랙': (k => ({ label: 'RAW FLOW BMX 트랙', main: k.includes('세종 기록(초)') ? '세종 기록(초)' : k[0], low: k.slice(), places: k, cols: k.concat(['출발', '측정']) }))(D.team.trackVenues.map(v => v + ' 기록(초)')),
@@ -567,7 +569,7 @@ function useApps(apps) {
   });
   // 팀 설정 emptyTabs (새 팀 기록장용): 기록이 아직 없는 도구도 탭을 보여 주고 '아직 기록이 없어요'라고 해요. 탭 순서는 첫 화면 도구 순서
   if (!V.demo && D.team.emptyTabs) {
-    const ALL = ['미터', '힐타임', '게이트', '랩타임', '폼', '웨이트'], at = n => { const i = ALL.indexOf(n); return i < 0 ? 99 : i; };
+    const ALL = ['미터', '힐타임', '게이트', '랩타임', '폼', '웨이트', '셔틀런'], at = n => { const i = ALL.indexOf(n); return i < 0 ? 99 : i; };
     for (const n of ALL) if (!V.apps.some(a => a.name === n)) { const m = META[n]; V.apps.push({ name: n, recs: [], keys: (m.cols || [m.main]).slice(), nums: [], capped: false, from: null }); }
     V.apps.sort((x, y) => at(x.name) - at(y.name));
   }
@@ -1690,7 +1692,7 @@ function drawShotBtn() {
 }
 function shotData(d) {
   const out = [];
-  const ORDER = ['미터', '힐타임', '게이트', '랩타임', 'BMX 트랙', '웨이트', '폼'];
+  const ORDER = ['미터', '힐타임', '게이트', '랩타임', 'BMX 트랙', '웨이트', '셔틀런', '폼'];
   const tr = V.apps.filter(a => !isRaceName(a.name)).sort((x, y) => (ORDER.indexOf(x.name) + 99) % 99 - (ORDER.indexOf(y.name) + 99) % 99);
   for (const a of tr) {
     const todays = a.recs.filter(o => dayKey(o.at) === d.key);
@@ -2288,7 +2290,7 @@ function recapPage() {
   const m = location.hash.match(/^#recap=([^&]+)&(\d{4})(?:-(\d{1,2}))?$/);
   if (!m) { if (window.DaeseRecap) window.DaeseRecap.close(); return; }
   const want = { r: decodeURIComponent(m[1]), y: +m[2], m: m[3] ? +m[3] - 1 : null };
-  if (!recapJs) recapJs = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'recap.js?v=10'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }).catch(() => { recapJs = null; D.toast('결산 화면을 열지 못했어요. 인터넷을 확인해 주세요.', 'bad'); });
+  if (!recapJs) recapJs = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'recap.js?v=11'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }).catch(() => { recapJs = null; D.toast('결산 화면을 열지 못했어요. 인터넷을 확인해 주세요.', 'bad'); });
   recapJs.then(() => {
     const R = window.DaeseRecap; if (!R) return;
     // 예시(?demo)로 결산을 열면 리포트 예시와 같은 기록으로 바꿔요. 리포트에서 누른 아이가 결산에도 있게요
@@ -2387,7 +2389,7 @@ function secretOpen() {
     ['페달로 달린 거리', sum('미터', '거리(km)'), 'km', 1], ['페달 탄 시간', sum('미터', '탄 시간(분)'), '분'],
     ['스타트힐 출발', cnt('힐타임'), '번'], ['게이트 출발 연습', cnt('게이트'), '번'], ['트랙 바퀴', sum('랩타임', '랩 수(바퀴)'), '바퀴'],
     ['푸시업', sum('웨이트', '푸시업(회)'), '회'], ['점프 스쿼트', sum('웨이트', '점프 스쿼트(회)'), '회'], ['윗몸일으키기', sum('웨이트', '윗몸일으키기(회)'), '회'],
-    ['1분 버피', sum('웨이트', '1분 버피(회)'), '회'], ['플랭크 버틴 시간', sum('웨이트', '플랭크(초)') / 60, '분', 1], ['자세 영상 분석', cnt('폼'), '번']
+    ['1분 버피', sum('웨이트', '1분 버피(회)'), '회'], ['플랭크 버틴 시간', sum('웨이트', '플랭크(초)') / 60, '분', 1], ['셔틀런 왕복', sum('셔틀런', '20m 왕복(회)') + sum('셔틀런', '15m 왕복(회)'), '번'], ['자세 영상 분석', cnt('폼'), '번']
   ].filter(x => x[1] > 0);
   const bm = badgeMap(), holders = BADGES.map(B => [B, [...bm].filter(([r, l]) => badgeOk(r) && l.includes(B)).map(([r]) => r)]).filter(x => x[1].length);
   items.push(...holders.map(([B, rs]) => [`${B.e} ${B.n}`, rs.join(' '), '', 0]));
@@ -2470,8 +2472,15 @@ function demoData() {
     const i = Math.floor(rnd() * Math.min(2, TV.length)), o = { '출발': ['삐 소리', '쾅 소리', '손'][Math.floor(rnd() * 3)], '측정': '두 폰 · ±0.03초' };
     o[TV[i] + ' 기록(초)'] = r2(TB[i] / f - wk * 0.25 + rnd() * 1.5); return o;
   }, 4, 0.3);
+  // 예시 셔틀런: 20m 왕복 수와 그때 단계·속도 (실제 20m 시각표대로)
+  const SH = [7, 8, 8, 9, 9, 10, 10, 11, 11, 11, 12, 12, 13, 13, 13, 14, 14, 15, 15, 16, 16];
+  const shut = sheet('셔틀런', META['셔틀런'].cols, (f, wk) => {
+    let n = Math.round(30 * f + wk * 2 + rnd() * 8), L = 1; const c = n;
+    while (L < SH.length && n > SH[L - 1]) { n -= SH[L - 1]; L++; }
+    return { '20m 왕복(회)': c, '단계': L, '속도(km/h)': L === 1 ? 8 : 8 + 0.5 * L };
+  }, 8, 0.3);
   return [{ name: '미터', headers: ['날짜시간', '이니셜', '기록ID', '탄 시간(분)', '평균 케이던스(rpm)', '최대 케이던스(rpm)', '평균 파워(W)', '최대 파워(W)', '최고 속도(km/h)', '거리(km)', '에너지(kJ)', '파워 방식'], rows },
-    { name: '랩타임', headers: ['날짜시간', '이니셜', '기록ID', '가장 빠른 랩(초)', '두 번째 랩(초)', '평균 랩(초)', '랩 수(바퀴)', '총 시간(초)', '랩 기록', '측정', '장소'], rows: laps }, hill, gate, weight, form, track];
+    { name: '랩타임', headers: ['날짜시간', '이니셜', '기록ID', '가장 빠른 랩(초)', '두 번째 랩(초)', '평균 랩(초)', '랩 수(바퀴)', '총 시간(초)', '랩 기록', '측정', '장소'], rows: laps }, hill, gate, weight, shut, form, track];
 }
 
 {
