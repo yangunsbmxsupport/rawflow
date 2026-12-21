@@ -68,10 +68,11 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
 .rc b{font:400 18px/1.15 "Black Han Sans","Noto Sans KR",sans-serif;word-break:keep-all}
 .rc small{color:var(--dim);font-size:13px;line-height:1.25}
 @media (max-width:360px){.rc b{font-size:14px}.rc small{font-size:11px}}
-.foot{margin-top:34px;padding-top:14px;border-top:1px solid #dddddd;text-align:center;color:#909090;font-size:12px;line-height:1.5}
+.foot{position:relative;margin-top:34px;padding-top:14px;border-top:1px solid #dddddd;text-align:center;color:#909090;font-size:12px;line-height:1.5}
 .foot p{margin:0 0 4px}
-.foot .admRow{margin:0 0 10px}
-.foot .adm{min-height:36px;padding:0 16px;border:0;background:none;color:#909090;font:12px "Noto Sans KR",sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+/* 관리: 맨 아래 줄 오른쪽 끝 (위 상자들 오른쪽 끝과 맞춰요). 누르는 칸은 36px 높이 그대로 */
+.foot .admRow{position:absolute;right:0;bottom:-9px;margin:0}
+.foot .adm{display:block;min-height:36px;padding:0 0 0 14px;border:0;background:none;color:#909090;font:12px "Noto Sans KR",sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .foot .adm:hover,.foot .adm:focus-visible{color:#595959;text-decoration:underline}
 .wx{margin-top:22px;padding:12px 10px 8px;border-radius:18px;background:var(--tile);border:1px solid #d5d5d5}
 .wx[hidden]{display:none}
@@ -153,9 +154,9 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
  </section>
  <section class="wx" id="wx" aria-label="이번 주 트랙 날씨" hidden></section>
  <footer class="foot">
-  <p class="admRow"><button type="button" class="adm" id="admBtn">관리</button></p>
   <p>Copyright &copy; 2026 <span id="teamCopy">RAW FLOW RACING</span>.<br>All rights reserved.</p>
   <p>Unauthorized copying, reproduction or distribution<br>of any part of this site is prohibited.</p>
+  <p class="admRow"><button type="button" class="adm" id="admBtn">관리</button></p>
  </footer>
 </main>
 <script src="team-config.js?v=76411"></script>
