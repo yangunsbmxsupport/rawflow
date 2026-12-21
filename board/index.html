@@ -573,6 +573,13 @@ function useApps(apps) {
     for (const n of ALL) if (!V.apps.some(a => a.name === n)) { const m = META[n]; V.apps.push({ name: n, recs: [], keys: (m.cols || [m.main]).slice(), nums: [], capped: false, from: null }); }
     V.apps.sort((x, y) => at(x.name) - at(y.name));
   }
+  // 셔틀런은 아직 기록이 없어도 탭을 보여 줘요 (새로 생긴 도구라 어디서 보는지 알게). 자리는 늘 웨이트 바로 뒤
+  if (!V.demo && V.apps.length) {
+    const SH = '셔틀런', i = V.apps.findIndex(a => a.name === SH);
+    const sh = i >= 0 ? V.apps.splice(i, 1)[0] : { name: SH, recs: [], keys: META[SH].cols.slice(), nums: [], capped: false, from: null };
+    const w = V.apps.findIndex(a => a.name === '웨이트'), f = V.apps.findIndex(a => a.name === '폼');
+    V.apps.splice(w >= 0 ? w + 1 : f >= 0 ? f : V.apps.length, 0, sh);
+  }
   if (!V.demo && past && past.length && !V.apps.some(a => a.name === LAP))
     V.apps.push({ name: LAP, recs: [], keys: LAP_KEYS.slice(), nums: LAP_NUMS.slice(), capped: false, from: null });
   // 랩타임은 일반 트랙 · BMX 트랙 두 갈래로 봐요. BMX 트랙 기록이 아직 없어도 갈래는 보여요 (빈 안내)
