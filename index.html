@@ -40,6 +40,8 @@ a.help:hover,a.help:focus-visible{background:#fdf2ea}
 h1{margin:0;display:flex;align-items:center;gap:.12em;font:400 clamp(24px,7.6vw,64px)/1 "Black Han Sans","Noto Sans KR",sans-serif;color:#0b0b0b;letter-spacing:2px;white-space:nowrap}
 h1 img{flex:none;display:block;width:auto;height:1.05em;margin:0 0 0 .14em}
 h1 .h1s{align-self:flex-end;margin:0 0 .12em .08em;font-size:.38em;letter-spacing:.06em}
+/* 좁은 폰(갤럭시 360px 등)에서도 사용법 보기가 제목 오른쪽 같은 줄에 오게 제목을 조금 줄여요 */
+@media (max-width:374px){h1{font-size:6.9vw}}
 .sub{color:var(--dim);margin:6px 0 0}
 #kids{margin-top:12px}
 @media (hover:none),(pointer:coarse){#kids{margin-top:2px}}
@@ -177,6 +179,7 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
   if (window.DAESE_TEAM && DAESE_TEAM.brand) {
     const box = h.parentElement, row = box.parentElement, help = row.querySelector('.tr');
     if (!small) box.style.flex = '1 0 100%';
+    else { row.style.flexWrap = 'nowrap'; box.style.flex = '0 1 auto'; }   // 사용법 보기를 늘 같은 줄 오른쪽에 둬요
     let lastW = 0;
     const fit = () => {
       const W = row.clientWidth - (small && help ? help.offsetWidth + 12 : 0); if (W <= 0 || W === lastW) return;
@@ -191,6 +194,8 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
     const refit = () => { lastW = 0; fit(); };
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
     if (!logo.complete) logo.addEventListener('load', refit, { once: true });
+    // 글꼴이 늦게 와서 사용법 보기 버튼 폭이 바뀌면 다시 맞춰요
+    if (small && help && window.ResizeObserver) { let hw = 0; new ResizeObserver(() => { if (help.offsetWidth !== hw) { hw = help.offsetWidth; refit(); } }).observe(help); }
   }
 }
 </script>
