@@ -289,14 +289,14 @@ const mineSet = () => new Set((A.D.kids ? A.D.kids() : []).concat(A.D.rider() ||
 
 // ---------- 한 장 그림 (1080×1350) ----------
 async function makeShot(X, isTeam) {
-  const D = A.D, Wd = 1080, H = 1350, P0 = 70;
+  const D = A.D, Wd = 1080, H0 = 1350, P0 = 70;
   try { await Promise.all(['400 40px "Black Han Sans"', '800 40px "Barlow Condensed"', '700 30px "Noto Sans KR"', '400 30px "Noto Sans KR"'].map(f => document.fonts.load(f))); } catch (e) {}
-  const c = document.createElement('canvas'); c.width = Wd; c.height = H;
-  const g = c.getContext('2d'), BH = '"Black Han Sans","Noto Sans KR",sans-serif', NUM = '"Barlow Condensed","Noto Sans KR",sans-serif', KR = '"Noto Sans KR",sans-serif';
+  const BH = '"Black Han Sans","Noto Sans KR",sans-serif', NUM = '"Barlow Condensed","Noto Sans KR",sans-serif', KR = '"Noto Sans KR",sans-serif';
+  // 내용을 먼저 연습 종이에 그려 길이를 재고, 줄이 많으면 그림을 그만큼 길게 만들어요 (아래 로고와 겹치지 않게)
+  const body = g => {
   const fit = (t, font, size, maxW) => { let s = size; do { g.font = font.replace('#', s + 'px'); if (g.measureText(t).width <= maxW) break; s -= 2; } while (s > 14); return s; };
-  const grd = g.createLinearGradient(0, 0, 0, H); grd.addColorStop(0, '#efefef'); grd.addColorStop(.6, '#fcfcfc'); g.fillStyle = grd; g.fillRect(0, 0, Wd, H);
   g.textBaseline = 'alphabetic';
-  g.fillStyle = '#595959'; g.font = `700 30px ${KR}`; g.fillText([TEAM.name, TEAM.site].filter(Boolean).join(' · '), P0, 92);
+  g.fillStyle = '#595959'; g.font = `700 30px ${KR}`; g.fillText([...new Set([TEAM.name, TEAM.site].filter(Boolean))].join(' · '), P0, 92);
   const title = isTeam ? 'RAW FLOW 팀' : X.r;
   g.fillStyle = '#f26a00'; fit(title, isTeam ? `400 # ${BH}` : `800 # ${NUM}`, isTeam ? 110 : 170, Wd - P0 * 2); g.fillText(title, P0, isTeam ? 220 : 240);
   g.fillStyle = '#0b0b0b'; g.font = `400 62px ${BH}`; g.fillText(`${perLong(X.w)} 결산${X.P[1] > new Date() ? ' (지금까지)' : ''}`, P0, isTeam ? 310 : 330);
@@ -334,8 +334,16 @@ async function makeShot(X, isTeam) {
     if (X.tools.length) row('가장 많이 한 도구', `${short(X.tools[0].n)} ${X.tools[0].c}번`, X.tools.slice(1, 4).map(t => `${short(t.n)} ${t.c}번`).join(' · '));
     if (X.top) { const t = X.top, d = Math.abs(t.a - t.b), sec = A.unit(t.k) === '초' && low(t.n, t.k);
       row('가장 좋아진 기록', `${short(t.n)} ${fmt(t.k, t.b)} → ${fmt(t.k, t.a)}${uw(t.k)}`, `${A.bare(t.k)} ${sec ? fmt(t.k, d) + '초 빨라졌어요' : fmt(t.k, d) + uw(t.k) + ' 늘었어요'}`, '#0099bf'); }
-    if (X.badges && X.badges.length && y < H - 260) { g.fillStyle = '#595959'; g.font = `700 30px ${KR}`; g.fillText('새로 받은 배지', P0, y); g.font = `64px ${KR}`; g.fillStyle = '#000000'; g.fillText(X.badges.slice(0, 10).map(B => B.e).join(' '), P0, y + 82); }
+    if (X.badges && X.badges.length) { g.fillStyle = '#595959'; g.font = `700 30px ${KR}`; g.fillText('새로 받은 배지', P0, y); g.font = `64px ${KR}`; g.fillStyle = '#000000'; g.fillText(X.badges.slice(0, 10).map(B => B.e).join(' '), P0, y + 82); y += 120; }
   }
+  return y;
+  };
+  const t0 = document.createElement('canvas'); t0.width = Wd; t0.height = 3000;
+  const H = Math.max(H0, Math.ceil(body(t0.getContext('2d')) + 40 + 150));
+  const c = document.createElement('canvas'); c.width = Wd; c.height = H;
+  const g = c.getContext('2d');
+  const grd = g.createLinearGradient(0, 0, 0, H0); grd.addColorStop(0, '#efefef'); grd.addColorStop(.6, '#fcfcfc'); g.fillStyle = grd; g.fillRect(0, 0, Wd, H);
+  body(g);
   // 아래: 로고
   const emb = await new Promise(res => { const u = TEAM.url(TEAM.logo); if (!u) return res(null); const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = u; });   // 로고: team-config.js
   g.fillStyle = '#d5d5d5'; g.fillRect(P0, H - 150, Wd - P0 * 2, 2);
