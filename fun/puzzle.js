@@ -174,7 +174,7 @@
     return k;
   }
   F.puzzle = function () {
-    const W = F.open('RAW FLOW 퍼즐'); F.egg('puzzle');
+    const W = F.open('정비 퍼즐'); F.egg('puzzle');
     let stop = () => {};
     W.onClose(() => stop());
     const unlocked = n => n === 3 || F.get('pz' + (n - 1)) != null;
@@ -182,7 +182,7 @@
       stop(); W.note('');
       const best = k => { const v = F.get(k); return v != null ? `내 최고 ${F.sec(v, 1)}초` : '아직 기록 없음'; };
       const today = F.today();
-      W.body.innerHTML = `<div class="fcard"><h3>🧩 RAW FLOW 퍼즐</h3><p>RAW FLOW 화면 그림이 조각나서 섞여 있어요.<br><b>끌어서</b> 자리를 바꿔요. 제자리에 들어가면 딱 붙어요.<br>5×5부터는 조각이 돌아가 있어서 <b>톡</b> 누르면 돌려요.</p></div>
+      W.body.innerHTML = `<div class="fcard"><h3>🧩 정비 퍼즐</h3><p>RAW FLOW 화면 그림이 조각나서 섞여 있어요.<br><b>끌어서</b> 자리를 바꿔요. 제자리에 들어가면 딱 붙어요.<br>5×5부터는 조각이 돌아가 있어서 <b>톡</b> 누르면 돌려요.</p></div>
         <button class="fbtn" data-d>📅 오늘의 퍼즐 (4×4)</button><p class="dim">오늘은 모두 똑같은 그림 · 아래 크기를 누르면 매번 다른 그림 · ${best('pzd' + today)}</p>
         <div class="row">${[3, 4, 5, 6].map(n => `<button class="fbtn ghost" data-n="${n}" ${unlocked(n) ? '' : 'disabled'}>${unlocked(n) ? '' : '🔒 '}${n}×${n}</button>`).join('')}</div>
         <p class="dim">${[3, 4, 5, 6].map(n => `${n}×${n}: ${unlocked(n) ? best('pz' + n) : `${n - 1}×${n - 1} 완성하면 열려요`}`).join('<br>')}</p>`;
