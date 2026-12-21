@@ -39,6 +39,7 @@ a.help:hover,a.help:focus-visible{background:#fdf2ea}
 @media (max-width:350px){a.help{padding:0 9px}a.help i{display:none}}
 h1{margin:0;display:flex;align-items:center;gap:.12em;font:400 clamp(24px,7.6vw,64px)/1 "Black Han Sans","Noto Sans KR",sans-serif;color:#0b0b0b;letter-spacing:2px;white-space:nowrap}
 h1 img{flex:none;display:block;width:auto;height:1.05em;margin:0 0 0 .14em}
+h1 .h1s{align-self:flex-end;margin:0 0 .12em .08em;font-size:.38em;letter-spacing:.06em}
 .sub{color:var(--dim);margin:6px 0 0}
 #kids{margin-top:12px}
 @media (hover:none),(pointer:coarse){#kids{margin-top:2px}}
@@ -66,6 +67,9 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
 @media (max-width:360px){.rc b{font-size:14px}.rc small{font-size:11px}}
 .foot{margin-top:34px;padding-top:14px;border-top:1px solid #dddddd;text-align:center;color:#909090;font-size:12px;line-height:1.5}
 .foot p{margin:0 0 4px}
+.foot .admRow{margin:0 0 10px}
+.foot .adm{min-height:36px;padding:0 16px;border:0;background:none;color:#909090;font:12px "Noto Sans KR",sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.foot .adm:hover,.foot .adm:focus-visible{color:#595959;text-decoration:underline}
 .wx{margin-top:22px;padding:12px 10px 8px;border-radius:18px;background:var(--tile);border:1px solid #d5d5d5}
 .wx[hidden]{display:none}
 .wx-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 4px 10px}
@@ -146,17 +150,22 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
  </section>
  <section class="wx" id="wx" aria-label="이번 주 트랙 날씨" hidden></section>
  <footer class="foot">
+  <p class="admRow"><button type="button" class="adm" id="admBtn">관리</button></p>
   <p>Copyright &copy; 2026 <span id="teamCopy">RAW FLOW RACING</span>.<br>All rights reserved.</p>
   <p>Unauthorized copying, reproduction or distribution<br>of any part of this site is prohibited.</p>
  </footer>
 </main>
-<script src="team-config.js?v=91307"></script>
-<script src="daese.js?v=65"></script>
+<script src="team-config.js?v=32454"></script>
+<script src="daese.js?v=66"></script>
 <script>try { localStorage.removeItem('daese_vote'); localStorage.removeItem('daese_dev'); } catch (e) {}
 // 팀 이름·로고·저작권 줄은 team-config.js 값으로 채워요 (위 글자는 같은 값이라 우리 화면은 그대로예요)
 {
   const T = Daese.team, h = document.querySelector('h1'), logo = h.querySelector('img'), sub = document.querySelector('.sub');
-  if (h.firstChild && h.firstChild.nodeType === 3 && h.firstChild.nodeValue !== T.site) h.firstChild.nodeValue = T.site;
+  // siteSmall: 제목 끝 낱말을 작게 써요 (예: RAW FLOW 크게 + RACING 작게). 그래야 사용법 보기가 같은 줄 오른쪽에 와요
+  const small = T.siteSmall && T.site.endsWith(' ' + T.siteSmall) ? T.siteSmall : '';
+  const big = small ? T.site.slice(0, -small.length - 1) : T.site;
+  if (h.firstChild && h.firstChild.nodeType === 3 && h.firstChild.nodeValue !== big) h.firstChild.nodeValue = big;
+  if (small) { const sm = document.createElement('small'); sm.className = 'h1s'; sm.textContent = small; h.insertBefore(sm, logo); h.setAttribute('aria-label', T.site); }
   if (T.logo) { const u = T.url(T.logo); if (logo.src !== new URL(u, location.href).href) logo.src = u; logo.alt = T.logoAlt; }
   else logo.hidden = true;   // 로고를 비워 두면 로고 자리가 안 보여요
   if (sub.textContent !== T.subtitle) sub.textContent = T.subtitle;
@@ -164,18 +173,24 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
   const c = document.getElementById('teamCopy'); if (c.textContent !== T.copyright) c.textContent = T.copyright;
   const want = T.site + (T.subtitle ? ' · ' + T.subtitle : ''); if (T.site && document.title !== want) document.title = want;
   // 다른 팀 사이트(brand가 있는 팀)는 제목이 길어서, 제목+로고 줄을 아래 도구 상자 폭에 딱 맞춰요 (RAW FLOW는 그대로)
+  //   끝 낱말을 작게 쓰는 팀(siteSmall)은 사용법 보기 버튼 자리를 빼고 남은 폭에 맞춰요 (버튼이 같은 줄 오른쪽에 와요)
   if (window.DAESE_TEAM && DAESE_TEAM.brand) {
-    const box = h.parentElement, row = box.parentElement;
-    box.style.flex = '1 0 100%';
+    const box = h.parentElement, row = box.parentElement, help = row.querySelector('.tr');
+    if (!small) box.style.flex = '1 0 100%';
+    let lastW = 0;
     const fit = () => {
-      const W = row.clientWidth; if (!W) return;
+      const W = row.clientWidth - (small && help ? help.offsetWidth + 12 : 0); if (W <= 0 || W === lastW) return;
+      lastW = W;
       h.style.fontSize = '40px'; h.style.letterSpacing = '0';
       const rg = document.createRange(); rg.selectNodeContents(h);
-      for (let i = 0; i < 3; i++) { const fs = parseFloat(h.style.fontSize) * W / rg.getBoundingClientRect().width; h.style.fontSize = Math.min(fs, 96).toFixed(2) + 'px'; }
+      for (let i = 0; i < 3; i++) { const fs = parseFloat(h.style.fontSize) * W / rg.getBoundingClientRect().width; h.style.fontSize = Math.min(fs, small ? 64 : 96).toFixed(2) + 'px'; }
     };
-    fit(); addEventListener('resize', fit);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
-    if (!logo.complete) logo.addEventListener('load', fit, { once: true });
+    // 폰은 스크롤할 때 주소창이 숨으면서 화면 높이만 바뀌어도 resize가 자꾸 와요. 폭이 바뀔 때만 다시 맞춰요 (안 그러면 스크롤·숨은 재미 때 화면이 끊겨요)
+    let raf = 0;
+    fit(); addEventListener('resize', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); });
+    const refit = () => { lastW = 0; fit(); };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
+    if (!logo.complete) logo.addEventListener('load', refit, { once: true });
   }
 }
 </script>
@@ -187,6 +202,7 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
   const img = document.querySelector('h1 img');
   let taps = [], total = 0, riding = false;
   img.style.cursor = 'pointer';
+  img.addEventListener('pointerdown', () => bikeReady(), { once: true });   // 첫 톡에 자전거 그림을 미리 받아 둬요
   img.style.webkitTapHighlightColor = 'transparent';
   img.addEventListener('click', () => {
     const now = Date.now();
@@ -196,10 +212,12 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
     taps = []; total++; riding = true;
     if (total % 5 === 0) { crash(() => { riding = false; }); return; }   // 5번째 윌리는 화면에 쾅!
     const back = total % 2 === 0;
-    const bike = document.createElement('img');
-    bike.src = 'icons/bmx.svg'; bike.alt = '';
-    bike.style.cssText = 'position:fixed;z-index:59;pointer-events:none;width:120px;height:120px;bottom:calc(18% + env(safe-area-inset-bottom));left:0;filter:drop-shadow(0 6px 10px rgba(242,106,0,.6))';
-    document.body.appendChild(bike);
+    try { navigator.vibrate && navigator.vibrate(40); } catch (e) {}
+    if (!Daese.egg(back ? 'backwheelie' : 'wheelie')) Daese.toast(back ? '거꾸로 윌리! 🔄' : '윌리! 🚲', 'ok');
+    bikeReady().then(() => ride(back));
+  });
+  function ride(back) {
+    const bike = makeBike(59);
     const W = innerWidth, flip = '';   // 거꾸로 윌리: 앞(오른쪽)을 본 채로 뒷바퀴를 들고 뒤로(왼쪽) 굴러가요
     const x0 = back ? W + 20 : -140, x1 = back ? -140 : W + 20, mid = (x0 + x1) / 2;
     // 윌리는 뒷바퀴를 축으로 앞바퀴를, 거꾸로 윌리는 앞바퀴를 축으로 뒷바퀴를 들어요
@@ -212,10 +230,28 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
       { transform: `translateX(${mid + (x1 - mid) * 0.5}px)${flip} rotate(${sg * 24}deg) translateY(${up * 8}px)`, offset: 0.8 },
       { transform: `translateX(${x1}px)${flip} rotate(0deg)` }
     ], { duration: back ? 2800 : 2200, easing: 'ease-in-out' });
-    try { navigator.vibrate && navigator.vibrate(40); } catch (e) {}
-    if (!Daese.egg(back ? 'backwheelie' : 'wheelie')) Daese.toast(back ? '거꾸로 윌리! 🔄' : '윌리! 🚲', 'ok');
-    a.onfinish = () => { bike.remove(); riding = false; };
-  });
+    a.onfinish = a.oncancel = () => { bike.remove(); riding = false; };
+  }
+}
+// 윌리·와장창 자전거: 그림을 미리 받아 다 그릴 준비가 된 뒤에 달려요 (사파리는 그림이 늦게 오면 달리는 내내 안 보일 수 있어요)
+// 움직임은 바깥 상자가, 분홍 그림자는 안쪽 그림이 맡아요 (그림자와 움직임을 한 칸에 같이 주면 사파리에서 안 그려질 때가 있어요)
+var bikeP = null;
+function bikeReady() {
+  if (bikeP) return bikeP;
+  const im = new Image(); im.src = 'icons/bmx.svg';
+  const ok = im.decode ? im.decode().catch(() => {}) : new Promise(r => { im.onload = im.onerror = r; });
+  bikeP = Promise.race([ok, new Promise(r => setTimeout(r, 700))]).then(() => im);
+  return bikeP;
+}
+function makeBike(z) {
+  const box = document.createElement('div');
+  box.setAttribute('aria-hidden', 'true');
+  box.style.cssText = `position:fixed;z-index:${z};pointer-events:none;width:120px;height:120px;bottom:calc(18% + env(safe-area-inset-bottom));left:0;will-change:transform`;
+  const im = document.createElement('img');
+  im.src = 'icons/bmx.svg'; im.alt = ''; im.width = 120; im.height = 120;
+  im.style.cssText = 'display:block;width:120px;height:120px;filter:drop-shadow(0 6px 10px rgba(242,106,0,.6))';
+  box.appendChild(im); document.body.appendChild(box);
+  return box;
 }
 // 숨은 재미: 윌리를 5번 하면 자전거가 상자에 쾅 부딪혀 화면이 와장창 깨져 내리고, 자전거는 유유히 지나가요
 // 화면은 2초쯤 뒤(또는 화면을 누르면) 저절로 돌아와요. 움직임 줄이기를 켠 폰은 번쩍 한 번만 해요
@@ -230,11 +266,12 @@ function crash(done) {
     f.animate([{ opacity: .5 }, { opacity: 0 }], { duration: 400 }).onfinish = () => { f.remove(); done(); };
     said(); return;
   }
+  bikeReady().then(() => crashRun(done, said, hd, mn, W, H));
+}
+function crashRun(done, said, hd, mn, W, H) {
   // 자전거가 왼쪽에서 달려와 화면 40%쯤에서 부딪혀요
-  const bike = document.createElement('img');
-  bike.src = 'icons/bmx.svg'; bike.alt = '';
-  bike.style.cssText = 'position:fixed;z-index:62;pointer-events:none;width:120px;height:120px;bottom:calc(18% + env(safe-area-inset-bottom));left:0;transform-origin:20% 88%;filter:drop-shadow(0 6px 10px rgba(242,106,0,.6))';
-  document.body.appendChild(bike);
+  const bike = makeBike(62);
+  bike.style.transformOrigin = '20% 88%';
   const hitX = Math.round(W * 0.4), by = bike.getBoundingClientRect();
   const ix = hitX + 108, iy = Math.round(by.top + by.height * 0.45);
   const go = bike.animate([
@@ -321,9 +358,13 @@ function crash(done) {
     if (sy !== scrollY) scrollTo(0, sy);
   };
 }
+// 맨 아래 작은 회색 '관리': 관리자 코드를 넣으면 보드 관리 모드로 바로 가요 (이미 켜져 있으면 바로 보드로)
+document.getElementById('admBtn').addEventListener('click', async () => {
+  if (Daese.admin() || await Daese.adminLogin()) location.href = 'board/';
+});
 // 숨은 재미: 맨 아래 Copyright 글씨를 7번 누르면 영화처럼 크레딧이 올라가요 (끝까지 보면 쿠키 영상도 있어요)
 {
-  const f = document.querySelector('footer p'); let taps = [];
+  const f = document.querySelector('footer p:not(.admRow)'); let taps = [];
   f.style.webkitTapHighlightColor = 'transparent';
   f.style.userSelect = 'none';
   f.addEventListener('click', () => {

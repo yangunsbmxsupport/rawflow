@@ -29,7 +29,7 @@
     const str = (v, d) => typeof v === 'string' ? v : d;
     const o = t.official || {};
     const T = {
-      name: str(t.name, ''), site: str(t.site, 'RAW FLOW RACING'), subtitle: str(t.subtitle, ''), copyright: str(t.copyright, 'DAESE'),
+      name: str(t.name, ''), site: str(t.site, 'RAW FLOW RACING'), subtitle: str(t.subtitle, ''), siteSmall: str(t.siteSmall, ''), copyright: str(t.copyright, 'DAESE'),
       logo: str(t.logo, ''), logoAlt: str(t.logoAlt, '팀 로고'), eagle: str(t.eagle, ''),
       api: str(t.api, ''), leader: str(t.leader, '') || '관리자님', leaderIcon: str(t.leaderIcon, ''), coach: str(t.coach, ''),
       adults: arr(t.adults, []).map(r => String(r).toUpperCase()),
@@ -611,6 +611,7 @@
     if (!k || Date.now() - luckyAt < 6000) return '';
     luckyAt = Date.now();
     setTimeout(() => {
+      style();
       const b = document.createElement('div');
       b.className = 'ds-lucky';
       b.innerHTML = `<i>✦</i><b>행운의 숫자!</b><span>${String(str).replace(/[<>&]/g, '')}</span><small>${k}</small><i>✦</i>`;
@@ -991,8 +992,12 @@
     if (measuring() && !forced) return;
     if (F.greet && once('fest-' + festId)) { setTimeout(() => toast(F.greet, 'ok'), 900); setTimeout(() => egg('fest'), 4200); }
     try { if (matchMedia('(prefers-reduced-motion: reduce)').matches && !forced) return; } catch (e) {}
+    // 눈 캔버스는 꼭 화면에 고정해요. 공통 꾸밈(style)이 아직 안 들어온 페이지(사용법·숨은 비밀 화면…)에서 캔버스가
+    // 글자 아래에 화면 두세 배 크기로 붙어 스크롤이 길게 이어지고, 폰은 화면이 작게 줄어들었어요
+    style();
     const cv = document.createElement('canvas');
     cv.className = 'ds-snow'; cv.setAttribute('aria-hidden', 'true');
+    cv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;z-index:56;pointer-events:none';
     document.body.appendChild(cv);
     const g = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
     let W = 0, H = 0;
