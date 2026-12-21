@@ -122,8 +122,9 @@
   F.rest = function (W, until, head, text) {
     // 남은 시간을 분:초로 세어 줘요. 다 지나면 '다시 해요' 버튼이 나와요
     const left = () => { const t = Math.max(0, Math.ceil((until - Date.now()) / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
-    W.body.innerHTML = `<div class="fcard"><h3></h3><p class="big" style="font-variant-numeric:tabular-nums">${left()}</p><p></p><div class="row"><button class="fbtn ghost" type="button">닫기</button></div><button class="lk" type="button" style="background:none;border:0;color:#999999;font:12px 'Noto Sans KR',sans-serif;text-decoration:underline;margin-top:10px;cursor:pointer">양꼬치님 풀기</button></div>`;
+    W.body.innerHTML = `<div class="fcard"><h3></h3><p class="big" style="font-variant-numeric:tabular-nums">${left()}</p><p></p><div class="row"><button class="fbtn ghost" type="button">닫기</button></div><button class="lk" type="button" style="background:none;border:0;color:#999999;font:12px 'Noto Sans KR',sans-serif;text-decoration:underline;margin-top:10px;cursor:pointer">관리자 풀기</button></div>`;
     W.body.querySelector('h3').textContent = head || '조금 쉬어요';
+    W.body.querySelector('.lk').textContent = (((window.Daese || {}).team || {}).leader || '관리자님') + ' 풀기';   // 팀 설정의 관리자 이름 (RAW FLOW: 양꼬치님)
     W.body.querySelectorAll('p')[1].textContent = text || '눈이랑 손가락 좀 쉬고, 조금 있다 다시 와요';
     W.body.querySelector('button').onclick = W.close;
     const big = W.body.querySelector('.big'), tick = setInterval(() => {

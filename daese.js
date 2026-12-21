@@ -23,6 +23,8 @@
  */
 (function () {
   // ▼ 팀 설정 (팀 이름·로고·기록장 주소·어른 명단·경기장…)은 team-config.js 한 곳에 있어요. 여기서는 빈 칸만 채워요
+  // 이름 뒤 '이/가': 받침이 있으면 이, 없으면 가 (예: 양꼬치님이, 박코치가)
+  const iga = w => { const c = String(w || '').charCodeAt(String(w || '').length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '이' : '가'; };
   const TEAM = (() => {
     const t = Object.assign({}, window.DAESE_TEAM || {});
     const arr = (v, d) => Array.isArray(v) ? v.slice() : d;
@@ -1646,7 +1648,7 @@ header:not(.hd) h1{cursor:pointer}
       let roster = null;
       function drawChips(list) {
         roster = list;
-        if (!list.length) { chips.innerHTML = `<p>아직 명단이 없어요. ${esc(TEAM.leader)}이 보드 관리 모드에서 이니셜을 넣으면 나와요.</p>`; return; }
+        if (!list.length) { chips.innerHTML = `<p>아직 명단이 없어요. ${esc(TEAM.leader)}${iga(TEAM.leader)} 보드 관리 모드에서 이니셜을 넣으면 나와요.</p>`; return; }
         chips.innerHTML = list.map(r => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === chosen}">${esc(r)}</button>`).join('');
       }
       chips.addEventListener('click', e => {
