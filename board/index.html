@@ -350,7 +350,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="shotBtns"><button class="go" id="shotShare">공유하기</button><button id="shotSave">사진 저장</button><button id="shotClose">닫기</button></div>
  </div>
 </div>
-<script src="../team-config.js?v=76411"></script>
+<script src="../team-config.js?v=91307"></script>
 <script src="../daese.js?v=67"></script>
 <script>
 {
@@ -2383,7 +2383,7 @@ function secretOpen() {
 
 // ---------- 예시 데이터 (기록장 연결 전 둘러보기용, 실제 기록 아님) ----------
 function demoData() {
-  const riders = { HGD: 1, KMS: 1.25, LJH: 0.85, PSY: 1.1, CDW: 0.95, JSH: 1.3 }, rows = [];
+  const riders = { HGD: 1, KMS: 1.25, LJH: 0.85, PSY: 1.1, CDW: 0.95, KTY: 1.3 }, rows = [];
   let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   const sat = new Date(); sat.setHours(10, 0, 0, 0); sat.setDate(sat.getDate() - ((sat.getDay() + 1) % 7)); // 지난 토요일
   Object.entries(riders).forEach(([r, f]) => {
