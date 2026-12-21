@@ -1,5 +1,5 @@
 /* 크리스마스 눈싸움 — 12월 25일(한국 날짜) 첫 화면에서만 불러와요. 다른 날은 이 파일을 아예 안 받아요.
- * 박을 막 누르면 아래 대포에서 눈이 날아가고, 50번 맞으면 박이 터지면서 'MERRY CHRISTMAS!' 가 펼쳐져요.
+ * 누른 자리로 아래 대포가 눈을 쏴요. 박을 눌러 50번 맞히면 박이 터지면서 'MERRY CHRISTMAS!' 가 펼쳐져요.
  * 색을 hsl()로만 적은 까닭: 흰 바탕 팀 사이트를 만들 때(tools/make-team-site.js) #색·rgb색은 밝기를 뒤집는데, 이 밤 풍경은 그대로여야 해요.
  * DaeseXmas.open({ n: 시작 숫자, save(숫자, 터졌는지), close() })
  */
@@ -20,7 +20,7 @@
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', '크리스마스 눈싸움. 박을 눌러 눈을 맞춰요');
     box.innerHTML = `<style>
 #dsXmas{position:fixed;inset:0;z-index:70;background:hsl(224,55%,12%);overflow:hidden;outline:none;touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;animation:dsXin .35s ease-out}
-#dsXmas canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
+#dsXmas canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
 #dsXmas .pad{position:absolute;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 #dsXmas button{font:700 17px "Noto Sans KR",sans-serif;touch-action:manipulation;cursor:pointer}
 #dsXmas .x{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));width:44px;height:44px;padding:0;border-radius:50%;border:1px solid hsla(0,0%,100%,.35);background:hsla(224,50%,10%,.6);color:hsl(0,0%,100%);font-size:20px}
@@ -145,7 +145,7 @@ body.ds-xm .ds-snow{display:none}
 
     // ---------- 놀이 상태 ----------
     let n = clamp(opts.n | 0, 0, NEED - 1), popped = 0, last = 0, now = 0, raf = 0, dead = false;
-    let th = 0, om = 0, hitT = -9999, shake = 0, aim = 0, aimTo = 0, kick = 0, tapT = -9999, side = 1, taps = 0, cheer = null;
+    let th = 0, om = 0, hitT = -9999, shake = 0, aim = 0, kick = 0, tapT = -9999, taps = 0, cheer = null;
     let balls = [], bits = [], flakes = [];
     const ballAt = () => ({ x: W / 2 + Math.sin(th) * L, y: -30 + Math.cos(th) * L });
     const base = () => ({ x: W / 2, y: H - bot - 58 * u });
@@ -166,36 +166,46 @@ body.ds-xm .ds-snow{display:none}
     const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 
     // ---------- 쏘기 ----------
-    // 박을 눌렀나: 흔들리는 박을 따라가고, 빨리 연타해도 빗나가지 않게 그림보다 조금 넓게 봐요
-    const onBak = (x, y) => { const c = ballAt(); return Math.hypot(x - c.x, y - c.y) <= Math.max(B * 1.25, 62); };
-    const spot = () => { const a = R() * PI2, d = Math.sqrt(R()) * .8; return { tx: Math.cos(a) * d, ty: Math.sin(a) * d }; };   // 박 위 아무 데나 고르게
+    // 누른 자리로 날아가요. 박이면 그 자리에 맞고(흔들려도 따라가요), 박이 아니면 빗나가서 안 세요.
+    const spot = () => { const a = R() * PI2, d = Math.sqrt(R()) * .8; return [Math.cos(a) * d, Math.sin(a) * d]; };   // 자판으로 쏠 때: 박 위 아무 데나 고르게
+    const on = (x, y) => { const c = ballAt(), k = Math.cos(th), s = Math.sin(th); return { x: c.x + (x * k + y * s) * B, y: c.y + (y * k - x * s) * B }; };   // 박 위 비율 자리 → 화면 자리
     function fire(x, y) {
       if (dead) return;
       tapT = now = performance.now(); taps++;
       if (!end.hidden) { return; }
       kick = 1;
-      const at = spot();
-      if (x != null) { const c = ballAt(), px = (x - c.x) / B + at.tx * .35, py = (y - c.y) / B + at.ty * .35, k = Math.min(1, .8 / (Math.hypot(px, py) || 1)); at.tx = px * k; at.ty = py * k; }   // 누른 자리로 날아가요
-      aimTo = (side = -side) * .1 + at.tx * .12;
-      aim = lerp(aim, aimTo, .6);
-      const b = base(), len = 104 * u, mx = b.x + Math.sin(aim) * len, my = b.y - 20 * u - Math.cos(aim) * len;
-      if (balls.length < 40) balls.push({ x0: mx, y0: my, dx: Math.sin(aim), t: 0, d: 330 + R() * 110, ...at, up: popped > 0 });
-      puff(mx, my, 3, 1.3 * u);
+      const b = base(), px = b.x, py = b.y - 20 * u, len = 104 * u, c = ballAt();
+      if (x == null) { const s = spot(), p = on(s[0], s[1]); x = p.x; y = p.y; }
+      const ox = (x - c.x) / B, oy = (y - c.y) / B, far = Math.hypot(ox, oy), o = { t: 0, d: 320 + R() * 80, hit: !popped && far <= 1.1 };
+      let mx = (px + x) / 2, my = (py + y) / 2;   // 날아가는 길을 잡아 주는 점: 보통은 곧게
+      if (o.hit) { const k = Math.min(1, .9 / (far || 1)), C = Math.cos(th), S = Math.sin(th); o.tx = (ox * C - oy * S) * k; o.ty = (oy * C + ox * S) * k; }
+      else if (y > py - len * .8) {   // 대포보다 아래를 누르면 살짝 떠올랐다가 그 자리 눈밭에 떨어져요
+        if (Math.abs(x - px) < 78 * u) x = px + (x < px || (x === px && R() < .5) ? -1 : 1) * (92 + R() * 70) * u;
+        o.low = true; mx = px + (x - px) * .55; my = Math.min(py - len, y) - 90 * u;
+      } else if (!popped) {   // 박 뒤쪽 하늘이면 박을 비켜서 돌아가요
+        const dx = x - px, dy = y - py, k = clamp(((c.x - px) * dx + (c.y - py) * dy) / (dx * dx + dy * dy), 0, 1);
+        if (Math.hypot(px + dx * k - c.x, py + dy * k - c.y) < B * 1.15) mx = c.x + (x < c.x ? -1 : 1) * B * 2.7;
+      }
+      aim = clamp(Math.atan2(mx - px, py - my), -1.05, 1.05);
+      const x0 = px + Math.sin(aim) * len, y0 = py - Math.cos(aim) * len;
+      if (balls.length < 40) balls.push(Object.assign(o, { x0, y0, mx, my, x, y }));
+      puff(x0, y0, 3, 1.3 * u);
       tone(190 + R() * 40, 70, .11, .2);
     }
-    // 박이 아닌 데를 누르면 눈은 안 나가고, 어디를 누르는지만 알려 줘요
-    function miss() {
-      tapT = now = performance.now();
-      if (popped || dead) return;
-      cheer = { w: '박을 눌러요!', t: now }; say.textContent = cheer.w;
+    const goal = b => b.hit ? on(b.tx, b.ty) : b;
+    // 빗나간 눈: 누른 자리를 지나 멀어지면서 떨어져요
+    function miss(b) {
+      if (b.low || popped) { puff(b.x, b.y, 8, 2.2 * u); return; }
+      const v = 2 * 16.7 * .5 / b.d;
+      add({ k: 'b', x: b.x, y: b.y, vx: (b.x - b.mx) * v, vy: (b.y - b.my) * v, r: 10.5 * u, t: 0, life: 950 });
     }
     function hit(b) {
-      const c = ballAt();
-      if (popped) return;
+      const c = on(b.tx, b.ty);
+      if (popped) { puff(c.x, c.y, 8, 2.2 * u); return; }
       n++; hitT = now; shake = Math.min(1, shake + .35);
       om = clamp(om + (b.tx < 0 ? 1 : -1) * (.00022 + R() * .0002), -.0011, .0011);
       stick(b.tx, b.ty, .07 + R() * .045);
-      puff(c.x + b.tx * B, c.y + b.ty * B, 9, 2.6 * u);
+      puff(c.x, c.y, 9, 2.6 * u);
       splat(); buzz(8);
       const w = { 10: '좋아요!', 25: '절반 넘었어요!', 35: '금이 가요!', 44: '조금만 더!' }[n];
       if (w) { cheer = { w, t: now }; say.textContent = w; tone(660, 990, .16, .12, 0, 'triangle'); }
@@ -326,11 +336,11 @@ body.ds-xm .ds-snow{display:none}
         const b = balls[i]; b.t += dt / b.d;
         if (b.t < 1) continue;
         balls.splice(i, 1);
-        if (!b.up && !popped) hit(b); else puff(c.x + b.tx * W * .5, cy + b.ty * B * 2, 10, 3 * u);
+        b.hit ? hit(b) : miss(b);
       }
       for (let i = bits.length - 1; i >= 0; i--) {
         const b = bits[i]; b.t += dt; b.x += b.vx * f; b.y += b.vy * f;
-        if (b.k === 's') b.vy += .16 * u * f; else { b.vx *= Math.pow(.965, f); b.vy = b.vy * Math.pow(.965, f) + .075 * u * f; b.a += b.va * f; b.x += Math.sin(b.t / 300 + b.f) * .7 * f; }
+        if (b.k === 's') b.vy += .16 * u * f; else if (b.k === 'b') b.vy += .34 * u * f; else { b.vx *= Math.pow(.965, f); b.vy = b.vy * Math.pow(.965, f) + .075 * u * f; b.a += b.va * f; b.x += Math.sin(b.t / 300 + b.f) * .7 * f; }
         if (b.t > b.life || b.y > H + 20) bits.splice(i, 1);
       }
       if (popped && end.hidden && now - popped > 2600 && now - tapT > 700) { end.hidden = false; }
@@ -346,30 +356,28 @@ body.ds-xm .ds-snow{display:none}
       const lo = cy + B * 1.36, hi = H - bot - 172 * u, side2 = hi - lo < 46, tx = side2 ? W / 2 + B * 1.3 + (W / 2 - B * 1.3) * .42 : W / 2, mid = side2 ? cy + B * .2 : (lo + hi) / 2;
       if (!popped) {
         const q = clamp((now - hitT) / 160, 0, 1);
-        if (n === 0 && !(cheer && now - cheer.t < 900)) text('박을 막 눌러요!', tx, mid, 31 * Math.max(.75, u) * (1 + (calm ? 0 : Math.sin(now / 260) * .035)), 'hsl(48,95%,68%)', 'hsl(224,55%,12%)');
+        if (n === 0) text('박을 막 눌러요!', tx, mid, 31 * Math.max(.75, u) * (1 + (calm ? 0 : Math.sin(now / 260) * .035)), 'hsl(48,95%,68%)', 'hsl(224,55%,12%)');
         else if (cheer && now - cheer.t < 900) text(cheer.w, tx, mid, 34 * Math.max(.75, u) * back((now - cheer.t) / 220), 'hsl(48,95%,68%)', 'hsl(224,55%,12%)');
         else text(`${n} / ${NEED}`, tx, mid, 38 * Math.max(.75, u) * (1 + (1 - q) * .18), 'hsl(0,0%,100%)', 'hsl(224,55%,12%)');
       }
       banner(); cannon();
       for (const b of balls) {
-        const tx = b.up ? W / 2 + b.tx * W * .5 : c.x + b.tx * B, ty = b.up ? cy + b.ty * B * 2 : c.y + b.ty * B, d = b.y0 - ty, k = b.t, i = 1 - k;
-        const X = i * i * b.x0 + 2 * i * k * (b.x0 + b.dx * d * .9) + k * k * tx, Y = i * i * b.y0 + 2 * i * k * (b.y0 - d * .75) + k * k * ty;
+        const p = goal(b), k = b.t, i = 1 - k, X = i * i * b.x0 + 2 * i * k * b.mx + k * k * p.x, Y = i * i * b.y0 + 2 * i * k * b.my + k * k * p.y;
         snow(X, Y, lerp(15, 10.5, k) * u);
       }
       for (const b of bits) {
         const al = clamp((b.life - b.t) / 260, 0, 1);
         if (b.k === 's') { dot(g, b.x, b.y, b.r * (.5 + al * .5), `hsla(208,90%,98%,${al})`); continue; }
-        g.globalAlpha = al; if (b.k === '*') star(g, b.x, b.y, b.w, b.c, b.a);
+        g.globalAlpha = al; if (b.k === 'b') snow(b.x, b.y, b.r * (1 - .55 * b.t / b.life)); else if (b.k === '*') star(g, b.x, b.y, b.w, b.c, b.a);
         else { g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.scale(1, Math.cos(b.t / 130 + b.f)); g.fillStyle = b.c; g.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); g.restore(); } g.globalAlpha = 1;
       }
       if (popped && !calm && now - popped < 220) { g.fillStyle = `hsla(48,100%,92%,${.75 * (1 - (now - popped) / 220)})`; g.fillRect(0, 0, W, H); }
     }
 
-    // ---------- 누르기: 박을 누르면 손가락마다 한 발. 확대·스크롤·글자 고르기는 막아요 ----------
+    // ---------- 누르기: 손가락마다 한 발, 누른 자리로. 확대·스크롤·글자 고르기는 막아요 ----------
     const btn = t => t && t.closest && t.closest('button');
     const no = e => { if (e.cancelable && !btn(e.target)) e.preventDefault(); };
-    cv.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button) return; wake(); onBak(e.clientX, e.clientY) ? fire(e.clientX, e.clientY) : miss(); });
-    cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') cv.style.cursor = onBak(e.clientX, e.clientY) ? 'pointer' : ''; });
+    cv.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button) return; wake(); fire(e.clientX, e.clientY); });
     cv.addEventListener('contextmenu', no);
     for (const t of ['touchmove', 'wheel', 'gesturestart', 'dblclick', 'selectstart']) box.addEventListener(t, no, { passive: false });
     // 공통 코드의 '빠른 두 번째 톡' 처리까지 안 가게 여기서 끊어요. 소리는 손을 뗄 때 풀리는 폰이 많아서 한 번 더 깨워요
