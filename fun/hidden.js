@@ -4,7 +4,7 @@
 // 게임 코드는 열 때만 받아서 첫 화면 무게는 그대로예요. RAW FLOW 도구 쓰는 데는 아무 영향이 없어요.
 // 새 게임 넣기: GAMES에 한 줄 (모양, 이름, 그림, 숨은 비밀 키 = 파일 이름) + fun/<키>.js 에 Fun.<키> = function () {…}
 (function () {
-  const V = 19;
+  const V = 20;
   const GAMES = window.DaeseFunGames = {
     puzzle: { shape: 'O', name: 'RAW FLOW 퍼즐', icon: '🧩' },
     gonogo: { shape: 'V', name: '출발 신호 참기', icon: '🚦' },
@@ -82,6 +82,9 @@
     // 네모는 테두리 상자를 거의 꽉 채워요 (동그라미는 약 0.79)
     let area = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) area += (p[j][0] + p[i][0]) * (p[j][1] - p[i][1]);
     const fill = Math.abs(area / 2) / (w * h || 1);
+    // 손으로 그린 네모는 기울거나 모서리가 둥글어요. 볼록 껍질이 그걸 감싸는 가장 작은 (기울어도 되는) 직사각형을 얼마나 채우는지 봐요
+    //   네모 ≈ 0.9~1, 동그라미 ≈ 0.79~0.81. 같은 변을 되돌아 그리거나 끝이 삐져나와도 껍질은 그대로예요
+    if (gap < 0.3 && boxy(p) > 0.86) return 'box';
     if (gap < 0.25 && dirs.length >= 4 && fill > 0.86) {
       if (dirs.length === 5 && dirs[4] === dirs[0]) dirs.pop();
       const ix = dirs.map(d => D8.indexOf(d));
@@ -97,6 +100,26 @@
     if (round && cv < 0.3 && laps >= 0.83) return 'O';
     if (round && cv < 0.3 && laps >= 0.5 && gap > 0.3) { const mx = (p[0][0] + p[p.length - 1][0]) / 2 - cx, my = (p[0][1] + p[p.length - 1][1]) / 2 - cy; if (mx > Math.abs(my)) return 'C'; }
     return LINES[dirs.join(' ')] || null;
+  }
+  // 볼록 껍질 넓이 ÷ 껍질을 감싸는 가장 작은 직사각형 넓이 (길쭉한 건 빼요: 긴 변이 짧은 변의 2.5배 넘으면 0)
+  function boxy(p) {
+    const s = p.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], up = [];
+    for (const v of s) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], v) <= 0) lo.pop(); lo.push(v); }
+    for (const v of s.reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], v) <= 0) up.pop(); up.push(v); }
+    const h = lo.slice(0, -1).concat(up.slice(0, -1));
+    if (h.length < 4) return 0;
+    let area = 0; for (let i = 0, j = h.length - 1; i < h.length; j = i++) area += (h[j][0] + h[i][0]) * (h[j][1] - h[i][1]);
+    area = Math.abs(area) / 2;
+    let best = Infinity, ratio = 1;
+    for (let i = 0; i < h.length; i++) {
+      const a = h[i], b = h[(i + 1) % h.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 1e-6) continue;
+      const ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L;
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (const v of h) { const x = v[0] * ux + v[1] * uy, y = -v[0] * uy + v[1] * ux; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      const w = x1 - x0, t = y1 - y0; if (w * t < best) { best = w * t; ratio = Math.max(w, t) / (Math.min(w, t) || 1); }
+    }
+    return ratio > 2.5 ? 0 : area / best;
   }
   const byShape = s => s === 'box' ? 'room' : Object.keys(GAMES).find(k => GAMES[k].shape === s);
 
