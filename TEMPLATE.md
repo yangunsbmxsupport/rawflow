@@ -63,7 +63,7 @@ node tools/make-team-site.js <새 팀 team-config.js> <새 팀 그림 폴더> <�
 - **기록 파일**: `board/races.json`(대회 결과)과 `board/past-laps.json`(예전 랩 기록)은 `"rows": []` 로 비워요 (`headers` 등 다른 칸은 그대로).
 - **폰 홈 화면 이름**: `manifest.webmanifest`, `manifest-app.webmanifest`의 `name`, 각 페이지의 `apple-mobile-web-app-title`.
 - **페이지 제목·설명**: 각 페이지 `<title>`과 `<meta name="claude:search">` 설명(팀 이름이 들어 있어요), 첫 화면 HTML에 미리 적힌 제목 글자.
-- **라인 그리기 경기장**: `line/line.js`의 경기장 그림(강화·양양·세종)은 우리 팀 기준이에요. 그대로 써도 돼요.
+- **빠른 라인 찾기 경기장**: `line/line.js`의 경기장 그림(강화·양양·세종)은 우리 팀 기준이에요. 그대로 써도 돼요.
 - **README.md, LICENSE**: 팀 이름과 저작권 줄을 새 팀에 맞게.
 
 ## 4. 새 기록장 만들기 (구글 시트)

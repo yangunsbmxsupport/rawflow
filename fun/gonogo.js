@@ -5,7 +5,7 @@
   if (F.gonogo) return;
   const N = 12, GO = 7, PEN = 100;
   F.gonogo = function () {
-    const W = F.open('출발 신호 참기'); F.egg('gonogo');
+    const W = F.open('게이트 순발력'); F.egg('gonogo');
     let tm = 0, dead = false;
     W.onClose(() => { dead = true; clearTimeout(tm); });
     const later = (f, ms) => { clearTimeout(tm); tm = setTimeout(() => { if (!dead) f(); }, ms); };

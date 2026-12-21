@@ -18,7 +18,7 @@
     return { l1: f(l1), l2: f(l2), a, opts };
   }
   F.lapmath = function () {
-    const W = F.open('랩타임 계산'); F.egg('lapmath');
+    const W = F.open('랩타임 계산력'); F.egg('lapmath');
     let raf = 0;
     W.onClose(() => cancelAnimationFrame(raf));
     menu();
@@ -58,7 +58,7 @@
       function done() {
         cancelAnimationFrame(raf); W.note('');
         const ms = Math.round(performance.now() - t0 + bad * PEN), r = F.best('lap', ms, true);
-        if (r.isNew && r.prev != null) F.cheer(`랩타임 계산 ${F.sec(ms, 1)}초`, '⏱️ 계산 신기록!');
+        if (r.isNew && r.prev != null) F.cheer(`랩타임 계산력 ${F.sec(ms, 1)}초`, '⏱️ 계산 신기록!');
         W.body.innerHTML = `<div class="fcard"><h3>${bad ? '계산 끝!' : '하나도 안 틀렸어요!'}</h3>
           <p class="big">${F.sec(ms, 1)}<small style="font-size:20px">초</small></p>
           <p>틀린 것 ${bad}개 (하나에 +3초)</p>

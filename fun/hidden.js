@@ -1,18 +1,18 @@
 // 첫 화면 숨은 게임 여는 곳. 화면 빈 곳(버튼·링크 말고)에 손가락(맥은 마우스)으로 모양을 그려요.
 // 처음 찾을 때는 그 게임이 바로 열리고, 한 번 찾은 게임은 퀴즈를 맞혀야 열려요.
-// 네모를 그리면 퀴즈 → 찾은 게임 모음(RAW FLOW 게임방)이 열려요. 메뉴로는 안 보여요.
+// 네모를 그리면 퀴즈 → 찾은 게임 모음(선수 대기실)이 열려요. 메뉴로는 안 보여요.
 // 게임 코드는 열 때만 받아서 첫 화면 무게는 그대로예요. RAW FLOW 도구 쓰는 데는 아무 영향이 없어요.
 // 새 게임 넣기: GAMES에 한 줄 (모양, 이름, 그림, 숨은 비밀 키 = 파일 이름) + fun/<키>.js 에 Fun.<키> = function () {…}
 (function () {
-  const V = 20;
+  const V = 21;
   const GAMES = window.DaeseFunGames = {
-    puzzle: { shape: 'O', name: 'RAW FLOW 퍼즐', icon: '🧩' },
-    gonogo: { shape: 'V', name: '출발 신호 참기', icon: '🚦' },
-    course: { shape: 'Z', name: '코스 외우기', icon: '🧠' },
-    stroop: { shape: 'C', name: '색깔 헷갈리기', icon: '🎨' },
-    lapmath: { shape: 'L', name: '랩타임 계산', icon: '⏱️' },
-    line: { name: '라인 그리기', icon: '🛣️', href: 'line/' },   // 경기장 이름 3초 꾹 (weather.js), 따로 있는 페이지
-    game: { name: 'BMX 펌핑 게임', icon: '🚲', run: 'DaesePump' }   // 첫 화면 자전거 그림 꾹 (index.html). 끝나고 다시 할 때도 한 판으로 세요 (퀴즈부터)
+    puzzle: { shape: 'O', name: '정비 퍼즐', icon: '🧩' },
+    gonogo: { shape: 'V', name: '게이트 순발력', icon: '🚦' },
+    course: { shape: 'Z', name: '코스 기억력', icon: '🧠' },
+    stroop: { shape: 'C', name: '레이스 집중력', icon: '🎨' },
+    lapmath: { shape: 'L', name: '랩타임 계산력', icon: '⏱️' },
+    line: { name: '빠른 라인 찾기', icon: '🛣️', href: 'line/' },   // 경기장 이름 3초 꾹 (weather.js), 따로 있는 페이지
+    game: { name: '펌프트랙 달리기', icon: '🚲', run: 'DaesePump' }   // 첫 화면 자전거 그림 꾹 (index.html). 끝나고 다시 할 때도 한 판으로 세요 (퀴즈부터)
   };
   let busy = false;
   const add = src => new Promise((ok, no) => {

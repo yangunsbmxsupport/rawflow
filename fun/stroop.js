@@ -11,7 +11,7 @@
     { n: '노랑', c: '#b88d00' }
   ];
   F.stroop = function () {
-    const W = F.open('색깔 헷갈리기'); F.egg('stroop');
+    const W = F.open('레이스 집중력'); F.egg('stroop');
     let raf = 0;
     W.onClose(() => cancelAnimationFrame(raf));
     menu();

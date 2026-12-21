@@ -9,7 +9,7 @@
     { n: '모글', e: '〰️', f: 784 }
   ];
   F.course = function () {
-    const W = F.open('코스 외우기'); F.egg('course');
+    const W = F.open('코스 기억력'); F.egg('course');
     let tm = 0, dead = false;
     W.onClose(() => { dead = true; clearTimeout(tm); });
     const wait = ms => new Promise((ok, no) => { clearTimeout(tm); tm = setTimeout(() => dead ? no() : ok(), ms); });

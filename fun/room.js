@@ -97,7 +97,7 @@
   F.room = function (target) {
     if (!document.getElementById('dsFunRoomCss')) { const s = document.createElement('style'); s.id = 'dsFunRoomCss'; s.textContent = css; document.head.appendChild(s); }
     const G = games()[target];
-    const W = F.open('RAW FLOW 게임방');
+    const W = F.open('선수 대기실');
     const qs = F.ls.get(KQ, {});
     if (!F.admin() && qs.until && Date.now() < qs.until) return F.rest(W, qs.until, '퀴즈를 3번 연속 틀렸어요', '조금 쉬었다가 다시 와요. 새 문제가 기다리고 있어요');
     let alive = true; W.onClose(() => { alive = false; });
@@ -123,7 +123,7 @@
       if (!alive) return;
       const opts = mix([Q.a, ...Q.w]), long = opts.some(o => o.length > 11 || o.split(' ').some(w => w.length > 5));   // 좁은 폰에서 넘치지 않게 한 줄에 하나
       W.body.innerHTML = `<div class="fcard"><p class="dim"></p><div class="qq"></div><div class="qa${long ? ' one' : ''}"></div><p class="dim" data-m></p></div>`;
-      const nm = G ? G.name : '게임방', c = nm.charCodeAt(nm.length - 1), jong = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 > 0;   // 받침 있으면 '이', 없으면 '가'
+      const nm = G ? G.name : '선수 대기실', c = nm.charCodeAt(nm.length - 1), jong = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 > 0;   // 받침 있으면 '이', 없으면 '가'
       W.body.querySelector('.dim').textContent = need > 1 ? `${need}문제 맞히면 ${G ? G.icon + ' ' : ''}${nm}${jong ? '이' : '가'} 열려요 · ${got + 1}/${need}` : `맞히면 ${G ? G.icon + ' ' : ''}${nm}${jong ? '이' : '가'} 열려요`;
       W.body.querySelector('.qq').textContent = Q.q;
       const box = W.body.querySelector('.qa');
