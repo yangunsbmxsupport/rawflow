@@ -23,6 +23,9 @@ window.DAESE_TEAM = {
   coach: '',
   adults: [],                        // 같이 타는 어른 이니셜 (보드 관리에서도 바꿀 수 있어요)
   trackVenues: ['서울', '세종', '강화', '양양', '기타'],
+  // 랩타임 일반 트랙 장소 (코스마다 기록이 따로 쌓여요). roadDefault: 장소 칸이 빈 예전 기록을 넣을 곳
+  roadVenues: ['서울', '세종', '기타'],
+  roadDefault: '서울',
   raceVenues: ['양양', '세종', '강화'],
   weather: [
     { id: 'sl', name: '서울', lat: 37.5653, lon: 126.8800 },   // 난지 BMX 경기장 (마포구 상암동)

@@ -65,6 +65,9 @@ button.go{background:var(--acc);color:#ffffff;border-color:var(--acc)}
 .uline::-webkit-scrollbar{display:none}
 .uline.sub{border-bottom:0;margin-top:2px}
 .uline.sub button{min-height:38px;font-size:14px;padding:0 10px}
+/* 랩타임 장소 줄: 앞에 작은 '장소' 글자, 기록이 아직 없는 장소는 흐리게 (못 눌러요) */
+#placeSeg .lab{flex:none;align-self:center;padding:0 4px 0 10px;font-size:12px;color:var(--dim)}
+#placeSeg button:disabled{opacity:.4}
 .uline button{position:relative;flex:none;min-height:44px;padding:0 12px;border:0;border-radius:0;background:none;color:var(--dim)}
 .uline button[aria-selected=true],.uline button[aria-pressed=true]{background:none;color:#000000}
 .uline button[aria-selected=true]::after,.uline button[aria-pressed=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:#000000}
@@ -259,6 +262,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="sect" id="sect" role="group" aria-label="보드 탭"><button data-s="train" aria-pressed="true">훈련 기록</button><a id="toRep" href="../report/">리포트</a><button data-s="race" aria-pressed="false">경기 실적</button></div>
   <div class="tabs uline" id="tabs" role="tablist" aria-label="도구"></div>
   <div class="uline sub" id="lapSeg" role="group" aria-label="랩타임 종류" hidden><button data-k="랩타임" aria-pressed="true">일반 트랙</button><button data-k="BMX 트랙" aria-pressed="false">BMX 트랙</button></div>
+  <div class="uline sub" id="placeSeg" role="group" aria-label="장소" hidden></div>
   <p id="raceNote" class="raceNote" hidden></p>
   <div id="resView" hidden>
    <div class="card" id="resNone" style="margin-top:10px" hidden><p style="margin:0">아직 대회 결과가 없어요.</p></div>
@@ -350,8 +354,8 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="shotBtns"><button class="go" id="shotShare">공유하기</button><button id="shotSave">사진 저장</button><button id="shotClose">닫기</button></div>
  </div>
 </div>
-<script src="../team-config.js?v=19361"></script>
-<script src="../daese.js?v=70"></script>
+<script src="../team-config.js?v=44202"></script>
+<script src="../daese.js?v=71"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -365,8 +369,9 @@ const META = {
   '힐타임': { label: 'RAW FLOW 스타트힐', main: '힐 타임(초)', low: ['힐 타임(초)'] },
   '게이트': { label: 'RAW FLOW 게이트', main: '반응 시간(초)', low: ['반응 시간(초)'] },
   // 랩타임은 가장 빠른 랩만 봐요. BMX는 한 바퀴씩 따로 타서 두 번째 랩과의 차이는 뜻이 없어요. 평균·총 시간은 많이 탈수록 바뀌어서 숨겨요
-  '랩타임': { label: 'RAW FLOW 랩타임', main: '가장 빠른 랩(초)', low: ['가장 빠른 랩(초)'],
-    cols: ['가장 빠른 랩(초)', '랩 수(바퀴)', '랩 기록', '측정'] },
+  // 일반 트랙은 장소마다 코스가 달라서 장소별 칸('대전 펌프트랙 랩(초)')으로 따로 비교해요. 장소 칸이 빈 예전 기록은 roadDefault (team-config.js)
+  '랩타임': (k => ({ label: 'RAW FLOW 랩타임', main: D.lapKey(D.team.roadDefault), low: k.concat(['가장 빠른 랩(초)']), places: k,
+    cols: k.concat(['랩 수(바퀴)', '랩 기록', '측정']), derive: D.tidyLap, from: Object.fromEntries(k.map(x => [x, ['가장 빠른 랩(초)']])) }))(D.team.roadVenues.map(D.lapKey)),
   // 자세(폼)는 360도 힘 지도만 남겼어요. cols에 없는 예전 칸(RAW FLOW 점수·각도·흔들림)은 보드에서 숨기고, 이름만 바뀐 칸은 새 이름으로 이어 붙여요
   '폼': { label: 'RAW FLOW 자세', main: '360도 힘 고르기(%)', low: [],
     cols: ['360도 힘 고르기(%)', '힘 빠지는 곳', '판정', '케이던스(rpm)', '믿을 만한 정도(%)', '분석 바퀴', '크랭크/다리(%)', '크랭크 길이(mm)', '맞는 크랭크(mm)', '측정'],
@@ -374,7 +379,7 @@ const META = {
   '웨이트': { label: 'RAW FLOW 웨이트', main: '제자리 멀리뛰기(cm)', low: [] },
   // 랩타임 BMX 트랙 탭(출발 폰 + 결승 폰). 경기장마다 코스가 달라서 경기장별 칸으로 따로 비교해요
   // 경기장 이름은 team-config.js의 trackVenues ('대전' → '대전 기록(초)' 칸)
-  'BMX 트랙': (k => ({ label: 'RAW FLOW BMX 트랙', main: k[0], low: k.slice(), cols: k.concat(['출발', '측정']) }))(D.team.trackVenues.map(v => v + ' 기록(초)')),
+  'BMX 트랙': (k => ({ label: 'RAW FLOW BMX 트랙', main: k.includes('세종 기록(초)') ? '세종 기록(초)' : k[0], low: k.slice(), places: k, cols: k.concat(['출발', '측정']) }))(D.team.trackVenues.map(v => v + ' 기록(초)')),
 };
 // 대회 기록은 경기장마다 코스 길이가 달라서 경기장별 탭으로 나눠요.
 const VENUES = D.team.raceVenues;   // team-config.js의 raceVenues (races.json 경기장 이름과 같아야 해요)
@@ -437,12 +442,12 @@ async function loadRaces() {
 // ---------- 예전 랩타임 (화이트보드·종이에 적어 둔 기록을 past-laps.json에 옮겨 둔 것. 기록장과 따로예요) ----------
 // 랩타임 탭에서만 '예전 기록'으로 보여요. 배지, 포도송이, 공식훈련, 리포트에는 세지 않아요. 훈련 요약 이미지에서는 신기록 견줄 때만 써요.
 const BMX = 'BMX 트랙', isLap = n => n === LAP || n === BMX;
-const LAP = '랩타임', LAP_KEYS = META[LAP].cols, LAP_NUMS = LAP_KEYS.slice(0, 2);
+const LAP = '랩타임', LAP_KEYS = META[LAP].cols, LAP_NUMS = [META[LAP].main];   // 예전 기록은 장소가 없어서 roadDefault 칸으로 가요
 let past = null, pastFresh = false;
 function usePast(j) {
   const gone = D.left ? D.left() : [];
   past = j.rows.filter(x => !gone.includes(x.r) && x.laps && x.laps.length).map(x => {
-    const v = { '가장 빠른 랩(초)': Math.min(...x.laps), '랩 수(바퀴)': x.laps.length, '랩 기록': x.laps.map(t => t.toFixed(2)).join(' '), '측정': '예전 기록 · ' + x.from };
+    const v = D.tidyLap({ '가장 빠른 랩(초)': Math.min(...x.laps), '랩 수(바퀴)': x.laps.length, '랩 기록': x.laps.map(t => t.toFixed(2)).join(' '), '측정': '예전 기록 · ' + x.from, '장소': x.p || '' });
     return { at: new Date(x.d + 'T12:00:00+09:00'), rider: x.r, id: 'past-' + x.d + '-' + x.r + '-' + (x.k || 1), past: true, v };
   }).filter(o => !isNaN(o.at));
 }
@@ -552,8 +557,10 @@ function useApps(apps) {
       tidyRec(a.name, o.v);
       return o;
     }).filter(o => o.rider && !isNaN(o.at)).sort((x, y) => x.at - y.at);
-    const keys = tidyKeys(a.name, a.headers.slice(3));
+    let keys = tidyKeys(a.name, a.headers.slice(3));
     const nums = keys.filter(k => recs.some(o => typeof o.v[k] === 'number'));
+    const pl = (META[a.name] || {}).places;   // 장소별 칸은 기록이 있는 장소만
+    if (pl) keys = keys.filter(k => !pl.includes(k) || nums.includes(k));
     // capped: 기록장에 이 탭 기록이 보드가 받은 것(최근 3,000줄)보다 많아요. 그러면 from보다 오래된 기록은 선수별로 따로 받아요
     const capped = !isRaceName(a.name) && (typeof a.total === 'number' ? a.total > a.rows.length : a.rows.length >= 3000);
     return { name: a.name, recs, keys, nums, capped, from: capped && recs.length ? recs[0].at : null };
@@ -760,10 +767,12 @@ function sessions(recs, k) {
 const byDay = () => !isRace() && !!V.app && (META[V.app] || {}).byDay !== false;
 const WK = '일월화수목금토';
 const dLab = key => { const [y, m, d] = key.split('-').map(Number); return y !== new Date().getFullYear() ? `${String(y).slice(2)}.${m}.${d}` : `${m}/${d}`; };
+// 장소별 칸(랩타임 일반 트랙·BMX 트랙)은 그 장소 기록만 그날 탄 것으로 세요. 다른 장소 기록은 다른 코스라 섞지 않아요
+const rodeOn = (A, k, o) => ((META[A.name] || {}).places || []).includes(k) ? typeof o.v[k] === 'number' : A.nums.some(n => typeof o.v[n] === 'number');
 function dayList(A, k) { // 기록이 있는 날, 최근 날 먼저 (예전 기록 날짜도 들어가요)
   const m = new Map();
-  for (const o of A.recs) {   // 그날 탄 아이는 항목과 상관없이 모두 세요
-    if (!A.nums.some(n => typeof o.v[n] === 'number')) continue;
+  for (const o of A.recs) {   // 그날 탄 아이는 항목과 상관없이 모두 세요 (장소별 칸은 그 장소만)
+    if (!rodeOn(A, k, o)) continue;
     const key = dayKey(o.at); let d = m.get(key);
     if (!d) m.set(key, d = { key, at: o.at, riders: new Set(), past: true });
     d.riders.add(o.rider); if (!o.past) d.past = false;
@@ -774,7 +783,7 @@ function curDay() { // 지금 보고 있는 날 (없으면 '')
   if (!byDay() || V.rider || V.mode === 'grow' || V.day === 'all' || !V.metric) return '';
   const A = app();
   if (!A) return '';
-  if (V.day && A.recs.some(o => dayKey(o.at) === V.day)) return V.day;
+  if (V.day && A.recs.some(o => dayKey(o.at) === V.day && rodeOn(A, V.metric, o))) return V.day;
   const l = dayList(A, V.metric); // 안 고른 채(또는 고른 날이 없어졌으면) 마지막 훈련 날
   return l.length ? l[0].key : '';
 }
@@ -867,6 +876,7 @@ function drawAll_() {
   const lapOn = !inR && isLap(V.app) && V.apps.some(a => a.name === LAP);
   $('lapSeg').hidden = !lapOn;
   if (lapOn) $('lapSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === V.app)));
+  $('placeSeg').hidden = true;
   $('empty').textContent = V.app === BMX ? '아직 BMX 트랙 기록이 없어요. 랩타임 › BMX 트랙에서 출발 폰·결승 폰으로 재고 결승 폰에서 경기장을 고르면 여기에 쌓여요.'
     : (t => t ? `아직 ${t.label} 기록이 없어요. 재고 저장하면 여기에 쌓여요.` : '아직 기록이 없어요.')(tabs.find(t => t.name === V.app));
   $('raceNote').hidden = !inR;
@@ -893,10 +903,19 @@ function drawAll_() {
   $('toRep').href = '../report/' + (String(qs) ? '?' + qs : '');
   if (!A.nums.includes(V.metric)) V.metric = A.nums.includes((META[A.name] || {}).main) ? META[A.name].main : (A.nums[0] || '');
   $('metric').innerHTML = A.nums.map(k => `<option ${k === V.metric ? 'selected' : ''}>${esc(k)}</option>`).join('');
+  // 랩타임 일반 트랙·BMX 트랙: 장소(경기장)마다 따로 순위. 항목 대신 장소 줄로 골라요
+  const PL = (META[A.name] || {}).places;
+  if (PL && A.nums.length) {
+    const h = '<span class="lab">장소</span>' + PL.map(k => `<button data-pk="${esc(k)}" aria-pressed="${k === V.metric}"${A.nums.includes(k) ? '' : ' disabled=""'}>${esc(placeName(k))}</button>`).join('');
+    if ($('placeSeg').innerHTML !== h) $('placeSeg').innerHTML = h;
+    $('placeSeg').hidden = false;
+  }
   drawChart(); drawRing(); drawStats(); drawDays(); drawTable(); drawShotBtn(); drawGrapes();
   // 기록이 하나도 없는 갈래(아직 빈 BMX 트랙)는 빈 항목 칸을 숨겨요 ('모든 기록' 칸은 foldTable에서)
-  $('metric').hidden = !A.nums.length;
+  $('metric').hidden = !A.nums.length || !!PL;
 }
+// '대전 펌프트랙 랩(초)' → '대전 펌프트랙', '세종 기록(초)' → '세종'
+const placeName = k => String(k).replace(/ (랩|기록)\(초\)$/, '');
 
 // ---------- 대회별 결과 ----------
 function raceList() {
@@ -1215,7 +1234,7 @@ function drawDays() {
   const u = unit(k) ? ` (${unit(k)})` : '', dk = curDay();
   if (dk) { // 고른 날의 순위 표: 그날 가장 좋은 기록, 1위와 차이, (랩타임이면) 그날 탄 바퀴
     const recs = all.filter(o => dayKey(o.at) === dk), low = lowBetter(A.name, k), mine = D.rider();
-    const rodeR = [...new Set(A.recs.filter(o => dayKey(o.at) === dk).map(o => o.rider))];
+    const rodeR = [...new Set(A.recs.filter(o => dayKey(o.at) === dk && rodeOn(A, k, o)).map(o => o.rider))];
     const list = [...new Set(recs.map(o => o.rider))].map(r => ({ r, b: bestOf(recs.filter(o => o.rider === r), k), mine: A.recs.filter(o => o.rider === r && dayKey(o.at) === dk) }))
       .sort((a, b) => low ? a.b.v[k] - b.b.v[k] : b.b.v[k] - a.b.v[k]);
     const lap = A.name === LAP, top = list.length ? list[0].b.v[k] : 0, LK = '랩 수(바퀴)';
@@ -1341,11 +1360,12 @@ function drawTable() {
   foldTable();
   if (V.app === RES) return drawAdminBar();
   const A = app(), k = V.metric;
-  const dk = curDay(), recs = A.recs.filter(o => (!V.rider || o.rider === V.rider) && (!dk || dayKey(o.at) === dk)).slice().reverse();
+  const PL = (META[A.name] || {}).places, onlyK = PL && PL.includes(k);   // 장소별: 그 장소 기록만
+  const dk = curDay(), recs = A.recs.filter(o => (!V.rider || o.rider === V.rider) && (!dk || dayKey(o.at) === dk) && (!onlyK || typeof o.v[k] === 'number')).slice().reverse();
   const pbIds = new Set();
   const riders = [...new Set(recs.map(o => o.rider))];
   if (k) for (const r of riders) { const b = bestOf(A.recs.filter(o => o.rider === r), k); if (b) pbIds.add(b.id); }
-  const cols = A.keys;
+  const cols = onlyK ? A.keys.filter(c => c === k || !PL.includes(c)) : A.keys;
   $('tableTitle').textContent = V.rider ? `${V.rider}의 모든 기록` : dk ? `${dLab(dk)} 모든 기록 (최근 순)` : '모든 기록 (최근 순)';
   const adm = isAdmin() && !isRace();
   const head = '<tr>' + (adm ? '<th class="txt">관리</th>' : '') + '<th>날짜</th>' + (V.rider ? '' : '<th class="txt">이니셜</th>') + cols.map(c => `<th class="${A.nums.includes(c) ? '' : 'txt'}">${esc(c)}</th>`).join('') + '</tr>';
@@ -1622,6 +1642,7 @@ async function renameRider(r, b) {
 
 // ---------- 고르기 ----------
 onTap($('tabs'), 'button[data-app]', b => { if (isLap(b.dataset.app) && isLap(V.app)) return; V.app = b.dataset.app; V.metric = ''; V.shown = 30; V.day = ''; drawAll(); });
+onTap($('placeSeg'), 'button[data-pk]', b => { if (b.disabled || b.dataset.pk === V.metric) return; V.metric = b.dataset.pk; V.day = ''; drawAll(); });
 onTap($('lapSeg'), 'button[data-k]', b => { if (b.dataset.k === V.app) return; V.app = b.dataset.k; V.metric = ''; V.shown = 30; V.day = ''; drawAll(); });
 // 날짜별 순위: 날짜를 바꾸면 그래프·그날 순위 표·모든 기록이 그날 것으로 바뀌어요
 function setDay(key) { V.day = key; V.shown = 30; if (key) V.mode = 'best'; // 늘어난 만큼 순위에서 날짜를 누르면 최고 기록 순위로 바꿔요
@@ -1675,8 +1696,10 @@ function shotData(d) {
     const todays = a.recs.filter(o => dayKey(o.at) === d.key);
     if (!todays.length) continue;
     const m = META[a.name] || {};
-    const k = todays.some(o => typeof o.v[m.main] === 'number') ? m.main : a.nums.find(n => todays.some(o => typeof o.v[n] === 'number'));
-    if (!k) continue;
+    // 장소가 나뉜 도구(랩타임 일반 트랙·BMX 트랙)는 그날 잰 장소마다 따로 묶어요
+    const ks = m.places ? m.places.filter(n => todays.some(o => typeof o.v[n] === 'number'))
+      : [todays.some(o => typeof o.v[m.main] === 'number') ? m.main : a.nums.find(n => todays.some(o => typeof o.v[n] === 'number'))].filter(Boolean);
+    for (const k of ks) {
     const low = lowBetter(a.name, k), bt = (x, y) => low ? x < y : x > y;
     // 랩타임은 화이트보드·종이에 적어 둔 예전 기록과도 견줘요 (요약 이미지에 줄로 나오지는 않아요)
     const old = a.name === LAP && !V.demo && past ? past : [];
@@ -1700,7 +1723,8 @@ function shotData(d) {
       r.me = !r.team && mine != null && bt(r.v, mine);
       r.first = !r.team && mine == null;   // 이 항목 첫 기록
     }
-    out.push({ name: a.name, label: (m.label || ('RAW FLOW ' + a.name)), k, rows, n: todays.length });
+    out.push({ name: a.name, label: (m.label || ('RAW FLOW ' + a.name)), k, rows, n: m.places ? todays.filter(o => typeof o.v[k] === 'number').length : todays.length });
+    }
   }
   return out;
 }
@@ -1823,7 +1847,7 @@ const BADGES = [
   { e: '🔥', n: '파워왕', g: '팀 1위', why: '페달 최대 파워 팀 1위' },
   { e: '⚡', n: '번개왕', g: '팀 1위', why: '게이트 반응 시간 팀 1위' },
   { e: '⛰️', n: '언덕왕', g: '팀 1위', why: '스타트힐 팀 1위' },
-  { e: '🏁', n: '바퀴왕', g: '팀 1위', why: '랩타임 가장 빠른 랩 팀 1위' },
+  { e: '🏁', n: '바퀴왕', g: '팀 1위', why: '랩타임 일반 트랙 장소별 가장 빠른 랩 팀 1위' },
   { e: '🦘', n: '점프왕', g: '팀 1위', why: '제자리 멀리뛰기 팀 1위' },
   { e: '🧱', n: '버티기왕', g: '팀 1위', why: '플랭크 팀 1위' },
   { e: '🌀', n: '자세왕', g: '팀 1위', why: '360도 힘 고르기 팀 1위' },
@@ -2046,16 +2070,19 @@ function badgeMap() {
     if (official.filter(k => was(r, k)).length >= 10) give(r, '팀워크');
   }
   // 팀 1위 (지금까지)
-  const bestOfApp = (name, k, n, higher) => {
+  const bestOfApp = (name, k, n, higher, get) => {
     const a = tr.find(x => x.name === name); if (!a) return;
+    const g = get || (o => o.v[k]);
     const low = higher ? false : lowBetter(name, k); let b = null;
-    for (const o of a.recs) { const v = o.v[k]; if (num(v) && v > 0 && (b == null || (low ? v < b : v > b))) b = v; }
-    if (b != null) for (const o of a.recs) if (o.v[k] === b) give(o.rider, n);
+    for (const o of a.recs) { const v = g(o); if (num(v) && v > 0 && (b == null || (low ? v < b : v > b))) b = v; }
+    if (b != null) for (const o of a.recs) if (g(o) === b) give(o.rider, n);
     // 그때그때 팀 1위였던 아이는 '한 번 받은 배지'로 남아요
-    let run = null; for (const o of [...a.recs].sort((p, q) => p.at - q.at)) { const v = o.v[k]; if (!num(v) || !(v > 0)) continue; if (run == null || (low ? v <= run : v >= run)) { run = v; wasB(o.rider, n); } }
+    let run = null; for (const o of [...a.recs].sort((p, q) => p.at - q.at)) { const v = g(o); if (!num(v) || !(v > 0)) continue; if (run == null || (low ? v <= run : v >= run)) { run = v; wasB(o.rider, n); } }
   };
+  // 바퀴왕: 일반 트랙은 장소마다 코스가 달라서 장소마다 1위를 따로 봐요 (장소 칸이 빈 예전 기록은 roadDefault)
+  const lapAt = p => o => { const v = o.v['가장 빠른 랩(초)']; return D.tidyLap({ '장소': o.v['장소'], '가장 빠른 랩(초)': v })['장소'] === p ? v : null; };
   bestOfApp('미터', '최대 파워(W)', '파워왕', true); bestOfApp('게이트', '반응 시간(초)', '번개왕');
-  bestOfApp('힐타임', '힐 타임(초)', '언덕왕'); bestOfApp('랩타임', '가장 빠른 랩(초)', '바퀴왕');
+  bestOfApp('힐타임', '힐 타임(초)', '언덕왕'); for (const p of D.team.roadVenues) bestOfApp('랩타임', '가장 빠른 랩(초)', '바퀴왕', false, lapAt(p));
   bestOfApp('웨이트', '제자리 멀리뛰기(cm)', '점프왕', true); bestOfApp('웨이트', '플랭크(초)', '버티기왕', true); bestOfApp('폼', '360도 힘 고르기(%)', '자세왕', true);
   // 최근 30일 1위
   for (const [r, s] of days7) if (s.size >= 3) give(r, '꾸준왕');
@@ -2261,7 +2288,7 @@ function recapPage() {
   const m = location.hash.match(/^#recap=([^&]+)&(\d{4})(?:-(\d{1,2}))?$/);
   if (!m) { if (window.DaeseRecap) window.DaeseRecap.close(); return; }
   const want = { r: decodeURIComponent(m[1]), y: +m[2], m: m[3] ? +m[3] - 1 : null };
-  if (!recapJs) recapJs = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'recap.js?v=9'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }).catch(() => { recapJs = null; D.toast('결산 화면을 열지 못했어요. 인터넷을 확인해 주세요.', 'bad'); });
+  if (!recapJs) recapJs = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'recap.js?v=10'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }).catch(() => { recapJs = null; D.toast('결산 화면을 열지 못했어요. 인터넷을 확인해 주세요.', 'bad'); });
   recapJs.then(() => {
     const R = window.DaeseRecap; if (!R) return;
     // 예시(?demo)로 결산을 열면 리포트 예시와 같은 기록으로 바꿔요. 리포트에서 누른 아이가 결산에도 있게요
@@ -2405,8 +2432,10 @@ function demoData() {
     for (let wk = 0; wk < 4; wk++) {
       if (rnd() < 0.25) continue;
       const at = new Date(sat.getTime() - (3 - wk) * 7 * 864e5 + 2 * 3600e3), n = 3 + Math.floor(rnd() * 4);
-      const t = Array.from({ length: n }, () => Math.round((34 / f - wk * 0.3 + rnd() * 2.5) * 100) / 100), s2 = t.slice().sort((x, y) => x - y);
-      laps.push([at.toISOString(), r, 'lap' + r + wk, s2[0], s2[1], Math.round(t.reduce((x, y) => x + y, 0) / n * 100) / 100, n, Math.round(t.reduce((x, y) => x + y, 0) * 100) / 100, t.map(x => x.toFixed(2)).join(' '), '손으로']);
+      // 장소마다 코스 길이가 달라요 (예시: 첫 장소는 짧은 펌프트랙, 두 번째는 긴 일반 도로)
+      const PV = D.team.roadVenues, pi = wk % 2 ? Math.min(1, PV.length - 1) : 0, base = [8, 34, 20][pi] || 20;
+      const t = Array.from({ length: n }, () => Math.round((base / f - wk * base * 0.009 + rnd() * base * 0.07) * 100) / 100), s2 = t.slice().sort((x, y) => x - y);
+      laps.push([at.toISOString(), r, 'lap' + r + wk, s2[0], s2[1], Math.round(t.reduce((x, y) => x + y, 0) / n * 100) / 100, n, Math.round(t.reduce((x, y) => x + y, 0) * 100) / 100, t.map(x => x.toFixed(2)).join(' '), '손으로', PV[pi]]);
     }
   });
   // 나머지 도구도 예시 기록 하나씩 (둘러볼 때 모든 탭이 보이게). 주마다 조금씩 좋아져요
@@ -2442,7 +2471,7 @@ function demoData() {
     o[TV[i] + ' 기록(초)'] = r2(TB[i] / f - wk * 0.25 + rnd() * 1.5); return o;
   }, 4, 0.3);
   return [{ name: '미터', headers: ['날짜시간', '이니셜', '기록ID', '탄 시간(분)', '평균 케이던스(rpm)', '최대 케이던스(rpm)', '평균 파워(W)', '최대 파워(W)', '최고 속도(km/h)', '거리(km)', '에너지(kJ)', '파워 방식'], rows },
-    { name: '랩타임', headers: ['날짜시간', '이니셜', '기록ID', '가장 빠른 랩(초)', '두 번째 랩(초)', '평균 랩(초)', '랩 수(바퀴)', '총 시간(초)', '랩 기록', '측정'], rows: laps }, hill, gate, weight, form, track];
+    { name: '랩타임', headers: ['날짜시간', '이니셜', '기록ID', '가장 빠른 랩(초)', '두 번째 랩(초)', '평균 랩(초)', '랩 수(바퀴)', '총 시간(초)', '랩 기록', '측정', '장소'], rows: laps }, hill, gate, weight, form, track];
 }
 
 {

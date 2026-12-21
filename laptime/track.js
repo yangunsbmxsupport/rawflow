@@ -16,6 +16,8 @@ const K_T = 'daese_track', K_TR = 'daese_track_runs', K_TS = 'daese_track_starts
 const TD = { role: '', room: 1, venue: '', kind: 'beep', voice: 'en', thr: -45, dist: 0, minRun: 8 };
 const T = load(K_T, TD);
 const saveT = () => store(K_T, T);
+// 경기장도 같은 날엔 기억하고, 다음 날 처음 잴 때는 다시 골라요 (다른 경기장 기록이 섞이지 않게). 없어진 이름이면 다시 골라요
+if (T.venueDay !== new Date().toDateString() || !VEN.includes(T.venue)) T.venue = '';
 const SOUND = 343, GATE_FALL = 310;           // 소리 빠르기(m/s), 게이트가 넘어져 땅에 닿기까지(ms)
 const T0 = performance.timeOrigin || (Date.now() - performance.now());
 const now = () => T0 + performance.now();     // 이 폰의 시계 (밀리초)
@@ -465,7 +467,8 @@ function tickStarts() { if (T.role !== 'start') return; const n = starts.filter(
 function drawFin() {
   if (T.role !== 'fin' || !$('tVen')) return;
   $('tVen').innerHTML = VEN.map(v => `<button type="button" data-v="${v}" aria-pressed="${v === T.venue}">${v}</button>`).join('');
-  $('tVenNote').textContent = T.venue ? `${T.venue} 기록으로 저장해요` : '경기장을 고르면 저장해요';
+  $('tVenNote').textContent = T.venue ? `${T.venue} 기록으로 저장해요` : '오늘 경기장을 고르면 저장해요';
+  $('tVenNote').classList.toggle('need', !T.venue);
   const ul = $('tRuns');
   $('tRunsEmpty').hidden = truns.length > 0;
   ul.innerHTML = truns.slice(0, 40).map((s, i) => {
@@ -516,7 +519,7 @@ function wire() {
   $('tHand').addEventListener('click', e => { if (e.detail === 0) handFinish(performance.now()); });
   $('tVen').addEventListener('click', e => {
     const b = e.target.closest('button[data-v]'); if (!b) return;
-    T.venue = b.dataset.v; saveT();
+    T.venue = b.dataset.v; T.venueDay = new Date().toDateString(); saveT();
     // 경기장을 안 고르고 들어온 기록은 이 경기장으로
     truns.filter(s => !s.venue).forEach(s => { s.venue = T.venue; saveRun(s); });
     saveRuns2(); drawFin();
