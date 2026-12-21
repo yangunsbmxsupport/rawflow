@@ -35,7 +35,7 @@
       logo: str(t.logo, ''), logoAlt: str(t.logoAlt, '팀 로고'), eagle: str(t.eagle, ''),
       api: str(t.api, ''), leader: str(t.leader, '') || '관리자님', leaderIcon: str(t.leaderIcon, ''), coach: str(t.coach, ''),
       adults: arr(t.adults, []).map(r => String(r).toUpperCase()),
-      trackVenues: arr(t.trackVenues, []).filter(Boolean), raceVenues: arr(t.raceVenues, []).filter(Boolean),
+      trackVenues: arr(t.trackVenues, []).filter(Boolean), roadVenues: arr(t.roadVenues, []).filter(Boolean), roadDefault: str(t.roadDefault, ''), raceVenues: arr(t.raceVenues, []).filter(Boolean),
       weather: arr(t.weather, []).filter(v => v && v.id && v.name && isFinite(v.lat) && isFinite(v.lon)), place: str(t.place, ''),
       official: { days: arr(o.days, [0, 3, 6]), min: +o.min > 0 ? +o.min : 4, hours: +o.hours > 0 ? +o.hours : 3 },
       birthday: /^\d{2}-\d{2}$/.test(t.birthday || '') ? t.birthday : '', birthYear: +t.birthYear || 0,
@@ -45,6 +45,8 @@
     };
     T.ns = n => T.store ? T.store + '_' + n : n;   // indexedDB·BroadcastChannel 이름도 팀마다 따로
     if (!T.trackVenues.length) T.trackVenues = ['기타'];
+    if (!T.roadVenues.length) T.roadVenues = ['기타'];
+    if (!T.roadVenues.includes(T.roadDefault)) T.roadDefault = T.roadVenues[0];
     // 공식훈련 요일 글자 (월요일부터: 수·토·일)
     T.officialLabel = T.official.days.slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(d => '일월화수목금토'[d]).join('·');
     // 페이지 맨 위 상대 주소 (../ 같은): 로고 그림을 어느 페이지에서나 같은 이름으로 써요
@@ -543,10 +545,15 @@
       }
       const t = teamApps.find(a => a.name === app);
       if (t) {
-        const ci = t.headers.indexOf(field);
+        // 랩타임 장소별 칸('대전 펌프트랙 랩(초)')은 기록장에 없어요. 장소 칸과 가장 빠른 랩 칸으로 만들어 견줘요
+        let ci = t.headers.indexOf(field), pick = r => +r[ci];
+        if (ci < 0 && app === '랩타임') {
+          const pi = t.headers.indexOf('장소'), bi = t.headers.indexOf('가장 빠른 랩(초)');
+          if (bi >= 0) { ci = bi; pick = r => D.tidyLap({ '장소': pi >= 0 ? r[pi] : '', '가장 빠른 랩(초)': typeof r[bi] === 'number' ? r[bi] : +r[bi] })[field]; }
+        }
         if (ci >= 0) for (const r of t.rows) {
           if (String(r[2]) === String(id)) continue;
-          const x = +r[ci]; if (!(x > 0)) continue;
+          const x = +pick(r); if (!(x > 0)) continue;
           if (better(x, tb)) tb = x;
           if (String(r[1]) === rider && better(x, pb)) pb = x;
         }
@@ -1218,6 +1225,16 @@
     configured: !!API,
     /** 팀 설정 (team-config.js, 빈 칸은 채워 둔 값). team.url('icons/x.webp') → 이 페이지에서 쓰는 주소 */
     team: TEAM,
+    /** 랩타임 일반 트랙 장소별 칸: '대전 펌프트랙' → '대전 펌프트랙 랩(초)' (보드·리포트·요약 그림이 같이 써요) */
+    lapKey: p => p + ' 랩(초)',
+    /** 랩타임 기록에 장소별 칸을 붙여요. 장소가 비었으면 roadDefault, 모르는 이름이면 마지막(기타) */
+    tidyLap: v => {
+      const R = TEAM.roadVenues, raw = String(v['장소'] == null ? '' : v['장소']).trim();
+      const p = !raw ? TEAM.roadDefault : R.includes(raw) ? raw : R[R.length - 1];
+      v['장소'] = p;
+      if (typeof v['가장 빠른 랩(초)'] === 'number') v[p + ' 랩(초)'] = v['가장 빠른 랩(초)'];
+      return v;
+    },
     rider: () => get(K_RIDER),
     code: () => get(K_CODE),
     setRider: r => set(K_RIDER, r),

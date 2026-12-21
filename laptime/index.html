@@ -190,6 +190,9 @@ body.bmx:not(.r-start):not(.r-fin) .roleOnly{display:none!important}
 #tLvlBar.hot{background:#000000}
 #tLvlThr{position:absolute;top:0;bottom:0;width:3px;background:var(--acc)}
 #tVen{margin-top:4px}
+/* 장소 칩: 한글 이름이라 숫자 글꼴 대신 본문 글꼴. 오늘 아직 안 골랐으면 제목 옆 글이 강조 색 */
+.chips.place button{font:700 15px "Noto Sans KR",sans-serif;letter-spacing:0;padding:0 12px}
+.need{color:var(--acc)!important}
 .tlist{list-style:none;margin:0;padding:0}
 .tlist li{display:flex;align-items:center;gap:10px;padding:6px 4px;border-top:1px solid #d9d9d9}
 .tlist li:first-child{border-top:0}
@@ -254,7 +257,7 @@ body.bmx:not(.r-start):not(.r-fin) .roleOnly{display:none!important}
  </section>
  <section class="box bmxOnly finOnly">
   <h2>경기장<span id="tVenNote"></span></h2>
-  <div class="chips" id="tVen"></div>
+  <div class="chips place" id="tVen"></div>
  </section>
 
  <div id="clockBox" class="roadOnly">
@@ -268,6 +271,11 @@ body.bmx:not(.r-start):not(.r-fin) .roleOnly{display:none!important}
   <button class="go" id="mainBtn" disabled>준비</button>
   <button id="stopBtn" hidden>취소</button>
  </div>
+
+ <section class="box roadOnly" id="placeBox">
+  <h2>장소<span id="placeNote"></span></h2>
+  <div class="chips place" id="place"></div>
+ </section>
 
  <section class="box" id="riderBox">
   <h2>다음 라이더<span id="riderNote"></span></h2>
@@ -340,8 +348,8 @@ body.bmx:not(.r-start):not(.r-fin) .roleOnly{display:none!important}
  </div>
 </div>
 
-<script src="../team-config.js?v=19361"></script>
-<script src="../daese.js?v=70"></script>
+<script src="../team-config.js?v=44202"></script>
+<script src="../daese.js?v=71"></script>
 <script>
 'use strict';
 const APP = '랩타임';
@@ -360,6 +368,9 @@ const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const S = load(K_SET, DEF);
 delete S.size;   // 예전 '크기 맞추기' 값은 버려요 (기능을 뺐어요)
 const saveS = () => store(K_SET, S);
+// 일반 트랙 장소: 같은 날엔 이 폰이 기억하고, 다음 날 처음 잴 때는 다시 골라요 (다른 곳에서 탄 기록이 섞이지 않게)
+const PLACES = DS.team.roadVenues;
+const placeNow = () => S.placeDay === new Date().toDateString() && PLACES.includes(S.place) ? S.place : '';
 /** 민감도 1 → 띠의 30%가 바뀌어야, 20 → 2%만 바뀌어도 지나간 걸로 봐요 */
 const thrOf = s => 0.30 * Math.pow(0.02 / 0.30, (s - 1) / 19);
 // 일반 트랙(한 폰, 같은 자리로 돌아오는 바퀴) · BMX 트랙(출발 폰 + 결승 폰). 새로고침해도 보던 탭 그대로
@@ -754,7 +765,7 @@ function stopSignal() { hush(); }
 
 function begin(t, manual) {
   t0 = t; lastEv = t;
-  live = { id: DS.newId(), rider: cur, at: new Date().toISOString(), laps: [], startHand: !!manual, sig: false, sv: '', live: true };
+  live = { id: DS.newId(), rider: cur, place: placeNow(), at: new Date().toISOString(), laps: [], startHand: !!manual, sig: false, sv: '', live: true };
   runs.unshift(live); selId = live.id;
   setMode('run', manual ? '손으로 시작했어요' : '시작! 띠를 지날 때마다 한 바퀴');
   blip(1200, 120);
@@ -878,10 +889,10 @@ function values(s) {
   if (!s.meas || s.live) s.meas = measureText(s, st);
   // 두 번째 랩: 보드가 '가장 빠른 랩'과의 차이를 보여 줘요 (랩 기록은 길면 뒤가 잘려서 따로 저장해요)
   const two = st.segs.slice().sort((a, b) => a - b)[1];
-  return { '가장 빠른 랩(초)': r2(st.best), '두 번째 랩(초)': two == null ? '' : r2(two), '평균 랩(초)': r2(st.avg), '랩 수(바퀴)': st.n, '총 시간(초)': r2(st.total), '랩 기록': lapStr, '측정': s.meas };
+  return { '가장 빠른 랩(초)': r2(st.best), '두 번째 랩(초)': two == null ? '' : r2(two), '평균 랩(초)': r2(st.avg), '랩 수(바퀴)': st.n, '총 시간(초)': r2(st.total), '랩 기록': lapStr, '측정': s.meas, '장소': s.place };
 }
 async function saveSess(s) {
-  if (!s.rider || s.rider === '-' || !stats(s).n) { saveRuns(); drawRuns(); return; }
+  if (!s.rider || s.rider === '-' || !stats(s).n || !s.place) { saveRuns(); drawRuns(); return; }
   if (!DS.configured) { s.sv = 'err'; s.msg = '기록장 연결 전'; saveRuns(); drawRuns(); return; }
   if (s.q) { s.q.again = true; return; }   // 저장하는 중이면 끝난 뒤 한 번 더
   s.q = { again: false };
@@ -895,7 +906,7 @@ async function saveSess(s) {
     try {
       const res = await p; s.sv = res && res.queued ? 'wait' : 'ok'; s.msg = '';
       const b = Math.round(stats(s).best * 100) / 100;
-      if (b > 0) DS.best(APP, '가장 빠른 랩(초)', s.rider, s.id, b, { label: `${s.rider} 한 바퀴 ${b.toFixed(2)}초` });
+      if (b > 0) DS.best(APP, DS.lapKey(s.place), s.rider, s.id, b, { label: `${s.rider} ${s.place} 한 바퀴 ${b.toFixed(2)}초` });
     }
     catch (e) { s.sv = 'err'; s.msg = e.message; }
   } while (s.q.again);
@@ -910,7 +921,20 @@ window.addEventListener('daese-sent', e => {
 });
 
 // ---------- 그리기 ----------
-function drawAll() { drawLaps(); drawRuns(); }
+function drawAll() { drawPlace(); drawLaps(); drawRuns(); }
+function drawPlace() {
+  const p = placeNow();
+  $('place').innerHTML = PLACES.map(v => `<button type="button" data-v="${esc(v)}" aria-pressed="${v === p}">${esc(v)}</button>`).join('');
+  $('placeNote').textContent = p ? `${p} 기록으로 저장해요` : '오늘 탈 곳을 고르면 저장해요';
+  $('placeNote').classList.toggle('need', !p);
+}
+$('place').addEventListener('click', e => {
+  const b = e.target.closest('button[data-v]'); if (!b) return;
+  S.place = b.dataset.v; S.placeDay = new Date().toDateString(); saveS();
+  // 장소를 안 고르고 잰 오늘 기록은 이 장소로 저장해요
+  runs.filter(s => !s.place && s.rider !== '-').forEach(s => { s.place = S.place; if (s.rider && stats(s).n) saveSess(s); });
+  saveRuns(); drawAll();
+});
 function drawLaps() {
   const s = runs.find(x => x.id === selId);
   const ul = $('laps');
@@ -946,12 +970,12 @@ function drawRuns() {
   ul.innerHTML = runs.map((s, i) => {
     const st = stats(s);
     const who = s.rider === '-' ? '연습' : (s.rider || '누구?');
-    const sv = s.rider === '-' ? '저장 안 함' : !s.rider ? '라이더를 고르면 저장해요' : !st.n ? '바퀴가 생기면 저장해요'
+    const sv = s.rider === '-' ? '저장 안 함' : !s.rider ? '라이더를 고르면 저장해요' : !st.n ? '바퀴가 생기면 저장해요' : !s.place ? '장소를 고르면 저장해요'
       : s.sv === 'ok' ? '저장됨' : s.sv === 'wait' ? '폰에 보관 · 신호 오면 보내요' : s.sv === 'saving' ? '저장하는 중…' : s.sv === 'err' ? `${s.msg || '저장 못 함'} · 다시` : '';
     return `<li data-i="${i}"${s.id === selId ? ' class="sel"' : ''}>`
       + `<button class="who${s.rider && s.rider !== '-' ? '' : ' none'}" data-act="who">${esc(who)}</button>`
       + `<span class="t">${st.n ? fmt(st.best) : '–'}</span>`
-      + `<span class="info"><b>${st.n}바퀴</b>${st.n ? ' · 평균 ' + fmt(st.avg) : ''}${s.live ? '<span class="live">재는 중</span>' : ''}`
+      + `<span class="info"><b>${st.n}바퀴</b>${st.n ? ' · 평균 ' + fmt(st.avg) : ''}${s.place ? ' · ' + esc(s.place) : ''}${s.live ? '<span class="live">재는 중</span>' : ''}`
       + `<span class="sv ${s.sv === 'ok' ? 'ok' : s.sv === 'err' ? 'err' : ''}"${s.sv === 'err' ? ' data-act="retry" role="button" tabindex="0"' : ''}>${esc(sv)}</span></span>`
       + `<button class="x" data-act="del" aria-label="${runs.length - i}번째 기록 지우기">지우기</button></li>`;
   }).join('');
@@ -1082,7 +1106,7 @@ async function setTab(t, first) {
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t)));
   if (t !== 'bmx') { drawRiders(); return; }
   if (!window.Track) {
-    trackLoading = trackLoading || (async () => { if (!window.DaeseLive || !DaeseLive.pair) await loadJs('../live.js?v=3'); await loadJs('track.js?v=8'); })();
+    trackLoading = trackLoading || (async () => { if (!window.DaeseLive || !DaeseLive.pair) await loadJs('../live.js?v=3'); await loadJs('track.js?v=9'); })();
     try { await trackLoading; } catch (e) { trackLoading = null; DS.toast('BMX 트랙을 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요', 'bad'); return; }
   }
   if (TAB === 'bmx') Track.enter();
