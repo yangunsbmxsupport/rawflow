@@ -772,16 +772,16 @@ function sessions(recs, k) {
 }
 // ---------- 날짜별 순위 (대회 탭을 뺀 모든 도구 탭. META에 byDay: false를 쓰면 그 탭만 빠져요) ----------
 // 날짜를 고르면 그날 탄 아이들만, 그날 가장 좋은 기록으로 순위를 매겨요. '모든 날'이면 지금처럼 선수별 최고 순위예요.
-// 처음 열면(V.day가 '') 그 탭에서 기록이 있는 가장 최근 날이 나와요. '모든 날'을 고르면 V.day = 'all'.
+// 처음 열면(V.day가 '') 고른 항목 기록이 있는 가장 최근 날이 나와요. 항목을 바꾸면 그 항목의 마지막 날로 가요(고른 날에 그 항목 기록이 있으면 그대로). '모든 날'을 고르면 V.day = 'all'.
 const byDay = () => !isRace() && !!V.app && (META[V.app] || {}).byDay !== false;
 const WK = '일월화수목금토';
 const dLab = key => { const [y, m, d] = key.split('-').map(Number); return y !== new Date().getFullYear() ? `${String(y).slice(2)}.${m}.${d}` : `${m}/${d}`; };
 // 장소별 칸(랩타임 일반 트랙·BMX 트랙)은 그 장소 기록만 그날 탄 것으로 세요. 다른 장소 기록은 다른 코스라 섞지 않아요
 const rodeOn = (A, k, o) => ((META[A.name] || {}).places || []).includes(k) ? typeof o.v[k] === 'number' : A.nums.some(n => typeof o.v[n] === 'number');
-function dayList(A, k) { // 기록이 있는 날, 최근 날 먼저 (예전 기록 날짜도 들어가요)
-  const m = new Map();
+function dayList(A, k) { // 고른 항목(k) 기록이 있는 날, 최근 날 먼저 (예전 기록 날짜도 들어가요)
+  const m = new Map(), hasK = new Set(A.recs.filter(o => typeof o.v[k] === 'number').map(o => dayKey(o.at)));
   for (const o of A.recs) {   // 그날 탄 아이는 항목과 상관없이 모두 세요 (장소별 칸은 그 장소만)
-    if (!rodeOn(A, k, o)) continue;
+    if (!hasK.has(dayKey(o.at)) || !rodeOn(A, k, o)) continue;
     const key = dayKey(o.at); let d = m.get(key);
     if (!d) m.set(key, d = { key, at: o.at, riders: new Set(), past: true });
     d.riders.add(o.rider); if (!o.past) d.past = false;
@@ -792,8 +792,9 @@ function curDay() { // 지금 보고 있는 날 (없으면 '')
   if (!byDay() || V.rider || V.mode === 'grow' || V.day === 'all' || !V.metric) return '';
   const A = app();
   if (!A) return '';
-  if (V.day && A.recs.some(o => dayKey(o.at) === V.day && rodeOn(A, V.metric, o))) return V.day;
-  const l = dayList(A, V.metric); // 안 고른 채(또는 고른 날이 없어졌으면) 마지막 훈련 날
+  // 고른 날에 이 항목 기록이 있으면 그날 그대로 (같은 날 여러 항목을 넘겨 볼 수 있게)
+  if (V.day && A.recs.some(o => dayKey(o.at) === V.day && typeof o.v[V.metric] === 'number')) return V.day;
+  const l = dayList(A, V.metric); // 안 고른 채(또는 그날 이 항목 기록이 없으면) 이 항목의 마지막 훈련 날
   return l.length ? l[0].key : '';
 }
 function dayOpt(d) {
@@ -1004,7 +1005,7 @@ function drawChart() {
   if (V.rider) drawTrend(A, k, recs.filter(o => o.rider === V.rider), low);
   else if (dk) {
     const dr = recs.filter(o => dayKey(o.at) === dk), rode = new Set(A.recs.filter(o => dayKey(o.at) === dk).map(o => o.rider)).size, has = new Set(dr.map(o => o.rider)).size;
-    if (dr.length) drawRanking(A, k, dr, low, dk); else { ctTitle(`${dLab(dk)} 순위`, ''); $('chartWrap').hidden = true; }
+    if (dr.length) drawRanking(A, k, dr, low, dk); else { ctTitle('항목', ''); $('chartWrap').hidden = true; }
     if (has < rode) {   // 이 항목 기록이 없는 아이가 있으면 알려 줘요
       const main = A.nums.includes((META[A.name] || {}).main) ? META[A.name].main : A.nums[0];
       $('legend').innerHTML = `<p class="dayNote">${esc(bare(k))} 기록이 있는 아이만 나와요. 그날 탄 ${rode}명 중 ${has}명이에요.${main && main !== k ? ` <button type="button" data-main="${esc(main)}">${esc(bare(main))}으로 모두 보기</button>` : ''}</p>`;
@@ -1038,7 +1039,7 @@ function drawRanking(A, k, recs, low, dk) {
   const by = new Map();
   for (const o of recs) { const b = by.get(o.rider); if (!b || better(k, o.v[k], b.v[k])) by.set(o.rider, o); }
   const list = [...by.values()].sort((a, b) => low ? a.v[k] - b.v[k] : b.v[k] - a.v[k]);
-  ctTitle(dk ? `${dLab(dk)} 순위` : '선수별 최고', low ? '작을수록 좋아요' : '');
+  ctTitle(dk ? '항목' : '선수별 최고', low ? '작을수록 좋아요' : '');
   const rowH = 34, gap = 8;
   $('chartWrap').style.height = Math.max(120, list.length * (rowH + gap) + 16) + 'px';
   const [w] = fit(); cx.clearRect(0, 0, w, cv.height);
