@@ -127,13 +127,13 @@ td.ch b{display:block;font:800 20px var(--num);white-space:nowrap}
 td.ch small{display:block;font-size:11px;line-height:1.3;color:var(--dim)}
 td.sp{width:96px;padding-right:0}
 td.sp svg{display:block;width:92px;height:30px;margin-left:auto}
+td.sp .spg{display:block;text-align:right;font-size:11px;line-height:1.2;color:#f26a00}
 .pb{display:inline-block;background:#0b0b0b;color:#ffffff;border-radius:6px;font:700 11px "Noto Sans KR",sans-serif;padding:1px 5px;margin-left:4px;vertical-align:2px}
 .sum{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .sum span{background:var(--tile2);border-radius:10px;padding:5px 10px;font-size:13px;color:var(--dim)}
 .sum b{color:var(--ink);font:800 18px var(--num);margin-right:2px}
 @media (max-width:480px){td.sp{display:none}th.sp{display:none}td.n{font-size:19px}td.av,th.av{display:none}td.k .avs{display:inline}}
 .note{color:var(--dim);font-size:12px;margin:8px 0 0}
-.means{margin-top:8px}.means summary{display:inline-block;cursor:pointer;list-style:none;color:var(--dim);font-size:13px;padding:6px 0;text-decoration:underline;text-underline-offset:3px}.means summary::-webkit-details-marker{display:none}.means .note{margin-top:2px}
 .rc{display:grid;gap:6px}
 .rc div{display:flex;gap:10px;align-items:baseline;background:var(--tile2);border-radius:10px;padding:8px 10px}
 .rc .dt{font:800 17px var(--num);color:var(--dim);flex:none}
@@ -212,7 +212,7 @@ header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
  <p class="foot" id="foot"></p>
 </main>
 <script src="../team-config.js?v=44202"></script>
-<script src="../daese.js?v=71"></script>
+<script src="../daese.js?v=73"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -364,12 +364,6 @@ function riderApps() {
 // ---------- 계산 ----------
 const nums = (recs, k) => recs.map(o => o.v[k]).filter(v => typeof v === 'number' && isFinite(v));
 const bestOf = (t, k, recs) => { const a = nums(recs, k); return a.length ? (isLow(t, k) ? Math.min(...a) : Math.max(...a)) : null; };
-// 맨 아래 '숫자 뜻 보기'는 접어 두고, 펼친 건 다시 그려도·새로고침해도 그대로예요
-let meansOpen = (() => { try { return sessionStorage.getItem('daese_rp_means') === '1'; } catch (e) { return false; } })();
-document.addEventListener('toggle', e => {
-  if (e.target.id !== 'means') return;
-  meansOpen = e.target.open; try { sessionStorage.setItem('daese_rp_means', meansOpen ? '1' : '0'); } catch (x) {}
-}, true);
 // 최저 기록: 이 기간에 가장 아쉬운 기록 (시간 기록은 가장 느린 것)
 const worstOf = (t, k, recs) => { const a = nums(recs, k); return a.length ? (isLow(t, k) ? Math.max(...a) : Math.min(...a)) : null; };
 const avgOf = (recs, k) => { const a = nums(recs, k); return a.length ? a.reduce((s, v) => s + v, 0) / a.length : null; };
@@ -389,8 +383,8 @@ const chCell = (k, c, sub) => !c ? `<small>${esc(sub)}</small>`
   : `<b class="${c.good ? 'up' : 'down'}">${c.d > 0 ? '+' : '−'}${fmt(k, Math.abs(c.d))}${esc(uw(k))}</b><small><span class="${c.good ? 'up' : 'down'}">${c.word}</span> · ${esc(sub)}</small>`;
 const cntCh = (a, b, u) => { const d = a - b; return d === 0 ? `<em class="same">${prevWord()}과 같아요</em>` : `<em class="${d > 0 ? 'up' : 'down'}">${prevWord()}보다 ${d > 0 ? '+' : '−'}${Math.abs(d)}${u}</em>`; };
 
-// 흐름 그래프: 위로 갈수록 좋아진 거예요 (작을수록 좋은 항목은 뒤집어 그려요)
-function spark(t, k, pts) {
+// 흐름 그래프: 위로 갈수록 좋아진 거예요 (작을수록 좋은 항목은 뒤집어 그려요). 처음보다 좋아졌으면 핑크 + '좋아짐'
+function spark(t, k, pts, noLab) {
   const v = pts.filter(p => p.v != null);
   if (v.length < 2) return '';
   const W = 92, H = 30, P = 4, low = isLow(t, k);
@@ -402,7 +396,11 @@ function spark(t, k, pts) {
   if (line.length) seg.push(line);
   const path = seg.map(l => 'M' + l.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L')).join('');
   const L = all[all.length - 1];
-  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${all.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('')}" fill="none" stroke="#c5c5c5" stroke-width="1.5" stroke-dasharray="2 3"/><path d="${path}" fill="none" stroke="#424242" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${L[0].toFixed(1)}" cy="${L[1].toFixed(1)}" r="3.5" fill="#0b0b0b"/></svg>`;
+  // 좋아졌는지: 첫 점(처음 날·처음 달)과 마지막 점을 비교해요. 좋아졌으면 선과 끝점이 핑크, 아니면 회색
+  const c = change(t, k, v[v.length - 1].v, v[0].v), good = !!(c && c.good);
+  const ln = good ? '#f26a00' : '#949494', dot = good ? '#f26a00' : '#707070';
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${all.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('')}" fill="none" stroke="#c5c5c5" stroke-width="1.5" stroke-dasharray="2 3"/><path d="${path}" fill="none" stroke="${ln}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${L[0].toFixed(1)}" cy="${L[1].toFixed(1)}" r="3" fill="${dot}"/></svg>` +
+    (good && !noLab ? '<span class="spg">좋아짐</span>' : '');   // 옆 변화량 칸이 같은 기준으로 이미 좋아진 걸 말하면 글자는 한 번만
 }
 // 월간: 훈련한 날마다 그날 가장 좋은 값. 연간: 달마다 그달 가장 좋은 값
 function trend(t, k, recs) {
@@ -504,7 +502,7 @@ function drawRank(rows) {
     const d = x[k] - x[qk];
     const mix = x.mix.slice(0, 4).map(m => `${m.t.short} ${m.n}`).join(' · ') + (x.mix.length > 4 ? ' …' : '');
     return `<button type="button" class="rk1${no === 1 && x[k] ? ' top' : ''}${x.r === mine || kids.includes(x.r) ? ' me' : ''}" data-r="${esc(x.r)}" aria-label="${no}위 ${esc(x.r)} ${esc(name)} ${x[k]}${u}">` +
-      `<span class="no">${no}</span><span class="nm">${esc(x.r)}</span>` +
+      `<span class="no">${no}</span><span class="nm"${D.adA ? D.adA(x.r) : ''}>${esc(x.r)}</span>` +
       `<span class="mid"><span class="bar"><s style="width:${x[k] / mx * 100}%"></s></span><span class="mix">${mix ? esc(mix) + '번' : '기록 없음'}</span></span>` +
       `<span class="val"><b>${x[k]}</b><small>${u}</small><em class="${d > 0 ? 'up' : d < 0 ? 'down' : 'same'}">${d === 0 ? '그대로' : (d > 0 ? '+' : '−') + Math.abs(d) + u}</em></span></button>`;
   }).join('');
@@ -581,25 +579,28 @@ function drawCards(R, P, Q, pbs) {
     const p = inR(recs, P), q = inR(recs, Q);
     if (!p.length) return;
     const keys = keysFor(t, p);
+    // 칸 이름: 초 기록(작을수록 좋음)만 있으면 가장 빠름·가장 느림, 클수록 좋은 것만 있으면 최고·최저, 섞이면 가장 좋음·가장 아쉬움
+    const lows = keys.filter(k => isLow(t, k)), fast = keys.length > 0 && lows.length === keys.length && keys.every(k => unit(k) === '초');
+    const [hBest, hWorst] = fast ? ['가장 빠름', '가장 느림'] : !lows.length ? ['최고', '최저'] : ['가장 좋음', '가장 아쉬움'];
     const rows = keys.map(k => {
       const best = bestOf(t, k, p), worst = worstOf(t, k, p), avg = avgOf(p, k), pq = bestOf(t, k, q);
-      let c = change(t, k, best, pq), sub = `${prevWord()} 최고 ${fmt(k, pq)}`;
-      if (!c) { // 지난 기간 기록이 없으면 이 기간 첫 기록과 비교해요
-        const f = nums(p, k)[0];
-        c = nums(p, k).length > 1 ? change(t, k, best, f) : null;
-        sub = c ? `처음 ${fmt(k, f)}보다` : '첫 기록';
+      let c = change(t, k, best, pq), sub = `${prevWord()} 최고 ${fmt(k, pq)}`, same = false;
+      if (!c) { // 지난 기간 기록이 없으면 이 기간 첫날과 마지막 날(흐름 그래프와 같은 기준)을 비교해요. 하루뿐이면 비워 둬요
+        const tr = trend(t, k, p).filter(x => x.v != null);
+        c = tr.length > 1 ? change(t, k, tr[tr.length - 1].v, tr[0].v) : null;
+        sub = c ? `${V.p === 'y' ? '첫 달' : '첫날'} ${fmt(k, tr[0].v)}보다` : ''; same = true;
       }
-      return `<tr><td class="k">${esc(bare(k))}${pbs.has(t.app + '|' + k) ? '<span class="pb">최고</span>' : ''}<small>${esc(unit(k))}${isLow(t, k) ? ' · 작을수록 좋아요' : ''}<span class="avs"> · 평균 ${fmt(k, avg)}</span></small></td>` +
+      return `<tr><td class="k">${esc(bare(k))}${pbs.has(t.app + '|' + k) ? '<span class="pb">최고</span>' : ''}<small>${esc(unit(k))}${isLow(t, k) && !fast ? ' · 작을수록 좋아요' : ''}<span class="avs"> · 평균 ${fmt(k, avg)}</span></small></td>` +
         `<td class="n">${fmt(k, best)}</td><td class="n lo">${fmt(k, worst)}</td><td class="av">${fmt(k, avg)}</td>` +
         `<td class="ch">${chCell(k, c, sub)}</td>` +
-        `<td class="sp">${spark(t, k, trend(t, k, p))}</td></tr>`;
+        `<td class="sp">${spark(t, k, trend(t, k, p), same && c && c.good)}</td></tr>`;
     }).join('');
     const sums = (t.sum || []).map(k => { const s = sumOf(p, k), sq = sumOf(q, k); if (s == null) return ''; const c = change(t, k, s, sq); return `<span>${esc(bare(k))} 합계 <b>${fmt(k, s)}</b>${esc(unit(k))}${c && !c.same ? ` <i class="${c.d > 0 ? 'up' : 'down'}" style="font-style:normal">${c.d > 0 ? '+' : '−'}${fmt(k, Math.abs(c.d))}</i>` : ''}</span>`; }).join('');
     out.push(`<div class="card tcard"><h2><img src="../icons/${t.icon}.svg" alt="">${esc(t.label)}<small>${p.length}번 · ${daysOf(p).size}일</small></h2>` +
-      (rows ? `<div class="tbl"><table><thead><tr><th>항목</th><th>최고</th><th>최저</th><th class="av">평균</th><th>변화량</th><th class="sp">흐름</th></tr></thead><tbody>${rows}</tbody></table></div>` : '') +
+      (rows ? `<div class="tbl"><table><thead><tr><th>항목</th><th>${hBest}</th><th>${hWorst}</th><th class="av">평균</th><th>변화량</th><th class="sp">흐름</th></tr></thead><tbody>${rows}</tbody></table></div>` : '') +
       (sums ? `<div class="sum">${sums}</div>` : '') + '</div>');
   });
-  $('tcards').innerHTML = out.join('') + (out.length ? `<details class="means" id="means"${meansOpen ? ' open' : ''}><summary>숫자 뜻 보기</summary><p class="note">최고는 그 기간 가장 좋은 기록, 최저는 가장 아쉬운 기록이에요. 시간 기록은 빠를수록 최고예요. 변화량은 ${prevWord()} 최고 기록과 이번 최고 기록의 차이예요. 흰색은 좋아진 것, 회색은 아쉬운 것이에요. 흐름 그래프는 ${V.p === 'y' ? '달마다' : '훈련한 날마다'} 가장 좋은 기록이고, 위로 갈수록 좋아진 거예요.${pbs.size ? ' 항목 이름 옆 <span class="pb">최고</span> 딱지는 이번에 지금까지의 모든 기록을 넘은 항목이에요.' : ''}</p></details>` : '');
+  $('tcards').innerHTML = out.join('');
 }
 
 function drawRaces() {
@@ -620,7 +621,7 @@ function drawPicker() {
   APPS.forEach(a => a.recs.forEach(o => set.add(o.rider)));
   if (V.rider && V.rider !== TEAM) set.add(V.rider);
   const list = D.kidsFirst([...set].sort()), mine = D.rider();
-  $('riders').innerHTML = `<button class="all" data-r="${TEAM}" aria-pressed="${V.rider === TEAM}">팀 전체</button>` + list.map(r => `<button data-r="${esc(r)}" aria-pressed="${r === V.rider}" class="${r === mine ? 'mine' : ''}">${esc(r)}</button>`).join('');
+  $('riders').innerHTML = `<button class="all" data-r="${TEAM}" aria-pressed="${V.rider === TEAM}">팀 전체</button>` + list.map(r => `<button data-r="${esc(r)}" aria-pressed="${r === V.rider}" class="${r === mine ? 'mine' : ''}"${D.adA ? D.adA(r) : ''}>${esc(r)}</button>`).join('');
   document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === V.p)));
   $('perLabel').textContent = perName(V.p, V.y, V.m);
   $('next').disabled = isNow();
@@ -666,7 +667,7 @@ function step(n) {
 $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
 $('reload').onclick = load;
-function meLabel() { $('me').textContent = D.rider() || '내 이니셜'; }
+function meLabel() { const r = D.rider(); $('me').textContent = r || '내 이니셜'; $('me').toggleAttribute('data-ad', !!(r && D.isAdult && D.isAdult(r))); }
 $('me').addEventListener('click', async () => { await D.pick({ title: '내 이니셜' }); meLabel(); draw(); });
 meLabel();
 $('share').onclick = async () => {

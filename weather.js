@@ -144,7 +144,7 @@
 
 
   // ---------- 적중률 ----------
-  // 🎯 를 누를 때만 받아요 (첫 화면은 그대로 가벼워요). 지난 30일 동안 1·3·5일 전에 낸 예보가
+  // 🎯 를 누를 때만 받아요 (첫 화면은 그대로 가벼워요). 지난 31일 동안 1·3·5일 전에 낸 예보가
   // 그날 실제와 얼마나 맞았는지 봐요. 실제 날씨는 그날 바로 낸 예보(관측에 가장 가까워요)로 대신해요.
   const LEADS = [1, 3, 5], K_ACC = 'daese_wx_acc_';
   async function oneHist(ids) {
@@ -202,7 +202,7 @@
   function drawAcc(r, v) {
     const L1 = r[1] || {};
     if (!L1.n || L1.n < 5) { accEl.innerHTML = `<p class="wx-wait">${v.name} 적중률은 아직 셀 날이 모자라요</p>`; return; }
-    accEl.innerHTML = `<b>🎯 ${v.name} 최근 ${L1.n}일 적중률</b>
+    accEl.innerHTML = `<b>🎯 ${v.name} 최근 ${L1.n}일 날씨와 예보를 비교했어요</b>
       <div class="wx-acc-row">${LEADS.filter(L => r[L] && r[L].n).map(L => `<div><small>${L}일 전 예보</small><em>${r[L].hit}%</em><span>기온 ±${r[L].err}°</span></div>`).join('')}</div>
       <p>비 오나 안 오나 맞힌 비율이에요. 이 기간 비·눈 온 날 ${L1.wetDays}일.${r.one != null && r[3] && r[3].hit != null ? ` 3일 전 예보를 한 모델만 봤다면 평균 ${r.one}%, 여러 모델 비교는 ${r[3].hit}%.` : ''}</p>
 `;

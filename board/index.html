@@ -17,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
 html{word-break:keep-all;overflow-wrap:break-word}
-:root{color-scheme:light;--bg:#ffffff;--tile:#f3f3f3;--line:#d5d5d5;--ink:#0b0b0b;--dim:#595959;--acc:#f26a00;--me:#0099bf;--adult:#220066;--bad:#d63d00;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
+:root{color-scheme:light;--bg:#ffffff;--tile:#f3f3f3;--line:#d5d5d5;--ink:#0b0b0b;--dim:#595959;--acc:#f26a00;--me:#0099bf;--adult:#4300cc;--bad:#d63d00;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 /* hidden 붙은 칸은 class에 display가 있어도 꼭 숨겨요 (빈 리포트 칸이 보이던 문제) */
 [hidden]{display:none!important}
@@ -98,6 +98,9 @@ td.rank.pod{color:#0b0b0b}
 #dayTable tr.goDay{cursor:pointer}
 #dayTable tr.goDay td:first-child{text-decoration:underline;text-decoration-color:#aaaaaa;text-underline-offset:3px}
 #dayPick{margin-bottom:10px}
+.sect.mini{display:inline-flex;margin-bottom:10px;border-radius:12px}
+.sect.mini button{flex:none;min-height:36px;font-size:15px;padding:0 18px;border-radius:9px}
+#dayPick .sect.mini:last-child{margin-bottom:0}
 #dayTable.dayRank th{white-space:normal;word-break:keep-all;vertical-align:bottom}
 #dayTable.dayRank th,#dayTable.dayRank td{padding:8px 7px}
 #dayTitle small.hint{color:var(--dim);font-weight:400;font-size:13px;white-space:nowrap}
@@ -151,6 +154,7 @@ span.adult{color:var(--adult)}
 .dayNote{margin:6px 0 0;color:var(--dim);font-size:13px;line-height:1.5}.dayNote button{margin-left:6px;padding:4px 10px;border:1px solid #bbbbbb;border-radius:8px;background:none;color:var(--ink,#0b0b0b);font:700 13px "Noto Sans KR",sans-serif}
 tr.noVal td{color:var(--dim)}
 .chips button.adult:not([aria-pressed="true"]){color:var(--adult)}
+.chips button.adult[aria-pressed="true"]{color:#7857d5}
 td.pb{color:var(--acc);font-weight:700}
 .eggClr{margin:8px 0 0;text-align:center}.eggClr button{font:600 13px "Noto Sans KR",sans-serif;background:#fdf2ea;color:#f26a00;border:1px solid #f9dcc5;border-radius:10px;padding:7px 12px}
 .bBook{margin:0}
@@ -176,7 +180,7 @@ body.bOnly main>*:not(#bPage){display:none!important}
 .bGrid i{font-style:normal;font-size:22px;filter:grayscale(1);opacity:.5}
 .bGrid span.on i{filter:none;opacity:1}
 .bGrid span.hid{color:#888888}
-.bGrid span.on.was{background:#e4dfef;color:#5c526f}
+.bGrid span.on.was{background:#e4dfef;color:#615775}
 .bGrid span.on.was i{filter:grayscale(.85);opacity:.45}
 .bGrid span.on.was small b{color:#b88b00;font-weight:700}
 .eggHead{margin-top:10px}
@@ -190,7 +194,7 @@ body.bOnly main>*:not(#bPage){display:none!important}
 .grape{margin-top:10px;padding:12px;border-radius:14px;background:#e9e2f4;border:1px solid #b59fda}
 .grape[hidden]{display:none}
 .grape .gTop{display:flex;flex-direction:column;gap:2px}
-.grape .gTop b{font:400 20px "Black Han Sans","Noto Sans KR",sans-serif;color:#260066}
+.grape .gTop b{font:400 20px "Black Han Sans","Noto Sans KR",sans-serif;color:#4d00cc}
 .grape .gTop span{font-size:12px;color:var(--dim)}
 .grape svg{display:block;width:100%;max-width:280px;margin:6px auto 0}
 .grape p{margin:6px 0 0;font-size:14px;text-align:center;color:var(--ink)}
@@ -304,7 +308,8 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   </div>
   <div class="card" style="margin-top:10px">
    <div class="seg uline" id="modeSeg" hidden><button data-m="best" aria-pressed="true">최고 기록 순위</button><button data-m="grow" aria-pressed="false">늘어난 만큼 순위</button></div>
-   <div class="resPick" id="dayPick" hidden><button id="dayPrev" aria-label="이전 날">◀</button><select id="daySel" aria-label="날짜 고르기"></select><button id="dayNext" aria-label="다음 날">▶</button></div>
+   <div id="dayPick" hidden><div class="sect mini" id="dayMode" role="group" aria-label="순위 범위"><button data-dm="all" aria-pressed="true">전체</button><button data-dm="day" aria-pressed="false">날짜별</button></div>
+    <div class="resPick" id="dayRow" hidden><button id="dayPrev" aria-label="이전 날">◀</button><select id="daySel" aria-label="날짜 고르기"></select><button id="dayNext" aria-label="다음 날">▶</button></div></div>
    <h2 id="chartTitle" class="ctTitle"><span id="ctPre"></span><select id="metric" aria-label="항목"></select><span id="ctPost"></span></h2>
    <div id="chartWrap"><canvas id="chart" aria-describedby="chartTitle"></canvas><div id="tip" hidden></div></div>
    <div id="empty" hidden>아직 기록이 없어요.</div>
@@ -355,13 +360,13 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
  </div>
 </div>
 <script src="../team-config.js?v=44202"></script>
-<script src="../daese.js?v=71"></script>
+<script src="../daese.js?v=73"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const D = window.Daese;
-const ACC = '#f26a00', BAR = '#a3a3a3', ME = '#0099bf', INK = '#0b0b0b', ADULT = '#220066', DIM = '#595959', GRID = '#d5d5d5', SURF = '#f3f3f3';
+const ACC = '#f26a00', BAR = '#a3a3a3', ME = '#0099bf', INK = '#0b0b0b', ADULT = '#4300cc', DIM = '#595959', GRID = '#d5d5d5', SURF = '#f3f3f3';
 
 // 도구마다 처음 보여 줄 항목과, 작을수록 좋은 항목. 새 도구가 생기면 여기에 한 줄 더해요.
 const META = {
@@ -772,7 +777,8 @@ function sessions(recs, k) {
 }
 // ---------- 날짜별 순위 (대회 탭을 뺀 모든 도구 탭. META에 byDay: false를 쓰면 그 탭만 빠져요) ----------
 // 날짜를 고르면 그날 탄 아이들만, 그날 가장 좋은 기록으로 순위를 매겨요. '모든 날'이면 지금처럼 선수별 최고 순위예요.
-// 처음 열면(V.day가 '') 고른 항목 기록이 있는 가장 최근 날이 나와요. 항목을 바꾸면 그 항목의 마지막 날로 가요(고른 날에 그 항목 기록이 있으면 그대로). '모든 날'을 고르면 V.day = 'all'.
+// '전체'(V.byDate false, 처음 여는 모습)는 모든 날 선수별 최고, '날짜별'(V.byDate true)은 그 항목 기록이 있는 가장 최근 날부터 나와요.
+// 항목·장소·탭을 바꾸면 V.day = ''이 되어 새 항목의 마지막 날로 가요. 전체/날짜별 고른 것은 그대로 두고, 새로고침해도 주소(d=)로 남아요.
 const byDay = () => !isRace() && !!V.app && (META[V.app] || {}).byDay !== false;
 const WK = '일월화수목금토';
 const dLab = key => { const [y, m, d] = key.split('-').map(Number); return y !== new Date().getFullYear() ? `${String(y).slice(2)}.${m}.${d}` : `${m}/${d}`; };
@@ -789,10 +795,9 @@ function dayList(A, k) { // 고른 항목(k) 기록이 있는 날, 최근 날 �
   return [...m.values()].sort((a, b) => a.key < b.key ? 1 : -1);
 }
 function curDay() { // 지금 보고 있는 날 (없으면 '')
-  if (!byDay() || V.rider || V.mode === 'grow' || V.day === 'all' || !V.metric) return '';
+  if (!byDay() || V.rider || V.mode === 'grow' || !V.byDate || !V.metric) return '';
   const A = app();
   if (!A) return '';
-  // 고른 날에 이 항목 기록이 있으면 그날 그대로 (같은 날 여러 항목을 넘겨 볼 수 있게)
   if (V.day && A.recs.some(o => dayKey(o.at) === V.day && typeof o.v[V.metric] === 'number')) return V.day;
   const l = dayList(A, V.metric); // 안 고른 채(또는 그날 이 항목 기록이 없으면) 이 항목의 마지막 훈련 날
   return l.length ? l[0].key : '';
@@ -832,7 +837,7 @@ function keepPlace() {
     const def = A && A.nums ? (A.nums.includes(main) ? main : (A.nums[0] || '')) : '';
     if (V.metric && V.metric !== def) p.set('m', V.metric); // 고른 항목
     if (V.mode === 'grow') p.set('v', 'grow');              // 늘어난 만큼 순위
-    if (byDay() && V.day && V.mode !== 'grow') p.set('d', V.day); // 고른 날
+    if (byDay() && V.byDate) p.set('d', V.day || 'last'); // 날짜별 (고른 날, 안 골랐으면 마지막 날)
   }
   const plain = String(p) === String(new URLSearchParams({ t: '미터' })); // 처음 여는 자리면 주소를 깔끔하게 둬요
   const qs = [V.demo ? 'demo' : '', plain ? '' : String(p)].filter(Boolean).join('&'); // 예시 화면도 새로고침하면 그대로예요
@@ -1013,15 +1018,18 @@ function drawChart() {
   }
   else (V.mode === 'grow' ? drawGrowth : drawRanking)(A, k, recs, low);
 }
-// 날짜 고르기 줄: 최근 날 먼저(처음 열면 가장 최근 날). ◀는 하루 전(모든 날에서는 가장 최근 날로), ▶는 하루 뒤(가장 최근 날에서는 모든 날로)
+// 전체 / 날짜별 버튼과 날짜 고르기 줄: 최근 날 먼저. ◀는 하루 전, ▶는 하루 뒤
 function drawDayPick(A, k) {
   const show = byDay() && !V.rider && V.mode !== 'grow';
   $('dayPick').hidden = !show;
   if (!show) return '';
+  $('dayMode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.dm === 'day') === !!V.byDate)));
+  $('dayRow').hidden = !V.byDate;
+  if (!V.byDate) return '';
   const list = dayList(A, k), cur = curDay(), i = list.findIndex(d => d.key === cur);
-  $('daySel').innerHTML = `<option value="all"${cur ? '' : ' selected'}>모든 날</option>` + list.map(d => `<option value="${d.key}" ${d.key === cur ? 'selected' : ''}>${esc(dayOpt(d))}</option>`).join('');
-  $('dayPrev').disabled = !list.length || (cur && i >= list.length - 1);
-  $('dayNext').disabled = !cur;
+  $('daySel').innerHTML = list.map(d => `<option value="${d.key}" ${d.key === cur ? 'selected' : ''}>${esc(dayOpt(d))}</option>`).join('');
+  $('dayPrev').disabled = i < 0 || i >= list.length - 1;
+  $('dayNext').disabled = i <= 0;
   return cur;
 }
 
@@ -1043,7 +1051,8 @@ function drawRanking(A, k, recs, low, dk) {
   const rowH = 34, gap = 8;
   $('chartWrap').style.height = Math.max(120, list.length * (rowH + gap) + 16) + 'px';
   const [w] = fit(); cx.clearRect(0, 0, w, cv.height);
-  const mine = D.rider(), { rankX, left } = labelCols(list.map(o => o.rider), list.length), right = 96, max = niceMax(Math.max(...list.map(o => o.v[k])));
+  const showWhen = !dk && byDay();   // 전체 순위에서는 기록 옆에 세운 날을 작게 붙여요
+  const mine = D.rider(), { rankX, left } = labelCols(list.map(o => o.rider), list.length), right = showWhen ? 136 : 96, max = niceMax(Math.max(...list.map(o => o.v[k])));
   marks = [];
   list.forEach((o, i) => {
     const y = 8 + i * (rowH + gap), bw = Math.max(4, (w - left - right) * o.v[k] / max);
@@ -1051,7 +1060,8 @@ function drawRanking(A, k, recs, low, dk) {
     cx.fillStyle = INK; cx.font = '800 19px "Barlow Condensed","Noto Sans KR",sans-serif'; cx.textBaseline = 'middle'; cx.textAlign = 'right';
     cx.fillStyle = adult(o.rider) ? ADULT : INK;   // 어른은 이니셜만 연보라 (크기는 같아요)
     cx.fillText(o.rider, left - 10, y + rowH / 2);
-    cx.fillStyle = INK; cx.textAlign = 'left'; cx.fillText(fmt(k, o.v[k]) + (unit(k) ? ' ' + unit(k) : ''), left + bw + 8, y + rowH / 2);
+    cx.fillStyle = INK; cx.textAlign = 'left'; const vt = fmt(k, o.v[k]) + (unit(k) ? ' ' + unit(k) : ''); cx.fillText(vt, left + bw + 8, y + rowH / 2);
+    if (showWhen) { const vw = cx.measureText(vt).width; cx.fillStyle = DIM; cx.font = '600 12px "Noto Sans KR",sans-serif'; cx.fillText(dLab(dayKey(o.at)), left + bw + 8 + vw + 6, y + rowH / 2 + 1); } // 전체: 그 기록을 세운 날
     cx.fillStyle = DIM; cx.font = '700 12px "Noto Sans KR",sans-serif'; cx.textAlign = 'right';
     cx.fillText(`${i + 1}위`, rankX, y + rowH / 2);
     marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + bw / 2, ty: y, by: y + rowH, lx: left, html: `<b>${esc(o.rider)} ${esc(fmt(k, o.v[k]))} ${esc(unit(k))}</b>${when(o.at)}${isRace() ? ' ' + esc(o.v['대회'] || '') : ' 기록'} · ${dk ? '그날 ' + rides(recs.filter(r => r.rider === o.rider).length) : '모두 ' + rides(A.recs.filter(r => r.rider === o.rider).length)}` });
@@ -1117,7 +1127,7 @@ function drawGrowth(A, k, recs, low) {
 function drawTrend(A, k, recs, low) {
   $('chartWrap').style.height = '';
   const ss = sessions(recs, k);
-  ctTitle(`${V.rider}의 ${W()}별`, low ? '작을수록 좋아요' : '');
+  ctTitle(`${V.rider}의 ${W()}별`, low ? '작을수록 좋아서 위로 갈수록 빨라요' : '');
   const [w, h] = fit(); cx.clearRect(0, 0, w, h);
   marks = [];
   if (!ss.length) { $('legend').innerHTML = ''; return; }
@@ -1127,7 +1137,8 @@ function drawTrend(A, k, recs, low) {
   const pad0 = (hi - lo) * 0.15 || Math.abs(hi) * 0.1 || 1; lo = Math.max(0, lo - pad0); hi = hi + pad0;
   const step = niceMax((hi - lo) / 4); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
   const X = i => ss.length === 1 ? L + pw / 2 : L + i / (ss.length - 1) * pw;
-  const Y = v => T + ph - (v - lo) / (hi - lo) * ph;
+  // 리포트 흐름처럼 위로 갈수록 좋은 기록이에요 (작을수록 좋은 항목은 뒤집어 그려요)
+  const Y = v => low ? T + (v - lo) / (hi - lo) * ph : T + ph - (v - lo) / (hi - lo) * ph;
   cx.font = '400 12px "Noto Sans KR",sans-serif'; cx.textBaseline = 'middle'; cx.textAlign = 'right';
   for (let v = lo; v <= hi + step / 2; v += step) {
     const y = Y(v); cx.strokeStyle = GRID; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(L, y); cx.lineTo(w - R, y); cx.stroke();
@@ -1137,12 +1148,14 @@ function drawTrend(A, k, recs, low) {
   const every = Math.max(1, Math.ceil(ss.length / Math.max(1, Math.floor(pw / 46))));
   ss.forEach((s, i) => { if (i % every === 0 || i === ss.length - 1) cx.fillText(day(s.at), X(i), h - B + 8); });
   const best = ss.reduce((b, s) => better(k, s.best.v[k], b.best.v[k]) ? s : b, ss[0]);
-  cx.strokeStyle = ACC; cx.lineWidth = 2; cx.lineJoin = 'round'; cx.beginPath();
+  // 처음 날보다 마지막 날이 좋아졌으면 선이 핑크, 아니면 회색 (리포트 흐름과 같은 기준)
+  const good = ss.length > 1 && better(k, ss[ss.length - 1].best.v[k], ss[0].best.v[k]), LINE = good ? ACC : '#949494';
+  cx.strokeStyle = LINE; cx.lineWidth = 2; cx.lineJoin = 'round'; cx.beginPath();
   ss.forEach((s, i) => { const x = X(i), y = Y(s.best.v[k]); i ? cx.lineTo(x, y) : cx.moveTo(x, y); });
   cx.stroke();
   ss.forEach((s, i) => {
     const x = X(i), y = Y(s.best.v[k]), isBest = s === best;
-    cx.beginPath(); cx.arc(x, y, isBest ? 6 : 4.5, 0, Math.PI * 2); cx.fillStyle = isBest ? INK : ACC; cx.fill();
+    cx.beginPath(); cx.arc(x, y, isBest ? 6 : 4.5, 0, Math.PI * 2); cx.fillStyle = isBest ? INK : LINE; cx.fill();
     cx.lineWidth = 2; cx.strokeStyle = SURF; cx.stroke();
     const c = i ? change(k, s.best.v[k], ss[i - 1].best.v[k]) : null;
     marks.push({ px: x, py: y, tx: x, ty: y, by: y + 8, html: `<b>${esc(fmt(k, s.best.v[k]))} ${esc(unit(k))}${isBest ? ' · 최고' : ''}</b>${day(s.at)}${isRace() ? ' ' + esc(s.best.v['대회'] || '') + ' · ' + esc(s.best.v['종목'] || '') : ' · ' + rides(s.n)}${c ? ' · 지난번보다 ' + esc(changeText(k, c)) : ''}` });
@@ -1157,7 +1170,7 @@ function drawTrend(A, k, recs, low) {
   const bi = ss.indexOf(best), li = ss.length - 1;
   label(bi, '최고 ' + fmt(k, best.best.v[k]));
   if (li !== bi && li > 0) { const c = change(k, ss[li].best.v[k], ss[li - 1].best.v[k]); cx.fillStyle = c.good ? ACC : DIM; label(li, changeText(k, c)); }
-  $('legend').innerHTML = `<span><i style="background:${ACC}"></i>${isRace() ? '대회마다 기록' : '훈련한 날의 최고 기록'}</span><span><i style="background:${INK};border-radius:50%"></i>지금까지 최고</span>`;
+  $('legend').innerHTML = `<span><i style="background:${LINE}"></i>${isRace() ? '대회마다 기록' : '훈련한 날의 최고 기록'}${good ? ' · 처음보다 좋아짐' : ''}</span><span><i style="background:${INK};border-radius:50%"></i>지금까지 최고</span>`;
 }
 
 // 마우스·손가락 위치에 가까운 기록 보여 주기
@@ -1653,13 +1666,14 @@ async function renameRider(r, b) {
 // ---------- 고르기 ----------
 onTap($('tabs'), 'button[data-app]', b => { if (isLap(b.dataset.app) && isLap(V.app)) return; V.app = b.dataset.app; V.metric = ''; V.shown = 30; V.day = ''; drawAll(); });
 onTap($('placeSeg'), 'button[data-pk]', b => { if (b.disabled || b.dataset.pk === V.metric) return; V.metric = b.dataset.pk; V.day = ''; drawAll(); });
+onTap($('dayMode'), 'button[data-dm]', b => { const on = b.dataset.dm === 'day'; if (on === !!V.byDate) return; V.byDate = on; setDay(''); });
 onTap($('lapSeg'), 'button[data-k]', b => { if (b.dataset.k === V.app) return; V.app = b.dataset.k; V.metric = ''; V.shown = 30; V.day = ''; drawAll(); });
 // 날짜별 순위: 날짜를 바꾸면 그래프·그날 순위 표·모든 기록이 그날 것으로 바뀌어요
-function setDay(key) { V.day = key; V.shown = 30; if (key) V.mode = 'best'; // 늘어난 만큼 순위에서 날짜를 누르면 최고 기록 순위로 바꿔요
+function setDay(key) { V.day = key; V.shown = 30; if (key) { V.mode = 'best'; V.byDate = true; } // 늘어난 만큼 순위에서 날짜를 누르면 최고 기록 순위로 바꿔요
   drawChart(); drawStats(); drawDays(); drawTable(); keepPlace(); }
 $('daySel').addEventListener('change', () => setDay($('daySel').value));
 $('dayPrev').addEventListener('click', () => { const l = dayList(app(), V.metric), i = l.findIndex(d => d.key === curDay()); if (l[i + 1]) setDay(l[i + 1].key); });
-$('dayNext').addEventListener('click', () => { const l = dayList(app(), V.metric), i = l.findIndex(d => d.key === curDay()); if (i >= 0) setDay(i > 0 ? l[i - 1].key : 'all'); });
+$('dayNext').addEventListener('click', () => { const l = dayList(app(), V.metric), i = l.findIndex(d => d.key === curDay()); if (i > 0) setDay(l[i - 1].key); });
 $('dayTable').addEventListener('click', e => { const tr = e.target.closest('tr[data-day]'); if (!tr) return; setDay(tr.dataset.day); $('modeSeg').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 // 숨은 재미: '전체 순위'를 빠르게 7번 누르면 이니셜 버튼들이 춤을 춰요
 let allTaps = [];
@@ -1671,11 +1685,11 @@ function rankDance() {
 }
 onTap($('riders'), 'button[data-r]', b => { if (!b.dataset.r) rankDance(); V.rider = b.dataset.r; V.wantRider = ''; V.shown = 30; drawAll(); if (V.rider) ensureHist(V.rider); else if (loadedAt) $('foot').textContent = '불러온 시각 ' + hm(loadedAt); });
 $('legend').addEventListener('click', e => { const b = e.target.closest('button[data-main]'); if (!b) return; V.metric = b.dataset.main; $('metric').value = V.metric; drawChart(); drawRing(); drawStats(); drawDays(); drawTable(); keepPlace(); });
-$('metric').addEventListener('change', () => { V.metric = $('metric').value; drawChart(); drawRing(); drawStats(); drawDays(); drawTable(); keepPlace(); });
+$('metric').addEventListener('change', () => { V.metric = $('metric').value; V.day = ''; drawChart(); drawRing(); drawStats(); drawDays(); drawTable(); keepPlace(); });
 onTap($('modeSeg'), 'button[data-m]', b => { V.mode = b.dataset.m; V.shown = 30; drawChart(); drawStats(); drawDays(); drawTable(); keepPlace(); });
 $('more').addEventListener('click', () => { V.shown += 50; drawTable(); });
 $('reload').addEventListener('click', () => V.demo ? useApps(demoData()) : load());
-function meLabel() { const r = D.rider(); $('me').textContent = r || '내 이니셜'; }
+function meLabel() { const r = D.rider(); $('me').textContent = r || '내 이니셜'; $('me').toggleAttribute('data-ad', !!(r && D.isAdult && D.isAdult(r))); }
 $('me').addEventListener('click', async () => { await D.pick({ title: '내 이니셜' }); meLabel(); if (V.apps.length) drawAll(); else load(); });
 let rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => V.apps.length && V.app !== RES && (drawChart(), drawRing()), 120); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && D.configured && D.code() && !V.demo) load(); });
@@ -2286,7 +2300,7 @@ function drawGrapes() {
     const x0 = W / 2 - (c * cw - gap) / 2 + R;
     for (let i = 0; i < c; i++, n++) {
       const k = cur[n], cx = x0 + i * cw;
-      svg += k ? `<g class="gr"><circle cx="${cx}" cy="${y}" r="${R}" fill="${k === 'g' ? '#b88b00' : '#5200c3'}"/><circle cx="${cx - 5}" cy="${y - 5}" r="4" fill="rgba(0,0,0,.55)"/></g>`
+      svg += k ? `<g class="gr"><circle cx="${cx}" cy="${y}" r="${R}" fill="${k === 'g' ? '#b88b00' : '#5600cc'}"/><circle cx="${cx - 5}" cy="${y - 5}" r="4" fill="rgba(0,0,0,.55)"/></g>`
         : `<circle cx="${cx}" cy="${y}" r="${R - 1}" fill="none" stroke="#c5c5c5" stroke-width="2" stroke-dasharray="4 3"/>`;
     }
     y += cw - 3;
@@ -2394,6 +2408,7 @@ function eggBook(r) {
 }
 
 // 비밀 팀 기록판: 보드 제목(RAW FLOW 보드)을 길게 누르면 열려요
+let secretAt = 0; // 꾹 누른 손을 뗄 때 생기는 클릭이 바로 닫지 않게
 function secretOpen() {
   const tr = V.apps.filter(a => !isRaceName(a.name));
   if (!tr.length) return;
@@ -2416,7 +2431,7 @@ function secretOpen() {
   const kj = sum('미터', '에너지(kJ)'), bowls = kj / 300; // 페달 kJ ≈ 몸이 쓴 kcal, 밥 한 공기 약 300kcal
   $('secFun').hidden = !(bowls >= 1);
   $('secFun').textContent = `페달로 쓴 힘을 모으면 밥 약 ${nf(bowls)}공기만큼이에요 🍚`;
-  $('secret').hidden = false;
+  $('secret').hidden = false; secretAt = Date.now();
   if (D.egg) setTimeout(() => D.egg('secret'), 600);
   try { navigator.vibrate && navigator.vibrate([20, 30, 20]); } catch (e) {}
 }
@@ -2427,8 +2442,9 @@ function secretOpen() {
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => h.addEventListener(e, stop));
   h.addEventListener('click', e => { if (fired) { e.preventDefault(); fired = false; } });
   h.addEventListener('contextmenu', e => e.preventDefault());
+  h.addEventListener('touchend', e => { if (fired && e.cancelable) e.preventDefault(); });
   $('secClose').addEventListener('click', () => { $('secret').hidden = true; });
-  $('secret').addEventListener('click', e => { if (e.target === $('secret')) $('secret').hidden = true; });
+  $('secret').addEventListener('click', e => { if (e.target === $('secret') && Date.now() - secretAt > 700) $('secret').hidden = true; });
 }
 
 // ---------- 예시 데이터 (기록장 연결 전 둘러보기용, 실제 기록 아님) ----------
@@ -2508,7 +2524,7 @@ function demoData() {
   V.wantRider = (q.get('r') || '').trim().toUpperCase();
   // 새로고침해도 보던 그대로: 항목, 늘어난 만큼 순위, 고른 대회
   V.metric = (q.get('m') || '').slice(0, 60); V.mode = q.get('v') === 'grow' ? 'grow' : 'best'; V.race = (q.get('c') || '').slice(0, 120);
-  V.day = /^(\d{4}-\d\d-\d\d|all)$/.test(q.get('d') || '') ? q.get('d') : ''; // 날짜별 순위에서 고른 날 ('all' = 모든 날, 없으면 마지막 훈련 날)
+  { const d = q.get('d') || ''; V.byDate = d === 'last' || /^\d{4}-\d\d-\d\d$/.test(d); V.day = /^\d{4}-\d\d-\d\d$/.test(d) ? d : ''; } // 날짜별이면 d= (고른 날 또는 last)
 }
 if (/[?&]demo\b/.test(location.search)) { V.demo = true; $('toRep').href = '../report/?demo'; $('demoNote').hidden = false; useApps(demoData()); meLabel(); }
 else { seedStatic(); load().then(loadOrphans); }

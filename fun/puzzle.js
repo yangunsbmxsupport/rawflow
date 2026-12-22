@@ -28,7 +28,7 @@
   const PICS = [
     { name: '첫 화면', hue: 330, draw(g) {
       t(g, (window.Daese && Daese.team && Daese.team.subtitle) || '', 300, 128, `700 24px ${TXT}`, '#444444');
-      const L = ['페달', '스타트힐', '게이트', '랩타임', '자세', '웨이트'], C = [YL, GR, CY, '#c24d00', '#34007b', '#a30000'];
+      const L = ['페달', '스타트힐', '게이트', '랩타임', '자세', '웨이트'], C = [YL, GR, CY, '#c24d00', '#5600cc', '#a30000'];
       L.forEach((s, i) => { const x = 40 + (i % 3) * 180, y = 168 + ((i / 3) | 0) * 160; rr(g, x, y, 160, 140, 18); g.fillStyle = '#f0f0f0'; g.fill(); rr(g, x + 48, y + 16, 64, 64, 16); g.fillStyle = C[i]; g.fill(); t(g, s, x + 80, y + 108, `400 28px ${HAN}`, '#0b0b0b'); });
       rr(g, 40, 500, 520, 76, 20); g.fillStyle = '#fcede1'; g.fill(); g.strokeStyle = PK; g.lineWidth = 4; g.stroke(); t(g, '훈련 기록 ›', 300, 538, `400 34px ${HAN}`, PK);
     } },
@@ -75,7 +75,7 @@
     } },
     { name: 'RAW FLOW 웨이트', hue: 0, draw(g) {
       g.fillStyle = '#444444'; g.fillRect(150, 170, 300, 22); [[110, 54, 90], [150, 34, 120], [430, 34, 120], [456, 54, 90]].forEach(([x, w, h]) => { rr(g, x, 181 - h / 2, w, h, 10); g.fillStyle = PK; g.fill(); });
-      [['멀리뛰기', 0.82, YL], ['푸시업', 0.6, GR], ['플랭크', 0.95, CY], ['버피', 0.45, '#c24d00'], ['스쿼트', 0.7, '#34007b']].forEach(([s, v, c], i) => {
+      [['멀리뛰기', 0.82, YL], ['푸시업', 0.6, GR], ['플랭크', 0.95, CY], ['버피', 0.45, '#c24d00'], ['스쿼트', 0.7, '#5600cc']].forEach(([s, v, c], i) => {
         const y = 285 + i * 62; t(g, s, 40, y, `700 28px ${TXT}`, '#0b0b0b', 'left'); rr(g, 200, y - 18, 360, 36, 18); g.fillStyle = '#dddddd'; g.fill(); rr(g, 200, y - 18, 360 * v, 36, 18); g.fillStyle = c; g.fill();
       });
     } },
@@ -104,7 +104,7 @@
     { name: '단체 화면', hue: 220, draw(g) {
       ['BMX', 'DSE', 'GO!', 'WIN', 'TOP', 'ACE'].forEach((n, i) => {
         const x = 30 + (i % 3) * 186, y = 130 + ((i / 3) | 0) * 232, v = [92, 64, 110, 78, 101, 55][i];
-        rr(g, x, y, 168, 212, 20); g.fillStyle = '#f3f3f3'; g.fill(); g.strokeStyle = ['#c40000', GR, YL, CY, PK, '#34007b'][i]; g.lineWidth = 5; g.stroke();
+        rr(g, x, y, 168, 212, 20); g.fillStyle = '#f3f3f3'; g.fill(); g.strokeStyle = ['#c40000', GR, YL, CY, PK, '#5600cc'][i]; g.lineWidth = 5; g.stroke();
         t(g, n, x + 84, y + 34, `800 34px ${NUM}`, CY); t(g, String(200 + i * 57), x + 84, y + 100, `800 70px ${NUM}`, '#0b0b0b');
         g.strokeStyle = '#cccccc'; g.lineWidth = 12; g.beginPath(); g.arc(x + 84, y + 168, 26, 0, 7); g.stroke();
         g.strokeStyle = v >= 100 ? GR : PK; g.beginPath(); g.arc(x + 84, y + 168, 26, -1.57, -1.57 + 6.283 * Math.min(1, v / 100)); g.stroke();

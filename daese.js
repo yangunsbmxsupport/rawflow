@@ -222,7 +222,7 @@
     clearTimeout(mvTimer);
     if (!mvEl) { mvEl = document.createElement('div'); mvEl.className = 'ds-mv'; mvEl.setAttribute('role', 'status'); document.body.appendChild(mvEl); }
     const others = kids().filter(r => r !== rider);
-    mvEl.innerHTML = `<div class="ds-mvTop"><span>저장한 기록</span><b>${esc(rider)}</b><button type="button" data-mv="open">다른 아이로 옮기기</button><button type="button" class="ds-mvX" data-mv="x" aria-label="닫기">✕</button></div>`;
+    mvEl.innerHTML = `<div class="ds-mvTop"><span>저장한 기록</span><b${adA(rider)}>${esc(rider)}</b><button type="button" data-mv="open">다른 아이로 옮기기</button><button type="button" class="ds-mvX" data-mv="x" aria-label="닫기">✕</button></div>`;
     mvEl.hidden = false;
     const hide = () => { if (mvEl) mvEl.hidden = true; clearTimeout(mvTimer); };
     const arm = ms => { clearTimeout(mvTimer); mvTimer = setTimeout(hide, ms); };
@@ -233,7 +233,7 @@
       if (act === 'x') { mvHidden[app + '|' + id] = 1; hide(); return; }
       if (act === 'open') {
         arm(20000);
-        mvEl.innerHTML = `<div class="ds-mvTop"><span><b>${esc(rider)}</b> 기록을 누구 것으로?</span><button type="button" class="ds-mvX" data-mv="x" aria-label="닫기">✕</button></div><div class="ds-mvKids">${others.map(r => `<button type="button" data-mv="to" data-r="${esc(r)}">${esc(r)}</button>`).join('')}<button type="button" class="ds-mvMore" data-mv="more">다른 이니셜</button></div>`;
+        mvEl.innerHTML = `<div class="ds-mvTop"><span><b${adA(rider)}>${esc(rider)}</b> 기록을 누구 것으로?</span><button type="button" class="ds-mvX" data-mv="x" aria-label="닫기">✕</button></div><div class="ds-mvKids">${others.map(r => `<button type="button" data-mv="to" data-r="${esc(r)}"${adA(r)}>${esc(r)}</button>`).join('')}<button type="button" class="ds-mvMore" data-mv="more">다른 이니셜</button></div>`;
         return;
       }
       let to = b.dataset.r;
@@ -262,7 +262,7 @@
     el.classList.add('ds-who');
     const r = rider === undefined ? get(K_RIDER) : rider;
     el.classList.toggle('none', !r || r === '-');
-    el.innerHTML = r === '-' ? '<small>지금</small><b>연습</b><small>저장 안 함</small>' : r ? `<small>지금 기록</small><b>${esc(r)}</b>` : '<small>지금 기록</small><b>누구?</b>';
+    el.innerHTML = r === '-' ? '<small>지금</small><b>연습</b><small>저장 안 함</small>' : r ? `<small>지금 기록</small><b${adA(r)}>${esc(r)}</b>` : '<small>지금 기록</small><b>누구?</b>';
   }
 
   // ---------- 아이 정보 (폰에 먼저 저장하고 기록장 아이정보 탭에도 맞춰 둬요. 공개 저장소에는 절대 안 올라가요) ----------
@@ -282,6 +282,8 @@
   // 기본 명단은 team-config.js의 adults, 관리 모드에서 아이정보 '어른' 칸(Y/N)으로 바꿀 수 있어요. 이니셜만 써요
   const ADULTS = TEAM.adults;
   const isAdult = r => { if (!r) return false; const a = prof(r).ad; return a === 'Y' ? true : a === 'N' ? false : ADULTS.includes(r); };
+  // 어른 이니셜은 어디서나 연보라 (고른 상태 흰 바탕에서는 진한 보라로 읽히게). 이니셜 버튼·글자에 data-ad를 붙여요
+  const adA = r => isAdult(r) ? ' data-ad=""' : '';
   /** 아이 정보 바꾸기. 이 폰에 넣고 기록장 아이정보 탭에도 보내요 (신호가 없으면 보관했다가 보내요) */
   function setProf(r, patch, local) {
     if (!RIDER_RE.test(r || '')) return;
@@ -960,6 +962,7 @@
     fetch(API + '?action=wake', { cache: 'no-store' }).catch(() => {});
   }
   ready(() => setTimeout(wakeSheet, 400));
+  ready(() => style());   // 어른 이니셜 연보라 규칙이 모든 화면에 바로 들어가게
   /**
    * 게임·퀴즈를 열 때: 이 폰에 아이가 2명 넘으면 '누가 해요?' 이니셜을 한 번 골라요 (고른 아이로 숨은 비밀·퀴즈가 남아요).
    * 한 명뿐이면 묻지 않아요. 고른 이니셜을 돌려주고, 닫으면 null
@@ -971,7 +974,7 @@
     return new Promise(resolve => {
       const back = document.createElement('div'); back.className = 'ds-back'; back.style.zIndex = 58;
       back.innerHTML = `<div class="ds-box" role="dialog" aria-modal="true" aria-labelledby="dsWT"><h2 id="dsWT">누가 해요?</h2><p>고른 아이 이름으로 숨은 비밀과 퀴즈가 남아요</p>
-  <div class="ds-kids ds-whop">${a.map(r => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === cur}">${esc(r)}</button>`).join('')}</div>
+  <div class="ds-kids ds-whop">${a.map(r => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === cur}"${adA(r)}>${esc(r)}</button>`).join('')}</div>
   <div class="ds-row"><button type="button" id="dsWX">닫기</button></div></div>`;
       document.body.appendChild(back);
       const close = v => { back.remove(); document.removeEventListener('keydown', onKey); resolve(v); };
@@ -1263,6 +1266,8 @@
     setProf,
     /** 어른인지 (순위엔 나오고 배지는 안 받아요). setAdult(이니셜, true/false): 관리 모드에서 바꿔요 */
     isAdult,
+    /** 어른이면 ' data-ad=""' (이니셜 버튼·글자에 붙이면 연보라) */
+    adA,
     setAdult: (r, yes) => setProf(r, { ad: yes ? 'Y' : 'N' }),
     askAdult,
     choose2,
@@ -1421,6 +1426,10 @@ header:not(.hd) h1{cursor:pointer}
 .ds-err{color:#a32e00!important;min-height:1.2em}
 .ds-toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;gap:10px;align-items:center;max-width:calc(100% - 24px);background:#dddddd;color:#000000;border:1px solid #bbbbbb;border-radius:12px;padding:10px 14px;font:700 15px "Noto Sans KR",sans-serif;box-shadow:0 6px 24px #ffffff}
 .ds-toast.ok{border-color:#f26a00}.ds-toast.bad{border-color:#d63d00}
+h1,h2,h3,h4,th,summary,button,label,.sect,.uline,a.tool,a.rc,.wx,.bh{-webkit-user-select:none;user-select:none}
+input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text}
+[data-ad]:not([aria-pressed=true]){color:#4300cc!important}
+[data-ad][aria-pressed=true]{color:#7857d5!important}
 .ds-kids{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .ds-kids[hidden]{display:none}
 .ds-kids .ds-kl{font:700 13px "Noto Sans KR",sans-serif;color:#595959;margin-right:2px}
@@ -1450,7 +1459,7 @@ header:not(.hd) h1{cursor:pointer}
 .ds-lucky{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));z-index:59;pointer-events:none;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:linear-gradient(90deg,#ffefc5,#d6ccef);border:2px solid #b88d00;box-shadow:0 0 24px rgba(184,141,0,.55);color:#000000;white-space:nowrap;transform:translateX(-50%);animation:dsLucky 3s ease both}
 .ds-lucky b{font:400 20px "Black Han Sans","Noto Sans KR",sans-serif;color:#b88d00}
 .ds-lucky span{font:800 24px "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.5px}
-.ds-lucky small{font:700 12px "Noto Sans KR",sans-serif;color:#140066}
+.ds-lucky small{font:700 12px "Noto Sans KR",sans-serif;color:#2900cc}
 .ds-lucky i{font-style:normal;color:#b88d00;animation:dsTw .4s ease-in-out infinite alternate}
 @keyframes dsLucky{0%{opacity:0;transform:translate(-50%,30px) scale(.6)}12%{opacity:1;transform:translate(-50%,0) scale(1.08)}20%{transform:translate(-50%,0) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-20px)}}
 @keyframes dsTw{from{opacity:.3;transform:scale(.7) rotate(0)}to{opacity:1;transform:scale(1.2) rotate(45deg)}}
@@ -1516,7 +1525,7 @@ header:not(.hd) h1{cursor:pointer}
       // always: 첫 화면처럼 아이가 0·1명이어도 칩 줄을 보여요 (0명이면 '+ 내 이니셜' 하나)
       el.hidden = !opts.always && a.length < 2;
       if (el.hidden) { el.innerHTML = ''; return; }
-      el.innerHTML = '<span class="ds-kl">우리 아이</span>' + a.map(r => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === cur}" aria-label="${esc(r)}${r === cur ? ' (지금)' : ''}">${esc(r)}</button>`).join('') + (a.length ? '<button type="button" class="ds-add" data-add="1">+ 아이</button>' : '<button type="button" class="ds-add ds-first" data-add="1" id="me">+ 내 이니셜</button>');
+      el.innerHTML = '<span class="ds-kl">우리 아이</span>' + a.map(r => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === cur}" aria-label="${esc(r)}${r === cur ? ' (지금)' : ''}"${adA(r)}>${esc(r)}</button>`).join('') + (a.length ? '<button type="button" class="ds-add" data-add="1">+ 아이</button>' : '<button type="button" class="ds-add ds-first" data-add="1" id="me">+ 내 이니셜</button>');
     };
     el.addEventListener('click', async e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -1638,7 +1647,7 @@ header:not(.hd) h1{cursor:pointer}
         const a = kids();
         if (opts.remember === false || !a.length) { mineW.hidden = true; return; }
         mineW.hidden = false;
-        mine.innerHTML = a.map(r => `<span>${esc(r)}<button type="button" data-x="${esc(r)}" aria-label="${esc(r)} 칩 빼기" title="이 기기 칩에서 빼기 (기록은 그대로)">✕</button></span>`).join('');
+        mine.innerHTML = a.map(r => `<span${adA(r)}>${esc(r)}<button type="button" data-x="${esc(r)}" aria-label="${esc(r)} 칩 빼기" title="이 기기 칩에서 빼기 (기록은 그대로)">✕</button></span>`).join('');
       };
       mine.addEventListener('click', e => { const b = e.target.closest('button[data-x]'); if (!b) return; dropKid(b.dataset.x); drawMine(); notify(); });
       drawMine();
@@ -1666,7 +1675,7 @@ header:not(.hd) h1{cursor:pointer}
       function drawChips(list) {
         roster = list;
         if (!list.length) { chips.innerHTML = `<p>아직 명단이 없어요. ${esc(TEAM.leader)}${iga(TEAM.leader)} 보드 관리 모드에서 이니셜을 넣으면 나와요.</p>`; return; }
-        chips.innerHTML = list.map(r => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === chosen}">${esc(r)}</button>`).join('');
+        chips.innerHTML = list.map(r => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === chosen}"${adA(r)}>${esc(r)}</button>`).join('');
       }
       chips.addEventListener('click', e => {
         const b = e.target.closest('button[data-r]'); if (!b) return;

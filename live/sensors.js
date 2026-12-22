@@ -473,7 +473,7 @@ ${lanes.map((L, i) => {
         : g.w > 0 ? `<small>${g.w}kg · 자전거 ${g.bike}kg · ${g.ring}/${g.cog} · ${esc(g.tire)}</small><button data-a="prof" data-i="${i}">아이 정보</button>`
           : `<button class="need" data-a="prof" data-i="${i}">${esc(L.kid)} 몸무게 넣기 (파워에 필요)</button>`;
       const res = (L.done ? `<span class="ok">저장됨${L.done.queued ? ' (기기에 보관)' : ''} · 최대 ${L.done.maxP || '-'}W</span><button data-a="move" data-i="${i}">다른 아이로 옮기기</button>` : '') + (L.err ? `<span class="bad">${esc(L.err)}</span>` : '');
-      return `<div class="snL"><div class="snR"><button class="snK${L.kid ? '' : ' none'}" data-a="kid" data-i="${i}" aria-label="${i + 1}번 아이 고르기">${esc(L.kid || '누구?')}</button><div class="snS">${sen}</div>${rec ? '' : `<button data-a="del" data-i="${i}">빼기</button>`}</div>${duo}<div class="snR">${info}${res}</div></div>`;
+      return `<div class="snL"><div class="snR"><button class="snK${L.kid ? '' : ' none'}" data-a="kid" data-i="${i}"${L.kid && DS.adA ? DS.adA(L.kid) : ''} aria-label="${i + 1}번 아이 고르기">${esc(L.kid || '누구?')}</button><div class="snS">${sen}</div>${rec ? '' : `<button data-a="del" data-i="${i}">빼기</button>`}</div>${duo}<div class="snR">${info}${res}</div></div>`;
     }).join('')}
 <div class="snFoot">${lanes.length < MAX && !rec ? '<button data-a="add">+ 아이 하나 더</button>' : ''}<button class="go" data-a="close">다 붙였어요</button></div>
 <p>센서는 기기마다 붙는 개수가 달라요${n ? ` (지금 ${n}개 연결)` : ''}. 더 안 붙으면 다른 기기에서도 단체 화면을 열고 붙이면 모두 한 화면에 나와요.</p>`;
@@ -485,7 +485,7 @@ ${lanes.map((L, i) => {
       const back = document.createElement('div'); back.id = 'snPickBox'; back.style.zIndex = 35;
       back.innerHTML = `<div class="snIn" role="dialog" aria-modal="true"><h2>${esc(title)}</h2>
  <p>${mine.length ? '이 기기에 고른 아이들이에요. 다른 아이는 다른 이니셜을 눌러요.' : '다른 이니셜을 눌러 이니셜을 골라요.'}</p>
- <div class="snPick">${mine.map(r => `<button data-r="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+ <div class="snPick">${mine.map(r => `<button data-r="${esc(r)}"${DS.adA ? DS.adA(r) : ''}>${esc(r)}</button>`).join('')}</div>
  <div class="snFoot"><button data-r="?">다른 이니셜</button><button data-r="">닫기</button></div></div>`;
       document.body.appendChild(back);
       back.addEventListener('click', async e => {
