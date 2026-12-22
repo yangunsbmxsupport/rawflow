@@ -41,6 +41,7 @@ let CODES = null;
 const RIDER_TAB = '선수';
 const FIXED = ['날짜시간', '이니셜', '기록ID'];
 const NOT_RECORDS = ['숨은비밀', '생일', '아이정보', '퀴즈', '대회 입력'];   // 훈련 기록이 아닌 탭 (선수 탭의 기록 수에 안 세요)
+const PROF_ROLE = '어른';                    // 아이정보 탭에서 아이·어른·코치 칸 (관리자만 바꿔요)
 const PROF_TAB = '아이정보';                 // 아이마다 몸무게·키·크랭크·자전거·기어·타이어 한 줄 (팀 코드가 있어야 받아요)
 const MAX_ROWS = 3000;               // 탭마다 보드로 보내는 최근 기록 수
 
@@ -220,6 +221,9 @@ function save_(p) {
   if (sh.getLastRow() > 1) {
     found = sh.getRange(2, 3, sh.getLastRow() - 1, 1).createTextFinder(id).matchEntireCell(true).findNext();
   }
+  // 아이정보 '어른' 칸(C 코치 · Y 어른 · N 아이)은 관리자 코드가 맞을 때만 바꿔요. 아니면 있던 값을 그대로 둬요
+  const adc = app === PROF_TAB ? headers.indexOf(PROF_ROLE) : -1;
+  if (adc >= 0 && !(p.admin && !adminError_(p))) row[adc] = found ? sh.getRange(found.getRow(), adc + 1).getValue() : '';
   if (!found && !dayCount_(app, rider)) return { ok: false, error: 'many' };
   if (found) sh.getRange(found.getRow(), 1, 1, row.length).setValues([row]);
   else sh.appendRow(row);

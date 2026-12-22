@@ -363,13 +363,14 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
  </div>
 </div>
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=74"></script>
+<script src="../daese.js?v=75"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const D = window.Daese;
 const ACC = '#f26a00', BAR = '#a3a3a3', ME = '#0099bf', INK = '#0b0b0b', ADULT = '#4300cc', COACH = '#15803d', DIM = '#595959', GRID = '#d5d5d5', SURF = '#f3f3f3';
+const ROLE_KO = { kid: '아이', adult: '어른', coach: '코치' };
 
 // 도구마다 처음 보여 줄 항목과, 작을수록 좋은 항목. 새 도구가 생기면 여기에 한 줄 더해요.
 const META = {
@@ -1521,7 +1522,7 @@ function drawAdminBar() {
   const n = V.rider ? V.apps.filter(a => !isRaceName(a.name)).reduce((t, a) => t + a.recs.filter(o => o.rider === V.rider).length, 0) : 0;
   bar.innerHTML = '<b>관리자 모드예요. 지운 기록은 되돌릴 수 없어요. ⚠️ 표시는 그 아이 평소 기록과 많이 다른 기록이에요.</b>' + (SHEET_URL ? '<a class="sheetBtn" href="' + SHEET_URL + '" target="_blank" rel="noopener">📒 기록장 열기</a>' : '') + '<button data-badges="1">🗝️ 배지 전체 목록</button><button data-addrider="1">➕ 새 아이 넣기</button><button data-bdaylist="1" aria-pressed="' + !!bdayAll + '">🎂 생일 넣기</button><button data-codes="1">🔑 코드 바꾸기</button>' +
     (bdayAll ? `<span class="orph">생일: ${bdayAll.map(r => { const b = D.bdayOf && D.bdayOf(r); return `<button data-bday="${esc(r)}">${esc(r)} ${b ? `${Math.floor(b / 100)}/${b % 100}` : '넣기'}</button>`; }).join('')}</span>` : '') +
-    (V.rider ? `<button data-bday="${esc(V.rider)}">🎂 ${esc(V.rider)} 생일${D.bdayOf && D.bdayOf(V.rider) ? ` (${Math.floor(D.bdayOf(V.rider) / 100)}월 ${D.bdayOf(V.rider) % 100}일)` : ' 넣기'}</button><button data-adult="${esc(V.rider)}">${adult(V.rider) ? `🧒 ${esc(V.rider)} 아이로 바꾸기` : `🧑 ${esc(V.rider)} 어른으로 바꾸기`}</button><button data-rename="${esc(V.rider)}">${esc(V.rider)} 이니셜 바꾸기</button><button class="danger" data-delrider="${esc(V.rider)}">🚪 ${esc(V.rider)} 팀에서 내보내기 (기록 ${n}개)</button>` : '') +
+    (V.rider ? `<button data-bday="${esc(V.rider)}">🎂 ${esc(V.rider)} 생일${D.bdayOf && D.bdayOf(V.rider) ? ` (${Math.floor(D.bdayOf(V.rider) / 100)}월 ${D.bdayOf(V.rider) % 100}일)` : ' 넣기'}</button><button data-adult="${esc(V.rider)}">👤 ${esc(V.rider)} 아이·어른·코치 정하기 (지금 ${ROLE_KO[D.roleOf ? D.roleOf(V.rider) : adult(V.rider) ? 'adult' : 'kid']})</button><button data-rename="${esc(V.rider)}">${esc(V.rider)} 이니셜 바꾸기</button><button class="danger" data-delrider="${esc(V.rider)}">🚪 ${esc(V.rider)} 팀에서 내보내기 (기록 ${n}개)</button>` : '') +
     (orphans.length ? `<span class="orph">아직 기록 없는 아이: ${orphans.map(r => `<button class="danger" data-delrider="${esc(r)}" aria-label="${esc(r)} 팀에서 내보내기">${esc(r)} ✕</button>`).join('')}</span>` : '');
   bar.hidden = false;
 }
@@ -1568,12 +1569,12 @@ $('table').addEventListener('click', async e => {
 });
 $('adminBar').addEventListener('click', async e => {
   const ad = e.target.closest('button[data-adult]');
-  if (ad && isAdmin() && D.setAdult) {   // 어른은 순위엔 나오고 배지는 안 받아요. 기록장 아이정보 '어른' 칸(Y/N)에 저장돼요
-    const r = ad.dataset.adult, to = !adult(r);
-    if (!confirm(to ? `${r}를 어른으로 바꿀까요?\n순위에는 그대로 나오고, 배지와 포도송이는 안 받아요.` : `${r}를 아이로 바꿀까요?\n배지와 포도송이를 다시 받아요.`)) return;
-    D.setAdult(r, to); appsVer++;
-    D.toast(to ? `${r}는 이제 어른이에요` : `${r}는 이제 아이예요`, 'ok');
-    drawAll(); return;
+  if (ad && isAdmin() && D.setRole) {   // 어른·코치는 순위엔 나오고 배지는 안 받아요. 기록장 아이정보 '어른' 칸(C 코치 · Y 어른 · N 아이)에 저장돼요
+    const r = ad.dataset.adult, now = D.roleOf(r), to = await D.askRole(r, now);
+    if (!to || to === now) return;
+    D.setRole(r, to); appsVer++;
+    D.toast(`${r}는 이제 ${{ kid: '아이예요. 배지와 포도송이를 다시 받아요', adult: '어른이에요', coach: '코치예요. 모든 폰에서 초록으로 보여요' }[to]}`, 'ok');
+    meLabel(); drawAll(); return;
   }
   const bd = e.target.closest('button[data-bday]');
   if (bd && isAdmin()) {   // 생일은 월·일만 받아요 (태어난 해는 안 받아요). 기록장에만 저장돼요
@@ -1599,9 +1600,12 @@ $('adminBar').addEventListener('click', async e => {
     const v = (prompt('새 이니셜을 써 주세요.\n성까지 영어 세 글자예요. 예: 홍길동 → HGD', '') || '').trim().toUpperCase();
     if (!v) return;
     if (!D.newRe.test(v)) { D.toast('이니셜은 성까지 영어 세 글자로 써 주세요. 예: 홍길동 → HGD', 'bad'); return; }
-    const grown = D.askAdult ? await D.askAdult(v) : false;
-    if (grown == null) return;
-    try { await D.addRider(v); if (D.setAdult) D.setAdult(v, grown); appsVer++; races = null; raceRaw = null; await afterDelete(`${v}${grown ? '(어른)' : ''}을(를) 명단에 넣었어요. 이제 ${v}로 기록할 수 있어요`); }
+    // 다른 폰에서 방금 넣은 아이도 알 수 있게 명단을 새로 받아서 봐요
+    const all = await freshRoster();
+    if (all && all.includes(v)) { alert(dupMsg(v)); return; }
+    const role = await D.askRole(v);
+    if (role == null) return;
+    try { await D.addRider(v); D.setRole(v, role); appsVer++; races = null; raceRaw = null; await afterDelete(`${v}${role === 'kid' ? '' : `(${ROLE_KO[role]})`}을(를) 명단에 넣었어요. 이제 ${v}로 기록할 수 있어요`); }
     catch (err) { adminFail(err); }
     return;
   }
@@ -1646,6 +1650,12 @@ async function changeCodes() {
   } catch (err) { adminFail(err); }
 }
 // 이니셜 바꾸기: 모든 도구의 기록이 새 이니셜로 옮겨가고, 옛 이니셜을 쓰던 기기도 저절로 따라와요
+// 이미 명단에 있는 이니셜: 같은 아이면 넣지 않고, 다른 아이면 네 글자로 써요
+const dupMsg = v => `${v}은(는) 이미 명단에 있는 이니셜이에요.\n같은 아이면 다시 넣지 않아도 돼요.\n\n이름이 다른 아이면 영어 한 글자를 더 붙여 네 글자로 써 주세요.\n예: 홍길동 → HGDO (동 → DO)`;
+async function freshRoster() {
+  try { roster = (await D.riders()).map(r => typeof r === 'string' ? r : r.rider || r.name || '').filter(Boolean); return roster; }
+  catch (e) { return null; }
+}
 async function renameRider(r, b) {
   const v = prompt(`${r}의 새 이니셜을 써 주세요.\n성까지 영어 세 글자예요. 예: 홍길동 → HGD`, '');
   if (v == null) return;
@@ -1654,7 +1664,7 @@ async function renameRider(r, b) {
   if (to === r) return;
   let all = [];
   try { all = await D.riders(); } catch (e) {}
-  if (all.includes(to) && !confirm(`${to}은(는) 이미 명단에 있어요.\n${r} 기록을 ${to}에 합칠까요? 합치면 되돌리기 어려워요.`)) return;
+  if (all.includes(to) && !confirm(`${to}은(는) 이미 명단에 있어요.\n${r} 기록을 ${to}에 합칠까요? 합치면 되돌리기 어려워요.\n\n같은 아이가 아니면 취소를 누르고 네 글자로 써 주세요. 예: HGDO`)) return;
   b.disabled = true;
   try {
     const j = await D.renameRider(r, to);

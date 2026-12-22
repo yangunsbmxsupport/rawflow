@@ -137,7 +137,7 @@
   const outbox = () => { try { const a = JSON.parse(get(K_OUT) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
   const setOut = a => { set(K_OUT, a.length ? JSON.stringify(a.slice(-OUT_MAX)) : ''); drawOut(); };
   const sameItem = (a, b) => a.app === b.app && a.id === b.id && a.at === b.at && a.rider === b.rider;   // 보내는 동안 다른 아이로 옮겼으면 다시 보내요
-  function keepOut(item) { const a = outbox().filter(x => !(x.app === item.app && x.id === item.id)); a.push(item); setOut(a); }
+  function keepOut(item) { const a = outbox().filter(x => !(x.app === item.app && x.id === item.id)); const k = Object.assign({}, item); delete k.admin; a.push(k); setOut(a); }   // 관리자 코드는 폰에 오래 남기지 않아요
 
   // ---------- 다른 아이로 옮긴 기록 ----------
   // 저장한 뒤 "다른 아이로 옮기기"를 누르면, 그 기록ID를 나중에 다시 저장해도(랩타임은 바퀴마다 같은 줄을 고쳐 써요) 옮긴 아이로 가요.
@@ -165,6 +165,7 @@
     // 첫 기다림 전에 이니셜을 읽어요 (페이지가 저장을 부르고 바로 이니셜을 되돌려 놔요)
     const rider = whoFor(app, id, opts.rider || get(K_RIDER));
     const item = { code: get(K_CODE), action: 'save', app, rider, id, at: new Date().toISOString(), values };
+    if (app === PROF_APP && adminGet()) item.admin = adminGet();   // 아이정보 '어른' 칸(아이·어른·코치)은 관리자 코드가 있어야 기록장이 바꿔 줘요
     lastItems[app + '|' + id] = { at: item.at, values, rider };
     const quiet = opts.quiet || QUIET_APPS().includes(app);
     try {
@@ -279,11 +280,15 @@
   const profAll = () => { try { const m = JSON.parse(get(K_PROF) || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; } };
   const prof = r => (r && profAll()[r]) || {};
   // 같이 타는 어른들: 순위에는 그대로 나오고, 배지·포도송이·공식훈련 인원에서는 빠져요 (아이들 배지를 어른이 가져가지 않게)
-  // 기본 명단은 team-config.js의 adults, 관리 모드에서 아이정보 '어른' 칸(Y/N)으로 바꿀 수 있어요. 이니셜만 써요
+  // 기본 명단은 team-config.js의 adults, 관리 모드에서 아이정보 '어른' 칸(C 코치 · Y 어른 · N 아이)으로 바꿀 수 있어요. 이니셜만 써요
   const ADULTS = TEAM.adults;
-  // 코치는 team-config.js의 coachInitials (이니셜만). 코치도 어른이에요: 순위엔 나오고 배지·포도송이·공식훈련 인원에서는 빠져요
-  const isCoach = r => !!r && TEAM.coachInitials.includes(r);
+  // 코치: 보드 관리에서 정한 값이 먼저, 없으면 team-config.js의 coachInitials (이니셜만). 코치도 어른이에요: 순위엔 나오고 배지·포도송이·공식훈련 인원에서는 빠져요
+  // 보드 관리에서 정한 값(기록장 아이정보 '어른' 칸: C 코치 · Y 어른 · N 아이)이 team-config.js보다 먼저예요
+  const isCoach = r => { if (!r) return false; const a = prof(r).ad; return a === 'C' ? true : a === 'Y' || a === 'N' ? false : TEAM.coachInitials.includes(r); };
   const isAdult = r => { if (!r) return false; if (isCoach(r)) return true; const a = prof(r).ad; return a === 'Y' ? true : a === 'N' ? false : ADULTS.includes(r); };
+  /** 'coach' · 'adult' · 'kid' */
+  const roleOf = r => isCoach(r) ? 'coach' : isAdult(r) ? 'adult' : 'kid';
+  const setRole = (r, role) => setProf(r, { ad: role === 'coach' ? 'C' : role === 'adult' ? 'Y' : 'N' });
   // 어른 이니셜은 어디서나 연보라 (고른 상태 흰 바탕에서는 진한 보라로 읽히게). 이니셜 버튼·글자에 data-ad를 붙여요
   const adA = r => isCoach(r) ? ' data-ad="" data-co=""' : isAdult(r) ? ' data-ad=""' : '';
   /** 아이 정보 바꾸기. 이 폰에 넣고 기록장 아이정보 탭에도 보내요 (신호가 없으면 보관했다가 보내요) */
@@ -326,7 +331,13 @@
     rows.forEach(x => {
       const r = String(x.rider || ''); if (!RIDER_RE.test(r)) return;
       const t = Date.parse(x.at || '') || 0, mine = m[r];
-      if (mine && (mine._t || 0) >= t) return;
+      if (mine && (mine._t || 0) >= t) {
+        // 아이·어른·코치는 관리자만 정해요 (기록장이 관리자 코드 없이 온 값은 안 받아요). 그래서 이 폰이 더 새것이어도 기록장 값을 따라요
+        const sv = x[PROF_COLS.ad] != null && x[PROF_COLS.ad] !== '' ? String(x[PROF_COLS.ad]) : undefined;
+        const waiting = profWait[r] || outbox().some(i => i.app === PROF_APP && i.id === PROF_ID(r));
+        if (!waiting && sv !== mine.ad) { if (sv == null) delete mine.ad; else mine.ad = sv; ch.push(r); }
+        return;
+      }
       const o = { _t: t };
       Object.keys(PROF_COLS).forEach(k => { const v = x[PROF_COLS[k]]; if (v !== '' && v != null) o[k] = k === 'tire' || k === 'sen' || k === 'ad' ? String(v) : +v; });
       m[r] = o; ch.push(r);
@@ -1274,6 +1285,8 @@
     isCoach,
     setAdult: (r, yes) => setProf(r, { ad: yes ? 'Y' : 'N' }),
     askAdult,
+    /** 아이·어른·코치: roleOf(이니셜) → 'kid'|'adult'|'coach', setRole(이니셜, 그것), askRole(이니셜, 지금 것) → 고른 것 또는 null */
+    roleOf, setRole, askRole,
     choose2,
     profFetch,
     profEdit,
@@ -1585,8 +1598,31 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
   }
   /** 새 이니셜을 만들 때 어른인지 아이인지 물어요. true 어른 · false 아이 · null 그만 */
   async function askAdult(r) {
-    const c = await choose2({ title: `${r}는 아이예요, 어른이에요?`, note: '어른은 순위에는 나오지만 배지와 포도송이는 안 받아요.', a: '아이', b: '어른' });
-    return c === 'a' ? false : c === 'b' ? true : null;
+    const c = await askRole(r);
+    return c == null ? null : c !== 'kid';
+  }
+  /** 아이·어른·코치 중에 골라요. 'kid' · 'adult' · 'coach' · null(그만). now: 지금 것 (단추에 '지금' 표시) */
+  function askRole(r, now) {
+    style();
+    return new Promise(resolve => {
+      const back = document.createElement('div'); back.className = 'ds-back';
+      const opt = (v, t) => now === v   // 지금 것은 채우지 않은 칸 + '지금'
+        ? `<button data-role="${v}" style="flex:1">${t}<br><small style="font-weight:600;opacity:.75">지금</small></button>`
+        : `<button class="ds-go" data-role="${v}" style="flex:1">${t}</button>`;
+      back.innerHTML = `<div class="ds-box" role="dialog" aria-modal="true" aria-labelledby="dsRT">
+  <h2 id="dsRT">${esc(r)}는 누구예요?</h2>
+  <p>어른과 코치는 순위에는 나오지만 배지와 포도송이는 안 받아요. 이니셜 색이 어른은 연보라, 코치는 초록이에요.</p>
+  <div class="ds-row">${opt('kid', '아이')}${opt('adult', '어른')}${opt('coach', '코치')}</div>
+  <div class="ds-row"><button id="dsRX">닫기</button></div>
+</div>`;
+      document.body.appendChild(back);
+      const close = v => { back.remove(); document.removeEventListener('keydown', onKey); resolve(v); };
+      const onKey = e => { if (e.key === 'Escape') close(null); };
+      document.addEventListener('keydown', onKey);
+      back.querySelectorAll('[data-role]').forEach(b => { b.onclick = () => close(b.dataset.role); });
+      back.querySelector('#dsRX').onclick = () => close(null);
+      back.addEventListener('click', e => { if (e.target === back) close(null); });
+    });
   }
   function adminLogin() {
     style();
@@ -1736,9 +1772,9 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
           // 명단에 없는 새 이니셜은 관리자 폰에서만 넣어요 (아이들이 아무 이니셜이나 만들지 못하게)
           if (!adminGet()) { err.textContent = roster ? `명단에 없는 이니셜이에요. 위에서 고르거나, 새 아이는 ${TEAM.leader}께 넣어 달라고 해 주세요.` : '명단을 받지 못했어요. 인터넷을 확인하고 다시 해 주세요.'; newIn.focus(); return; }
           $('dsOk').disabled = true;
-          const grown = await askAdult(r);
-          if (grown == null) { $('dsOk').disabled = false; return; }
-          try { await D.addRider(r); setProf(r, { ad: grown ? 'Y' : 'N' }); }
+          const role = await askRole(r);
+          if (role == null) { $('dsOk').disabled = false; return; }
+          try { await D.addRider(r); setRole(r, role); }
           catch (e) { err.textContent = e.message; $('dsOk').disabled = false; return; }
         }
         set(K_RIDER, r);
