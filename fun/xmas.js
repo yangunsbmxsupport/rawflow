@@ -193,11 +193,12 @@ body.ds-xm .ds-snow{display:none}
       tone(190 + R() * 40, 70, .11, .2);
     }
     const goal = b => b.hit ? on(b.tx, b.ty) : b;
-    // 빗나간 눈: 누른 자리를 지나 멀어지면서 떨어져요
+    // 빗나간 눈: 누른 자리를 지나 멀어지면서 떨어져요. 그 앞에 박이 있으면(박 바로 밑을 누르면) 못 미치고 떨어져요
     function miss(b) {
       if (b.low || popped) { puff(b.x, b.y, 8, 2.2 * u); return; }
-      const v = 2 * 16.7 * .5 / b.d;
-      add({ k: 'b', x: b.x, y: b.y, vx: (b.x - b.mx) * v, vy: (b.y - b.my) * v, r: 10.5 * u, t: 0, life: 950 });
+      const c = ballAt(), dx = b.x - b.mx, dy = b.y - b.my, k = Math.max(0, ((c.x - b.x) * dx + (c.y - b.y) * dy) / (dx * dx + dy * dy || 1));
+      const v = 16.7 / b.d * (Math.hypot(b.x + dx * k - c.x, b.y + dy * k - c.y) < B * 1.15 ? .12 : 1);
+      add({ k: 'b', x: b.x, y: b.y, vx: dx * v, vy: dy * v, r: 10.5 * u, t: 0, life: 950 });
     }
     function hit(b) {
       const c = on(b.tx, b.ty);
@@ -351,6 +352,7 @@ body.ds-xm .ds-snow{display:none}
       for (const s of flakes) { s.y += s.s * f; s.w += .02 * f; s.x += Math.sin(s.w) * .4 * f; if (s.y > H + 5) { s.y = -5; s.x = R() * W; } dot(g, s.x, s.y, s.r, 'hsla(208,80%,97%,.75)'); }
       lights();
       g.font = `400 ${clamp(23 * u, 18, 28)}px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = 'hsl(0,0%,100%)'; g.fillText('크리스마스 눈싸움', 18, top + 34);
+      for (const b of bits) if (b.k === 'b') { g.globalAlpha = clamp((b.life - b.t) / 260, 0, 1); snow(b.x, b.y, b.r * (1 - .55 * b.t / b.life)); g.globalAlpha = 1; }   // 빗나간 눈은 박 뒤로
       bak();
       // 글은 박과 대포 사이에. 가로로 눕힌 폰처럼 자리가 좁으면 박 오른쪽에
       const lo = cy + B * 1.36, hi = H - bot - 172 * u, side2 = hi - lo < 46, tx = side2 ? W / 2 + B * 1.3 + (W / 2 - B * 1.3) * .42 : W / 2, mid = side2 ? cy + B * .2 : (lo + hi) / 2;
@@ -368,7 +370,8 @@ body.ds-xm .ds-snow{display:none}
       for (const b of bits) {
         const al = clamp((b.life - b.t) / 260, 0, 1);
         if (b.k === 's') { dot(g, b.x, b.y, b.r * (.5 + al * .5), `hsla(208,90%,98%,${al})`); continue; }
-        g.globalAlpha = al; if (b.k === 'b') snow(b.x, b.y, b.r * (1 - .55 * b.t / b.life)); else if (b.k === '*') star(g, b.x, b.y, b.w, b.c, b.a);
+        if (b.k === 'b') continue;
+        g.globalAlpha = al; if (b.k === '*') star(g, b.x, b.y, b.w, b.c, b.a);
         else { g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.scale(1, Math.cos(b.t / 130 + b.f)); g.fillStyle = b.c; g.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); g.restore(); } g.globalAlpha = 1;
       }
       if (popped && !calm && now - popped < 220) { g.fillStyle = `hsla(48,100%,92%,${.75 * (1 - (now - popped) / 220)})`; g.fillRect(0, 0, W, H); }
