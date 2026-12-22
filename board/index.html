@@ -1504,6 +1504,7 @@ const isAdmin = () => !V.demo && !!D.admin();
 const SHEET_URL = D.team.sheet;
 let orphans = []; // 명단에는 있는데 기록이 하나도 없는 이니셜
 let bdayAll = null; // 관리: 생일 넣기 목록 (명단 전체, 아직 기록 없는 아이도)
+let roleAll = null; // 관리: 아이·어른·코치 정하기 목록 (명단 전체, 아직 기록 없는 사람도)
 async function loadOrphans() {
   orphans = [];
   if (!isAdmin()) return;
@@ -1520,8 +1521,9 @@ function drawAdminBar() {
   $('adminBtn').textContent = isAdmin() ? '관리 끄기' : '관리';
   if (!isAdmin()) { bar.hidden = true; bar.innerHTML = ''; return; }
   const n = V.rider ? V.apps.filter(a => !isRaceName(a.name)).reduce((t, a) => t + a.recs.filter(o => o.rider === V.rider).length, 0) : 0;
-  bar.innerHTML = '<b>관리자 모드예요. 지운 기록은 되돌릴 수 없어요. ⚠️ 표시는 그 아이 평소 기록과 많이 다른 기록이에요.</b>' + (SHEET_URL ? '<a class="sheetBtn" href="' + SHEET_URL + '" target="_blank" rel="noopener">📒 기록장 열기</a>' : '') + '<button data-badges="1">🗝️ 배지 전체 목록</button><button data-addrider="1">➕ 새 아이 넣기</button><button data-bdaylist="1" aria-pressed="' + !!bdayAll + '">🎂 생일 넣기</button><button data-codes="1">🔑 코드 바꾸기</button>' +
+  bar.innerHTML = '<b>관리자 모드예요. 지운 기록은 되돌릴 수 없어요. ⚠️ 표시는 그 아이 평소 기록과 많이 다른 기록이에요.</b>' + (SHEET_URL ? '<a class="sheetBtn" href="' + SHEET_URL + '" target="_blank" rel="noopener">📒 기록장 열기</a>' : '') + '<button data-badges="1">🗝️ 배지 전체 목록</button><button data-addrider="1">➕ 새 아이 넣기</button><button data-bdaylist="1" aria-pressed="' + !!bdayAll + '">🎂 생일 넣기</button><button data-rolelist="1" aria-pressed="' + !!roleAll + '">👤 아이·어른·코치 정하기</button><button data-codes="1">🔑 코드 바꾸기</button>' +
     (bdayAll ? `<span class="orph">생일: ${bdayAll.map(r => { const b = D.bdayOf && D.bdayOf(r); return `<button data-bday="${esc(r)}">${esc(r)} ${b ? `${Math.floor(b / 100)}/${b % 100}` : '넣기'}</button>`; }).join('')}</span>` : '') +
+    (roleAll ? `<span class="orph">${roleAll.length ? '누르면 바꿔요: ' + roleAll.map(r => `<button data-adult="${esc(r)}"${D.adA ? D.adA(r) : ''}>${esc(r)} ${ROLE_KO[D.roleOf(r)]}</button>`).join('') : '명단이 비어 있어요. 먼저 ➕ 새 아이 넣기를 해요.'}</span>` : '') +
     (V.rider ? `<button data-bday="${esc(V.rider)}">🎂 ${esc(V.rider)} 생일${D.bdayOf && D.bdayOf(V.rider) ? ` (${Math.floor(D.bdayOf(V.rider) / 100)}월 ${D.bdayOf(V.rider) % 100}일)` : ' 넣기'}</button><button data-adult="${esc(V.rider)}">👤 ${esc(V.rider)} 아이·어른·코치 정하기 (지금 ${ROLE_KO[D.roleOf ? D.roleOf(V.rider) : adult(V.rider) ? 'adult' : 'kid']})</button><button data-rename="${esc(V.rider)}">${esc(V.rider)} 이니셜 바꾸기</button><button class="danger" data-delrider="${esc(V.rider)}">🚪 ${esc(V.rider)} 팀에서 내보내기 (기록 ${n}개)</button>` : '') +
     (orphans.length ? `<span class="orph">아직 기록 없는 아이: ${orphans.map(r => `<button class="danger" data-delrider="${esc(r)}" aria-label="${esc(r)} 팀에서 내보내기">${esc(r)} ✕</button>`).join('')}</span>` : '');
   bar.hidden = false;
@@ -1538,9 +1540,9 @@ function adminFail(e) {
   if (e.kind === 'admin' || e.kind === 'adminSetup' || e.kind === 'adminSame') { D.setAdmin(''); drawAdm(); }
   D.toast(e.message, 'bad');
 }
-async function afterDelete(msg) { D.toast(msg, 'ok'); await load(); loadOrphans(); }
+async function afterDelete(msg) { D.toast(msg, 'ok'); await load(); if (roleAll) try { roleAll = (await D.riders()).map(r => typeof r === 'string' ? r : r.rider || r.name || '').filter(Boolean).sort(); } catch (e) {} loadOrphans(); }
 $('adminBtn').addEventListener('click', async () => {
-  if (isAdmin()) { D.setAdmin(''); orphans = []; bdayAll = null; drawAdm(); D.toast('관리자 모드를 껐어요'); return; }
+  if (isAdmin()) { D.setAdmin(''); orphans = []; bdayAll = null; roleAll = null; drawAdm(); D.toast('관리자 모드를 껐어요'); return; }
   if (await D.adminLogin()) { drawAdm(); loadOrphans(); D.toast('관리자 모드예요. 표에 옮기기·지우기 버튼이 생겼어요', 'ok'); }
 });
 $('table').addEventListener('click', async e => {
@@ -1574,7 +1576,8 @@ $('adminBar').addEventListener('click', async e => {
     if (!to || to === now) return;
     D.setRole(r, to); appsVer++;
     D.toast(`${r}는 이제 ${{ kid: '아이예요. 배지와 포도송이를 다시 받아요', adult: '어른이에요', coach: '코치예요. 모든 폰에서 초록으로 보여요' }[to]}`, 'ok');
-    meLabel(); drawAll(); return;
+    meLabel(); drawAdminBar(); if (V.apps.length && !$('board').hidden) drawAll();   // 기록 없는 빈 보드에서는 관리 줄만 다시 그려요
+    return;
   }
   const bd = e.target.closest('button[data-bday]');
   if (bd && isAdmin()) {   // 생일은 월·일만 받아요 (태어난 해는 안 받아요). 기록장에만 저장돼요
@@ -1588,6 +1591,12 @@ $('adminBar').addEventListener('click', async e => {
     try { await D.setBday(r, v); D.toast(v ? `${r} 생일을 ${m[1]}월 ${m[2]}일로 넣었어요 🎂` : `${r} 생일을 지웠어요`, 'ok'); }
     catch (err) { adminFail(err); }
     drawAll(); return;
+  }
+  if (e.target.closest('[data-rolelist]') && isAdmin()) {   // 기록이 없어 이니셜 칩이 안 보이는 사람(새 코치 등)도 여기서 정해요
+    if (roleAll) { roleAll = null; drawAdminBar(); return; }
+    try { roleAll = (await D.riders()).map(r => typeof r === 'string' ? r : r.rider || r.name || '').filter(Boolean).sort(); } catch (err) { adminFail(err); return; }
+    if (D.profFetch) try { await D.profFetch(true); } catch (err) {}
+    drawAdminBar(); return;
   }
   if (e.target.closest('[data-bdaylist]') && isAdmin()) {   // 아직 기록이 없어 이니셜 칩이 안 보이는 아이도 여기서 넣어요
     if (bdayAll) { bdayAll = null; drawAdminBar(); return; }
