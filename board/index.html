@@ -17,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
 html{word-break:keep-all;overflow-wrap:break-word}
-:root{color-scheme:light;--bg:#ffffff;--tile:#f3f3f3;--line:#d5d5d5;--ink:#0b0b0b;--dim:#595959;--acc:#f26a00;--me:#0099bf;--adult:#4300cc;--bad:#d63d00;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
+:root{color-scheme:light;--bg:#ffffff;--tile:#f3f3f3;--line:#d5d5d5;--ink:#0b0b0b;--dim:#595959;--acc:#f26a00;--me:#0099bf;--adult:#4300cc;--coach:#15803d;--bad:#d63d00;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 /* hidden 붙은 칸은 class에 display가 있어도 꼭 숨겨요 (빈 리포트 칸이 보이던 문제) */
 [hidden]{display:none!important}
@@ -151,10 +151,13 @@ th:first-child,td:first-child,th.txt,td.txt{text-align:left}
 td{font-variant-numeric:tabular-nums}
 td.rider{font:800 17px var(--num);letter-spacing:.4px}
 span.adult{color:var(--adult)}
+span.adult.coach{color:var(--coach)}
 .dayNote{margin:6px 0 0;color:var(--dim);font-size:13px;line-height:1.5}.dayNote button{margin-left:6px;padding:4px 10px;border:1px solid #bbbbbb;border-radius:8px;background:none;color:var(--ink,#0b0b0b);font:700 13px "Noto Sans KR",sans-serif}
 tr.noVal td{color:var(--dim)}
 .chips button.adult:not([aria-pressed="true"]){color:var(--adult)}
 .chips button.adult[aria-pressed="true"]{color:#7857d5}
+.chips button.coach:not([aria-pressed="true"]){color:var(--coach)}
+.chips button.coach[aria-pressed="true"]{color:#94f4b7}
 td.pb{color:var(--acc);font-weight:700}
 .eggClr{margin:8px 0 0;text-align:center}.eggClr button{font:600 13px "Noto Sans KR",sans-serif;background:#fdf2ea;color:#f26a00;border:1px solid #f9dcc5;border-radius:10px;padding:7px 12px}
 .bBook{margin:0}
@@ -359,14 +362,14 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="shotBtns"><button class="go" id="shotShare">공유하기</button><button id="shotSave">사진 저장</button><button id="shotClose">닫기</button></div>
  </div>
 </div>
-<script src="../team-config.js?v=44202"></script>
-<script src="../daese.js?v=73"></script>
+<script src="../team-config.js?v=88235"></script>
+<script src="../daese.js?v=74"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const D = window.Daese;
-const ACC = '#f26a00', BAR = '#a3a3a3', ME = '#0099bf', INK = '#0b0b0b', ADULT = '#4300cc', DIM = '#595959', GRID = '#d5d5d5', SURF = '#f3f3f3';
+const ACC = '#f26a00', BAR = '#a3a3a3', ME = '#0099bf', INK = '#0b0b0b', ADULT = '#4300cc', COACH = '#15803d', DIM = '#595959', GRID = '#d5d5d5', SURF = '#f3f3f3';
 
 // 도구마다 처음 보여 줄 항목과, 작을수록 좋은 항목. 새 도구가 생기면 여기에 한 줄 더해요.
 const META = {
@@ -911,7 +914,7 @@ function drawAll_() {
   if (V.wantRider && riders.includes(V.wantRider)) { V.rider = V.wantRider; V.wantRider = ''; ensureHist(V.rider); }
   const mine = D.rider();
   setBtns($('riders'), [{ key: '', label: '전체 순위', attrs: { class: 'all', 'data-r': '', 'aria-pressed': String(!V.rider) } }]
-    .concat(riders.map(r => ({ key: r, label: inR ? r : badgeLabel(r), attrs: { class: (r === mine ? 'mine' : '') + (!inR && adult(r) ? ' adult' : ''), 'data-r': r, 'aria-pressed': String(r === V.rider) } }))));
+    .concat(riders.map(r => ({ key: r, label: inR ? r : badgeLabel(r), attrs: { class: (r === mine ? 'mine' : '') + (!inR && adult(r) ? ' adult' + (coach(r) ? ' coach' : '') : ''), 'data-r': r, 'aria-pressed': String(r === V.rider) } }))));
   // 리포트 탭: 고른 아이의 리포트로, 전체 순위면 팀 전체 리포트로 열어요
   const qs = new URLSearchParams(V.demo ? { demo: '' } : {});
   if (!inR && !V.demo) qs.set('r', V.rider || 'team');
@@ -1058,7 +1061,7 @@ function drawRanking(A, k, recs, low, dk) {
     const y = 8 + i * (rowH + gap), bw = Math.max(4, (w - left - right) * o.v[k] / max);
     cx.fillStyle = o.rider === mine ? ME : o.v[k] === list[0].v[k] ? ACC : BAR; rrect(left, y, bw, rowH, 4); cx.fill();
     cx.fillStyle = INK; cx.font = '800 19px "Barlow Condensed","Noto Sans KR",sans-serif'; cx.textBaseline = 'middle'; cx.textAlign = 'right';
-    cx.fillStyle = adult(o.rider) ? ADULT : INK;   // 어른은 이니셜만 연보라 (크기는 같아요)
+    cx.fillStyle = coach(o.rider) ? COACH : adult(o.rider) ? ADULT : INK;   // 어른은 이니셜만 연보라, 코치는 초록 (크기는 같아요)
     cx.fillText(o.rider, left - 10, y + rowH / 2);
     cx.fillStyle = INK; cx.textAlign = 'left'; const vt = fmt(k, o.v[k]) + (unit(k) ? ' ' + unit(k) : ''); cx.fillText(vt, left + bw + 8, y + rowH / 2);
     if (showWhen) { const vw = cx.measureText(vt).width; cx.fillStyle = DIM; cx.font = '600 12px "Noto Sans KR",sans-serif'; cx.fillText(dLab(dayKey(o.at)), left + bw + 8 + vw + 6, y + rowH / 2 + 1); } // 전체: 그 기록을 세운 날
@@ -1689,7 +1692,7 @@ $('metric').addEventListener('change', () => { V.metric = $('metric').value; V.d
 onTap($('modeSeg'), 'button[data-m]', b => { V.mode = b.dataset.m; V.shown = 30; drawChart(); drawStats(); drawDays(); drawTable(); keepPlace(); });
 $('more').addEventListener('click', () => { V.shown += 50; drawTable(); });
 $('reload').addEventListener('click', () => V.demo ? useApps(demoData()) : load());
-function meLabel() { const r = D.rider(); $('me').textContent = r || '내 이니셜'; $('me').toggleAttribute('data-ad', !!(r && D.isAdult && D.isAdult(r))); }
+function meLabel() { const r = D.rider(); $('me').textContent = r || '내 이니셜'; $('me').toggleAttribute('data-ad', !!(r && D.isAdult && D.isAdult(r))); $('me').toggleAttribute('data-co', !!(r && D.isCoach && D.isCoach(r))); }
 $('me').addEventListener('click', async () => { await D.pick({ title: '내 이니셜' }); meLabel(); if (V.apps.length) drawAll(); else load(); });
 let rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => V.apps.length && V.app !== RES && (drawChart(), drawRing()), 120); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && D.configured && D.code() && !V.demo) load(); });
@@ -1797,7 +1800,7 @@ async function makeShot() {
       const cy = y + (ROW - 10) / 2 + 13;
       g2.fillStyle = i === 0 ? '#f26a00' : '#595959'; g2.font = `800 38px ${NUM}`; g2.fillText(String(i + 1), PAD + 26, cy);
       const ad = adult(r.rider);   // 어른: 이니셜만 연보라 (화면과 같아요, '어른' 글씨는 없어요)
-      g2.fillStyle = ad ? ADULT : '#0b0b0b'; g2.font = `800 44px ${NUM}`; g2.fillText(r.rider, PAD + 88, cy + 2);
+      g2.fillStyle = coach(r.rider) ? COACH : ad ? ADULT : '#0b0b0b'; g2.font = `800 44px ${NUM}`; g2.fillText(r.rider, PAD + 88, cy + 2);
       const nx = PAD + 88 + g2.measureText(r.rider).width + 18;
       g2.fillStyle = '#858585'; g2.font = `400 24px ${KR}`; g2.fillText(`${r.n}번`, nx, cy);
       const bx = nx + g2.measureText(`${r.n}번`).width + 50;
@@ -2203,7 +2206,8 @@ function badgesEver(r) {
 // 이니셜 옆에는 배지를 붙이지 않아요 (생일 🎂만). 배지는 그 폰의 우리 아이 것만 보여요 (관리 모드는 모두)
 // 어른(같이 타는 부모님·코치님): 순위엔 그대로, 이니셜 옆에 작은 '어른' 표시. 배지·포도송이·공식훈련 인원에서는 빠져요
 const adult = r => !!(D.isAdult && D.isAdult(r));
-const whoH = r => adult(r) ? `<span class="adult" title="어른">${esc(r)}</span>` : esc(r);
+const coach = r => !!(D.isCoach && D.isCoach(r));
+const whoH = r => adult(r) ? `<span class="adult${coach(r) ? ' coach' : ''}" title="${coach(r) ? '코치' : '어른'}">${esc(r)}</span>` : esc(r);
 const badgeLabel = r => r + (!V.demo && D.isBday && D.isBday(r) ? '🎂' : '');
 const myKids = () => (D.kids ? D.kids() : []).concat(D.rider() || []);
 const badgeOk = r => !!r && (V.demo || isAdmin() || myKids().includes(r));

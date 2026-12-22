@@ -34,7 +34,7 @@
       name: str(t.name, ''), site: str(t.site, 'RAW FLOW RACING'), subtitle: str(t.subtitle, ''), siteSmall: str(t.siteSmall, ''), siteHome: str(t.siteHome, ''), logoLeft: t.logoLeft === true, copyright: str(t.copyright, 'DAESE'),
       logo: str(t.logo, ''), logoAlt: str(t.logoAlt, '팀 로고'), eagle: str(t.eagle, ''),
       api: str(t.api, ''), leader: str(t.leader, '') || '관리자님', leaderIcon: str(t.leaderIcon, ''), coach: str(t.coach, ''),
-      adults: arr(t.adults, []).map(r => String(r).toUpperCase()),
+      adults: arr(t.adults, []).map(r => String(r).toUpperCase()), coachInitials: arr(t.coachInitials, []).map(r => String(r).toUpperCase()),
       trackVenues: arr(t.trackVenues, []).filter(Boolean), roadVenues: arr(t.roadVenues, []).filter(Boolean), roadDefault: str(t.roadDefault, ''), raceVenues: arr(t.raceVenues, []).filter(Boolean),
       weather: arr(t.weather, []).filter(v => v && v.id && v.name && isFinite(v.lat) && isFinite(v.lon)), place: str(t.place, ''),
       official: { days: arr(o.days, [0, 3, 6]), min: +o.min > 0 ? +o.min : 4, hours: +o.hours > 0 ? +o.hours : 3 },
@@ -281,9 +281,11 @@
   // 같이 타는 어른들: 순위에는 그대로 나오고, 배지·포도송이·공식훈련 인원에서는 빠져요 (아이들 배지를 어른이 가져가지 않게)
   // 기본 명단은 team-config.js의 adults, 관리 모드에서 아이정보 '어른' 칸(Y/N)으로 바꿀 수 있어요. 이니셜만 써요
   const ADULTS = TEAM.adults;
-  const isAdult = r => { if (!r) return false; const a = prof(r).ad; return a === 'Y' ? true : a === 'N' ? false : ADULTS.includes(r); };
+  // 코치는 team-config.js의 coachInitials (이니셜만). 코치도 어른이에요: 순위엔 나오고 배지·포도송이·공식훈련 인원에서는 빠져요
+  const isCoach = r => !!r && TEAM.coachInitials.includes(r);
+  const isAdult = r => { if (!r) return false; if (isCoach(r)) return true; const a = prof(r).ad; return a === 'Y' ? true : a === 'N' ? false : ADULTS.includes(r); };
   // 어른 이니셜은 어디서나 연보라 (고른 상태 흰 바탕에서는 진한 보라로 읽히게). 이니셜 버튼·글자에 data-ad를 붙여요
-  const adA = r => isAdult(r) ? ' data-ad=""' : '';
+  const adA = r => isCoach(r) ? ' data-ad="" data-co=""' : isAdult(r) ? ' data-ad=""' : '';
   /** 아이 정보 바꾸기. 이 폰에 넣고 기록장 아이정보 탭에도 보내요 (신호가 없으면 보관했다가 보내요) */
   function setProf(r, patch, local) {
     if (!RIDER_RE.test(r || '')) return;
@@ -1268,6 +1270,8 @@
     isAdult,
     /** 어른이면 ' data-ad=""' (이니셜 버튼·글자에 붙이면 연보라) */
     adA,
+    /** 코치 이니셜이면 true (어디서나 초록) */
+    isCoach,
     setAdult: (r, yes) => setProf(r, { ad: yes ? 'Y' : 'N' }),
     askAdult,
     choose2,
@@ -1430,6 +1434,9 @@ h1,h2,h3,h4,th,summary,button,label,.sect,.uline,a.tool,a.rc,.wx,.bh{-webkit-use
 input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text}
 [data-ad]:not([aria-pressed=true]){color:#4300cc!important}
 [data-ad][aria-pressed=true]{color:#7857d5!important}
+[data-co]:not([aria-pressed=true]){color:#15803d!important}
+[data-co][aria-pressed=true]{color:#94f4b7!important}
+@media not all and (pointer:coarse){html .chips,html .uline,html .tabs{flex-wrap:wrap;overflow-x:visible}html .chips>*,html .uline>*,html .tabs>*{flex-shrink:0}}
 .ds-kids{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .ds-kids[hidden]{display:none}
 .ds-kids .ds-kl{font:700 13px "Noto Sans KR",sans-serif;color:#595959;margin-right:2px}

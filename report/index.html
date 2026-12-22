@@ -211,8 +211,8 @@ header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
  </section>
  <p class="foot" id="foot"></p>
 </main>
-<script src="../team-config.js?v=44202"></script>
-<script src="../daese.js?v=73"></script>
+<script src="../team-config.js?v=88235"></script>
+<script src="../daese.js?v=74"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -667,7 +667,7 @@ function step(n) {
 $('prev').onclick = () => step(-1);
 $('next').onclick = () => step(1);
 $('reload').onclick = load;
-function meLabel() { const r = D.rider(); $('me').textContent = r || '내 이니셜'; $('me').toggleAttribute('data-ad', !!(r && D.isAdult && D.isAdult(r))); }
+function meLabel() { const r = D.rider(); $('me').textContent = r || '내 이니셜'; $('me').toggleAttribute('data-ad', !!(r && D.isAdult && D.isAdult(r))); $('me').toggleAttribute('data-co', !!(r && D.isCoach && D.isCoach(r))); }
 $('me').addEventListener('click', async () => { await D.pick({ title: '내 이니셜' }); meLabel(); draw(); });
 meLabel();
 $('share').onclick = async () => {

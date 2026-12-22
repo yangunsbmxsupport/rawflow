@@ -22,6 +22,7 @@ window.DAESE_TEAM = {
   leaderIcon: '',
   coach: '',
   adults: [],                        // 같이 타는 어른 이니셜 (보드 관리에서도 바꿀 수 있어요)
+  coachInitials: ['PDY'],            // 코치 이니셜 (이름은 넣지 마세요). 어디서나 초록, 어른처럼 배지·포도송이는 없어요
   trackVenues: ['서울', '세종', '강화', '양양', '기타'],
   // 랩타임 일반 트랙 장소 (코스마다 기록이 따로 쌓여요). roadDefault: 장소 칸이 빈 예전 기록을 넣을 곳
   roadVenues: ['서울', '세종', '기타'],
