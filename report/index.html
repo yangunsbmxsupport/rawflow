@@ -131,6 +131,7 @@ td.sp .spg{display:block;text-align:right;font-size:11px;line-height:1.2;color:#
 .pb{display:inline-block;background:#0b0b0b;color:#ffffff;border-radius:6px;font:700 11px "Noto Sans KR",sans-serif;padding:1px 5px;margin-left:4px;vertical-align:2px}
 .secs{margin-top:12px;container-type:inline-size}
 .secs h3{margin:0 0 6px;font-size:15px}
+.secs p{margin:0;font-size:13px;line-height:1.5;color:var(--dim)}
 .secR{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
 .secR>b{grid-column:1/-1;font-size:14px}
 .secR>b small{margin-left:4px;color:var(--dim);font-weight:400;font-size:12px}
@@ -597,7 +598,8 @@ function secBest(t, recs, P) {
     }).join('') + '</div>';
   };
   const h = row('케이던스', 'rpm', SEC_C) + row('파워', 'W', SEC_P);
-  return h && `<div class="secs"><h3>구간별 최고</h3>${h}</div>`;
+  // 예전 기록만 있으면 왜 비었는지 알려 줘요 (초마다 남긴 값이 없어서 다시 계산할 수 없어요)
+  return p.length ? `<div class="secs"><h3>구간별 최고</h3>${h || '<p>5초·10초·30초·1분 최고는 12월 23일 업데이트 뒤에 탄 기록부터 나와요.</p>'}</div>` : '';
 }
 
 function drawCards(R, P, Q, pbs) {
