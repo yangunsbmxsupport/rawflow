@@ -6,14 +6,15 @@
 (function () {
   'use strict';
   const DS = window.Daese, LV = window.DaeseLive;
-  if (!DS) return;
+  const PR = window.DaeseRide;   // 회전수·파워·5초~1분 최고 계산은 RAW FLOW 페달과 같은 코드(power.js)를 써요
+  if (!DS || !PR) return;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = {
     get(k, d) { try { const v = localStorage.getItem('bmxpc_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('bmxpc_' + k, JSON.stringify(v)); } catch (e) {} }
   };
   const now = () => performance.now() / 1000;
-  const MAX = 12, APP = '미터', MIN_SAVE = 10;
+  const MAX = 12, APP = '미터';
   const RIDER_RE = /^[A-Z가-힣ㄱ-ㅎ]{1,6}$/;
 
   // ---------- 센서 데이터 (RAW FLOW 페달과 같아요) ----------
@@ -57,19 +58,6 @@
     const tc = t0 + (k - r0) / (r1 - r0) * (t - t0);
     return { revs: k & 0xFFFF, time: Math.round(tc * 1024) & 0xFFFF };
   }
-  class RevCalc {
-    constructor() { this.last = null; this.lastChange = 0; this.lastSeen = -100; this.rate = 0; }
-    feed(s, t) {
-      this.lastSeen = t;
-      const p = this.last; this.last = s;
-      if (!p) { this.lastChange = t; return; }
-      const dRev = (s.revs - p.revs) & 0xFFFF, dT = ((s.time - p.time) & 0xFFFF) / 1024;
-      if (dRev <= 0) return;
-      if (dT > 0) { const v = dRev / dT * 60; if (v < 250) this.rate = v; }   // 250rpm 넘으면 튐
-      this.lastChange = t;
-    }
-    check(t) { const lim = this.rate > 0 ? Math.max(3, 2.2 * 60 / this.rate) : 3; if (t - this.lastChange > lim) this.rate = 0; }
-  }
   const TIRE = { '20x1-1/8': { crr: 0.021, wheel: 1555 }, '20x1-3/8': { crr: 0.022, wheel: 1595 }, '20x1.5': { crr: 0.023, wheel: 1475 }, '20x1.6': { crr: 0.024, wheel: 1490 }, '20x1.75': { crr: 0.025, wheel: 1515 }, '20x1.85': { crr: 0.026, wheel: 1530 }, '20x2.0': { crr: 0.027, wheel: 1555 }, '24x1.75': { crr: 0.024, wheel: 1825 } };
   const SPIN_KG = 4;
   // 아이 정보가 비어 있으면 기어·타이어는 이 기기 RAW FLOW 페달 값을 써요. 몸무게는 꼭 있어야 파워가 나와요
@@ -97,11 +85,10 @@
   // ---------- 줄 (아이 한 명 = 센서 하나) ----------
   const K_LANES = 'daese_live_lanes';
   const uid = () => Math.random().toString(36).slice(2, 7);
-  const fresh = () => ({ elapsed: 0, avgP: 0, maxP: 0, avgC: 0, maxC: 0, kj: 0, dist: 0, maxS: 0, pTime: 0, cSum: 0, cTime: 0, realT: 0 });
-  const newLane = (kid, devId, id, devId2) => Object.assign({ id: id || uid(), kid: kid || '', devId: devId || '', devId2: devId2 || '', s: null, s2: null, real: false, calc: new RevCalc(), cad: 0, live: false, power: null, inst: null, speed: null, vHist: [], accel: 0, samples: [], g: gear(kid), sid: '', done: null, err: '', rx: [], q: 0, spin: -100 }, fresh());
+  const newLane = (kid, devId, id, devId2) => Object.assign({ id: id || uid(), kid: kid || '', devId: devId || '', devId2: devId2 || '', s: null, s2: null, real: false, calc: null, cad: 0, live: false, power: null, inst: null, speed: null, vHist: [], accel: 0, samples: [], g: gear(kid), sid: '', rx: [], q: 0, spin: -100 }, PR.fresh());
   let lanes = (() => { try { const a = JSON.parse(localStorage.getItem(K_LANES) || '[]'); return Array.isArray(a) ? a.slice(0, MAX).map(o => newLane(RIDER_RE.test(o.kid || '') ? o.kid : '', o.dev || '', o.id, o.dev2 || '')) : []; } catch (e) { return []; } })();
   const keepLanes = () => { try { localStorage.setItem(K_LANES, JSON.stringify(lanes.map(L => ({ id: L.id, kid: L.kid, dev: L.devId, dev2: L.devId2 })))); } catch (e) {} };
-  let rec = false, saving = false, onPack = () => {};
+  let rec = false, onPack = () => {}, onBar = () => {};
 
   // ---------- 블루투스 ----------
   const bt = navigator.bluetooth;
@@ -109,7 +96,7 @@
   const CSC = uuid16('1816'), CSC_MEAS = uuid16('2a5b'), CP = uuid16('1818'), CP_MEAS = uuid16('2a63'), FTMS = uuid16('1826'), IBD = uuid16('2ad2');   // 블루파이(아이폰)는 0x1816 같은 숫자를 못 읽어서 긴 주소로
   const isApple = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const linked = () => lanes.reduce((n, L) => n + [L.s, L.s2].filter(s => s && s.state === 'connected').length, 0);
-  const mkDev = device => ({ device, name: device.name || '센서', state: 'idle', busy: false, want: true, timer: 0, tries: 0, cp: false, ftms: false, both: false, pw: null });
+  const mkDev = device => ({ device, name: device.name || '센서', state: 'idle', busy: false, want: true, timer: 0, tries: 0, cp: false, ftms: false, both: false, bn: 0, pw: null, sent: false, calc: new PR.RevCalc() });
   const isDuo = s => !!(s && s.cp && /assioma/i.test(s.name) && /[LR]$/i.test(s.name.trim()));   // 아시오마 듀오만 (이름 끝 L·R). 우노·다른 파워미터·스마트 로라는 하나만 붙이면 돼요
   let note = '';
   const FALLBACK = '남은 아이는 <b>다른 기기</b>(노트북·폰)에서 단체 화면을 열고 센서를 붙이거나, 아이 폰에서 <b>RAW FLOW 페달</b>을 켜면 이 화면에 같이 나와요.';
@@ -192,14 +179,14 @@
         const t = now();
         if (s.ftms) {
           const d = parseIBD(v); if (!d || (d.power == null && d.cad == null)) return;
-          if (d.power != null && d.power >= 0 && d.power <= 2500) s.pw = { w: d.power, t, both: false, left: null, side: '' };
-          if (d.cad != null && s === L.s) { s.vc = s.vc || {}; const ev = virtCrank(s.vc, d.cad, t); if (ev) L.calc.feed(ev, t); else L.calc.lastSeen = t; }
+          if (d.power != null && d.power >= 0 && d.power <= 2500) { s.pw = { w: d.power, t, both: false, left: null, duo: false, side: '' }; s.sent = true; }
+          if (d.cad != null) { s.vc = s.vc || {}; const ev = virtCrank(s.vc, d.cad, t); if (ev) s.calc.feed(ev, t); else s.calc.lastSeen = t; }
           if (s === L.s) L.rx.push(t);
           return;
         }
         const d = s.cp ? parseCP(v) : parseCSC(v); if (!d) return;
-        if (s.cp) { if (d.both) s.both = true; if (d.power >= 0 && d.power <= 2500) s.pw = { w: d.power, t, both: s.both, left: d.left != null ? d.left : null, side: s.name.trim().slice(-1).toUpperCase() }; }
-        if (d.crank && s === L.s) L.calc.feed(d.crank, t);   // 케이던스는 첫 번째 센서에서만 (페달 두 개 회전수가 섞이지 않게)
+        if (s.cp) { const both = PR.sideFlag(s, !!d.both, d.power); if (d.power >= 0 && d.power <= 2500) { s.pw = { w: d.power, t, both, left: d.left != null ? d.left : null, duo: isDuo(s), side: s.name.trim().slice(-1).toUpperCase() }; s.sent = true; } }
+        if (d.crank) s.calc.feed(d.crank, t);   // 페달마다 따로 세고, 그 가운데 하나만 골라 써요 (두 페달 회전수가 섞이지 않게)
         if (s === L.s) L.rx.push(t);
       });
       await ch.startNotifications();
@@ -224,8 +211,7 @@
   }
   function onDrop(L, s) {
     if (!s || (s !== L.s && s !== L.s2)) return;
-    if (s === L.s) L.calc = new RevCalc();
-    s.pw = null; s.vc = null;
+    s.calc = new PR.RevCalc(); s.pw = null; s.vc = null; s.bn = 0; s.both = false;
     if (s.want) { s.state = 'connecting'; s.tries = 0; clearTimeout(s.timer); s.timer = setTimeout(() => link(L, s), 1500); }
     else s.state = 'idle';
     drawAll();
@@ -234,7 +220,7 @@
     if (!s) return;
     s.want = false; clearTimeout(s.timer);
     try { s.device.gatt.disconnect(); } catch (e) {}
-    if (s === L.s) { L.s = null; L.calc = new RevCalc(); }
+    if (s === L.s) L.s = null;
     if (s === L.s2) L.s2 = null;
   }
   // 크롬은 전에 허락한 센서를 다시 찾아요 (블루파이는 다시 골라야 해요)
@@ -258,48 +244,48 @@
   let last = now(), packClock = 0, idleWait = 0, slowFor = 0, slowSaid = -1000;
   const liveDev = store.get('dev', '') || (() => { const v = Math.random().toString(36).slice(2, 10); store.set('dev', v); return v; })();
   const pack = (L, bye) => ({
-    r: L.kid, dev: liveDev + '-' + L.id, ts: Date.now(), bye: bye ? 1 : 0, live: L.live ? 1 : 0, rec: rec ? 1 : 0, c: Math.round(L.cad), p: L.power,
+    r: L.kid, dev: liveDev + '-' + L.id, ts: Date.now(), bye: bye ? 1 : 0, live: L.live ? 1 : 0, rec: rec ? 1 : 0, c: Math.round(L.cad), p: L.power, i: L.inst,
     w: L.power != null && L.g.w > 0 ? Math.round(L.power / L.g.w * 10) / 10 : null, s: L.speed != null ? r1(L.speed) : null,
     ap: L.pTime > 0 ? Math.round(L.avgP) : null, mp: L.maxP || null, t: Math.round(L.elapsed), q: L.q, pm: L.real ? 1 : 0, lb: L.lb != null ? L.lb : null
   });
   function tick() {
     const t = now(), dt = t - last; last = t; if (dt <= 0) return;
     lanes.forEach(L => {
-      L.calc.check(t);
+      const on = [L.s, L.s2].filter(x => x && x.state === 'connected');
+      on.forEach(x => x.calc.check(t));
+      const k = L.calc = PR.pickCrank(on.map(x => x.calc), t, L.calc);
+      let turn = null; on.forEach(x => { const o = x.calc.take(); if (x.calc === k) turn = o; });   // 지난번 뒤로 돈 바퀴와 시간 (평균 케이던스용)
       // 수신 상태: 개수가 아니라 실제로 값이 제때 오는지로 봐요.
       // 케이던스는 센서가 보내는 누적 회전수·시간 차이로 구해서, 중간 값을 몇 개 놓쳐도 숫자는 맞게 나와요. 늦게 오면 '느림', 아예 안 오면 '끊김'
       L.rx = L.rx.filter(x => t - x <= 10);
-      if (L.calc.rate > 0) L.spin = t;
-      const gap = t - L.calc.lastSeen, pedaling = t - L.spin < 8;
+      if (k && k.rate > 0) L.spin = t;
+      const gap = t - on.reduce((m, x) => Math.max(m, x.calc.lastSeen), -100), pedaling = t - L.spin < 8;
       L.q = !(L.s && L.s.state === 'connected') ? 0 : pedaling && gap > 6 ? 2 : pedaling && gap > 2.5 ? 1 : 0;
       L.rate = L.rx.length / Math.min(10, Math.max(1, t - (L.rx[0] || t)));
-      L.live = !!(L.s && L.s.state === 'connected' && gap < 4);
-      L.cad = L.live ? L.calc.rate : 0;
+      L.live = !!k;
+      L.cad = k ? k.rate : 0;
       const g = L.g, ratio = g.ring / g.cog;
       L.speed = L.live ? L.cad * ratio * g.wheel / 1000 * 60 / 1000 : null;
-      // 파워미터가 3초 안에 보냈으면 실제 파워. 양발 합친 값을 보내는 페달이 있으면 그것, 둘 다 자기 쪽만 보내면 더해요
-      const pws = [L.s, L.s2].filter(x => x && x.state === 'connected' && x.pw && t - x.pw.t < 3).map(x => x.pw);
-      let pm = null;
-      for (const p of pws) if (!pm || p.both > pm.both || (p.both === pm.both && p.t > pm.t)) pm = p;
-      if (pm && !pm.both && pws.length === 2) { const sum = pws[0].w + pws[1].w, lp = pws.find(p => p.side === 'L'); pm = { w: sum, left: lp && sum > 0 ? lp.w / sum * 100 : null }; }
+      // 파워미터가 3초 안에 보냈으면 실제 파워. 듀오 한쪽 신호가 끊기면 반쪽 파워를 진짜처럼 세지 않고 다시 올 때까지 기다려요
+      let pm = PR.pickPower(on.map(x => x.pw), t, !!(L.s2 && isDuo(L.s) && L.s.sent && L.s2.sent));
+      const half = !!(pm && pm.half), pmOn = [L.s, L.s2].some(x => x && (x.cp || x.sent));
+      if (half) { pm = null; L.q = 2; }
       // 좌:우 (3초 평균)
       L.bals = (L.bals || []).filter(b => t - b.t <= 3);
       if (pm && pm.left != null && pm.w > 0) L.bals.push({ t, l: pm.left });
       L.lb = pm && L.bals.length ? Math.round(L.bals.reduce((a, b) => a + b.l, 0) / L.bals.length) : null;
       L.real = !!pm;
       if (pm) { L.speed = null; L.vHist = []; L.accel = 0; L.samples.push({ t, w: pm.w }); L.inst = pm.w; }   // 파워미터일 때 기어비 속도는 틀릴 수 있어 안 보내요
+      else if (pmOn) { L.speed = null; L.vHist = []; L.accel = 0; L.inst = null; }   // 파워미터 신호가 끊긴 동안 예상 파워로 채우지 않아요
       else if (g.w > 0 && L.speed != null) { let p = estimate(L, L.speed, t, dt); if (L.cad < 1) p = 0; L.samples.push({ t, w: p }); L.inst = p; }
       else { L.vHist = []; L.accel = 0; L.inst = null; }
       L.samples = L.samples.filter(p => t - p.t <= 3);
       L.power = L.inst == null ? null : Math.round(L.samples.reduce((a, p) => a + p.w, 0) / Math.max(1, L.samples.length));
       if (rec && dt < 2) {
-        L.elapsed += dt;
-        if (L.inst != null) { L.kj += L.inst * dt / 1000; L.pTime += dt; L.avgP = L.kj * 1000 / L.pTime; L.maxP = Math.max(L.maxP, L.inst); if (L.real) L.realT += dt; }
-        if (L.cad > 0) { L.cSum += L.cad * dt; L.cTime += dt; L.avgC = L.cSum / L.cTime; }
-        L.maxC = Math.max(L.maxC, L.cad);
-        if (L.live && !L.real) L.dist += L.cad * ratio / 60 * dt * g.wheel / 1000;
+        PR.add(L, { dt, cad: L.cad, now: k ? k.now(t) : 0, live: L.live, turn, w: L.inst, real: L.real });
+        if (L.live && !pmOn) L.dist += L.cad * ratio / 60 * dt * g.wheel / 1000;
         if (L.speed != null) L.maxS = Math.max(L.maxS, L.speed);
-      }
+      } else if (rec) PR.cut(L);
     });
     // 0.5초마다 이 화면 칸에 넣고, 팀 코드가 있으면 다른 단체 화면에도 보내요 (쉬는 동안은 2초마다)
     packClock += dt;
@@ -319,7 +305,7 @@
     // 붙인 다음 페달을 돌려 회전이 잡히면 그 센서를 확인했다고 표시하고 아이 것으로 기억해요
     lanes.forEach(L => {
       let ch = false;
-      if (L.s && !L.s.ok && L.s.state === 'connected' && (L.calc.rate > 0 || (L.s.pw && L.s.pw.w > 0))) { L.s.ok = true; ch = true; }
+      if (L.s && !L.s.ok && L.s.state === 'connected' && (L.s.calc.rate > 0 || (L.s.pw && L.s.pw.w > 0))) { L.s.ok = true; ch = true; }
       if (L.s2 && !L.s2.ok && L.s2.state === 'connected' && L.s2.pw && L.s2.pw.w > 0) { L.s2.ok = true; ch = true; }
       if (ch) { remember(L); if (box && !box.hidden) drawSheet(); }
     });
@@ -330,49 +316,26 @@
 
   // ---------- 저장 ----------
   function record(L) {
-    return {
-      '탄 시간(분)': r1(L.elapsed / 60),
-      '평균 케이던스(rpm)': L.avgC > 0 ? Math.round(L.avgC) : '',
-      '최대 케이던스(rpm)': L.maxC > 0 ? Math.round(L.maxC) : '',
-      '평균 파워(W)': L.pTime > 0 ? Math.round(L.avgP) : '',
-      '최대 파워(W)': L.maxP > 0 ? L.maxP : '',
-      '최고 속도(km/h)': L.maxS > 0 ? r1(L.maxS) : '',
-      '거리(km)': L.dist > 0 ? Math.round(L.dist / 10) / 100 : '',
-      '에너지(kJ)': L.kj > 0 ? r1(L.kj) : '',
-      '파워 방식': L.realT <= 0 ? '예상(평로라)' : L.pTime - L.realT < 1 ? '파워미터' : '파워미터+예상'
-    };
+    const o = PR.row(L);
+    if (L.maxS > 0) o['최고 속도(km/h)'] = r1(L.maxS);
+    if (L.dist > 0) o['거리(km)'] = Math.round(L.dist / 10) / 100;
+    return o;
   }
-  const willSave = L => DS.configured && RIDER_RE.test(L.kid) && L.elapsed >= MIN_SAVE && L.cTime > 0;
-  async function finish() {
-    rec = false; saving = true; drawAll();
-    const skip = [];
-    for (const L of lanes) {
-      L.err = '';
-      if (!willSave(L)) { if (L.kid && L.elapsed > 0) skip.push(L.kid); Object.assign(L, fresh()); L.sid = ''; continue; }
-      const vals = record(L), sid = L.sid || DS.newId();
-      try {
-        const res = await DS.save(APP, vals, sid, { rider: L.kid, quiet: true });
-        const id = (res && res.id) || sid, mp = vals['최대 파워(W)'];
-        L.done = { id, rider: L.kid, maxP: mp, queued: !!(res && res.queued), at: new Date().toISOString(), values: vals };
-        if (mp && DS.best) DS.best(APP, '최대 파워(W)', L.kid, id, mp, { higher: true, label: `${L.kid} 최대 파워 ${mp}W` });
-        Object.assign(L, fresh()); L.sid = '';
-      } catch (e) { L.err = e.message; L.sid = sid; }
-    }
-    saving = false;
-    const ok = lanes.filter(L => L.done && !L.err).map(L => L.kid), bad = lanes.filter(L => L.err);
-    if (bad.length) { DS.toast(`${bad.map(L => L.kid).join(', ')} 기록을 저장하지 못했어요`, 'bad', { label: '다시', run: finish }); openSheet(); }
-    else if (ok.length) DS.toast(`${ok.join(', ')} 기록을 저장했어요 ✓${skip.length ? ` (${skip.join(', ')}는 10초가 안 돼 저장 안 함)` : ''}`, 'ok', { label: '잘못 골랐으면 옮기기', run: openSheet });
-    else if (skip.length) DS.toast(`${skip.join(', ')}: 10초가 안 돼서 저장하지 않았어요`);
-    drawAll();
+  const willSave = L => DS.configured && RIDER_RE.test(L.kid) && L.elapsed >= PR.MIN_SAVE && L.begun;
+  // ---------- 시작·종료 (버튼은 단체 화면 아래 줄에 있어요. index.html이 불러요) ----------
+  const ready = () => lanes.filter(L => L.kid && (L.s || L.s2));
+  /** 시작해도 되는지. 안 되면 까닭을 돌려줘요 */
+  function check() {
+    const on = lanes.filter(L => L.s || L.s2);
+    if (on.some(L => !L.kid)) return '센서를 붙인 줄마다 누가 타는지 골라 주세요';
+    if (new Set(on.map(L => L.kid)).size !== on.length) return '같은 아이가 두 줄에 있어요. 한 명은 바꿔 주세요';
+    return '';
   }
-  function startRec() {
-    const kids = lanes.filter(L => L.kid).map(L => L.kid);
-    if (!kids.length) { DS.toast('먼저 아이 이니셜을 골라 주세요', 'bad'); openSheet(); return; }
-    if (new Set(kids).size !== kids.length) { DS.toast('같은 아이가 두 줄에 있어요. 한 명은 바꿔 주세요', 'bad'); openSheet(); return; }
-    lanes.forEach(L => { L.done = null; L.err = ''; Object.assign(L, fresh()); L.sid = DS.newId(); });
-    rec = true; drawAll();
-  }
-  // 페이지를 닫거나 다른 앱으로 넘어가도 그때까지 기록을 조용히 보내요 (나중에 끝·저장하면 같은 줄을 고쳐 써요)
+  function begin() { lanes.forEach(L => { Object.assign(L, PR.fresh()); L.sid = DS.newId(); }); rec = true; drawAll(); }
+  /** 종료를 누른 순간의 기록 (아이마다 한 장). 계속 재고 있어서 취소하면 그대로 이어져요 */
+  const snap = () => lanes.filter(L => L.kid && L.begun).map(L => PR.item(L, L.kid, { id: L.sid, vals: record(L), save: willSave(L) }));
+  function finish() { rec = false; lanes.forEach(L => { Object.assign(L, PR.fresh()); L.sid = ''; }); drawAll(); }
+  // 페이지를 닫거나 다른 앱으로 넘어가도 그때까지 기록을 조용히 보내요 (나중에 종료하면 같은 줄을 고쳐 써요)
   function quietSend() { if (rec && DS.beacon) lanes.forEach(L => { if (willSave(L) && L.sid) DS.beacon(APP, record(L), L.sid, L.kid); }); }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') quietSend(); });
   window.addEventListener('pagehide', () => {
@@ -380,15 +343,10 @@
     if (LV && DS.code()) lanes.forEach(L => { if (L.kid && L.s) LV.sender().send(DS.code(), pack(L, true)); });
   });
 
-  // ---------- 화면: 아래 막대 + 센서 창 ----------
+  // ---------- 화면: 센서 창 ----------
   const css = `
-#snBar{flex:none;display:flex;align-items:center;gap:8px;padding:8px;border-top:1px solid #dddddd;background:#fafafa}
-#snBar[hidden]{display:none}
-#snClock{font:800 26px/1 "Barlow Condensed","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
-#snInfo{flex:1;font-size:13px;color:#595959;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#snBar button,#snBox button{font:700 15px "Noto Sans KR",sans-serif;min-height:42px;padding:0 14px;border-radius:12px;border:1px solid #bbbbbb;background:#d9d9d9;color:#0b0b0b;cursor:pointer}
-#snBar button:disabled{opacity:.45}
-#snBar .go,#snBox .go{background:#f26a00;color:#ffffff;border-color:#f26a00}
+#snBox button{font:700 15px "Noto Sans KR",sans-serif;min-height:42px;padding:0 14px;border-radius:12px;border:1px solid #bbbbbb;background:#d9d9d9;color:#0b0b0b;cursor:pointer}
+#snBox .go{background:#f26a00;color:#ffffff;border-color:#f26a00}
 #snBox,#snPickBox{position:fixed;inset:0;z-index:30;background:rgba(255,255,255,.72);display:flex;align-items:center;justify-content:center;padding:12px}
 #snBox[hidden]{display:none}
 #snIn,.snIn{width:min(560px,100%);max-height:100%;overflow-y:auto;background:#f4f4f4;border-radius:16px;padding:16px}
@@ -402,8 +360,8 @@
 .snK{font:800 26px/1 "Barlow Condensed","Noto Sans KR",sans-serif!important;letter-spacing:1px;color:#f26a00!important;background:#ffffff!important;border:2px solid #f26a00!important;min-width:84px}
 .snK.none{color:#777777!important;border-color:#aaaaaa!important;font-size:18px!important}
 .snS{flex:1;display:flex;align-items:center;gap:6px;color:#595959;font-size:13px;min-width:120px}
-.snS i{width:10px;height:10px;border-radius:50%;background:#aaaaaa;flex:none}.snS i.ok{background:#1fff99}.snS i.wait{background:#d68a00}
-.snR small{color:#595959}.snR .ok{color:#1fff99}.snR .bad{color:#a32e00}
+.snS i{width:10px;height:10px;border-radius:50%;background:#aaaaaa;flex:none}.snS i.ok{background:#0b8f4b}.snS i.wait{background:#d68a00}
+.snR small{color:#595959}.snR .ok{color:#0b8f4b}.snR .bad{color:#a32e00}
 .snR .need{border-color:#f26a00!important;color:#f26a00!important}
 .snL button{min-height:36px!important;padding:0 10px!important;font-size:14px!important}
 .snL .snK{min-height:44px!important}
@@ -411,19 +369,14 @@
 .snPick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .snPick button{font:800 22px "Barlow Condensed","Noto Sans KR",sans-serif!important;min-width:72px}
 .snFoot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}`;
-  let bar, box;
+  let box;
   function mount(opts) {
     opts = opts || {};
-    onPack = opts.onPack || onPack;
+    onPack = opts.onPack || onPack; onBar = opts.onBar || onBar;
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-    bar = document.createElement('div'); bar.id = 'snBar'; bar.hidden = true;
-    bar.innerHTML = '<span id="snClock">00:00</span><span id="snInfo"></span><button id="snOpen">센서</button><button class="go" id="snRec">시작</button>';
-    (opts.after || document.body.lastElementChild).insertAdjacentElement('afterend', bar);
     box = document.createElement('div'); box.id = 'snBox'; box.hidden = true;
     box.innerHTML = '<div id="snIn" role="dialog" aria-modal="true" aria-label="이 기기에 센서 붙이기"></div>';
     document.body.appendChild(box);
-    bar.querySelector('#snOpen').onclick = openSheet;
-    bar.querySelector('#snRec').onclick = () => { if (saving) return; if (rec) finish(); else startRec(); };
     box.addEventListener('click', onSheet);
     window.addEventListener('daese-prof', () => { lanes.forEach(L => { if (L.kid) L.g = gear(L.kid); }); if (!document.querySelector('.ds-back')) drawSheet(); });
     if (DS.profFetch) DS.profFetch();
@@ -437,27 +390,13 @@
     if (!lanes.length) lanes.push(newLane((DS.kids ? DS.kids() : [])[0] || ''));
     keepLanes(); box.hidden = false; drawAll();
   }
-  const fmtT = s => { s = Math.floor(s); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
-  function drawBar() {
-    if (!bar) return;
-    const was = bar.hidden;
-    bar.hidden = !lanes.length;
-    if (was !== bar.hidden) window.dispatchEvent(new Event('resize'));
-    bar.querySelector('#snClock').textContent = fmtT(lanes.reduce((m, L) => Math.max(m, L.elapsed), 0));
-    const n = linked();
-    const slow = lanes.filter(L => L.q).map(L => L.kid || '?');
-    const info = bar.querySelector('#snInfo');
-    info.textContent = (rec ? `이 기기 ${lanes.filter(L => L.kid).length}명 기록 중` : `이 기기 센서 ${n}/${lanes.length}개 연결됨`) + (slow.length ? ` · 신호 늦음: ${slow.join(', ')}` : '');
-    info.style.color = slow.length ? '#a32e00' : '';
-    const b = bar.querySelector('#snRec');
-    b.textContent = saving ? '저장하는 중…' : rec ? '끝·저장' : '시작'; b.disabled = saving;
-    if (window.DaeseSensorsCount) window.DaeseSensorsCount(lanes.length);
-  }
+  // 아래 줄에 쓸 센서 상태
+  function drawBar() { onBar({ lanes: lanes.length, on: linked(), slow: lanes.filter(L => L.q).map(L => L.kid || '?') }); }
   function drawSheet() {
     if (!box || box.hidden) return;
     const n = linked();
     box.querySelector('#snIn').innerHTML = `<div class="hd"><h2>이 기기에 센서 붙이기</h2><button data-a="close">닫기</button></div>
-<p>아이마다 케이던스 센서나 파워미터를 하나씩 붙여요. 파워미터가 붙은 아이는 실제 파워가 나와요. 붙인 뒤 크랭크를 돌려 보면 어느 줄인지 rpm이 떠요. 이니셜을 고르면 그 아이 몸무게·자전거·기어로 파워를 어림하고, 끝·저장을 누르면 아이마다 자기 이니셜로 저장돼요.</p>
+<p>아이마다 케이던스 센서나 파워미터를 하나씩 붙여요. 파워미터가 붙은 아이는 실제 파워가 나와요. 붙인 뒤 크랭크를 돌려 보면 어느 줄인지 rpm이 떠요. 이니셜을 고르면 그 아이 몸무게·자전거·기어로 파워를 어림하고, 종료를 누르면 아이마다 자기 이니셜로 저장돼요.</p>
 ${note ? `<div id="snNote">${note}</div>` : ''}
 ${!bt ? `<div id="snNote">${isApple ? '<b>아이폰·아이패드 사파리와 크롬은 블루투스 센서를 못 붙여요.</b> App Store의 <b>Bluefy</b>로 이 주소를 열어 주세요.' : '<b>이 브라우저는 블루투스 센서를 못 붙여요.</b> 크롬이나 엣지로 열어 주세요.'}</div>` : ''}
 ${lanes.map((L, i) => {
@@ -472,8 +411,7 @@ ${lanes.map((L, i) => {
       const info = !L.kid ? '<small>이니셜을 눌러 누가 타는지 골라요</small>'
         : g.w > 0 ? `<small>${g.w}kg · 자전거 ${g.bike}kg · ${g.ring}/${g.cog} · ${esc(g.tire)}</small><button data-a="prof" data-i="${i}">아이 정보</button>`
           : `<button class="need" data-a="prof" data-i="${i}">${esc(L.kid)} 몸무게 넣기 (파워에 필요)</button>`;
-      const res = (L.done ? `<span class="ok">저장됨${L.done.queued ? ' (기기에 보관)' : ''} · 최대 ${L.done.maxP || '-'}W</span><button data-a="move" data-i="${i}">다른 아이로 옮기기</button>` : '') + (L.err ? `<span class="bad">${esc(L.err)}</span>` : '');
-      return `<div class="snL"><div class="snR"><button class="snK${L.kid ? '' : ' none'}" data-a="kid" data-i="${i}"${L.kid && DS.adA ? DS.adA(L.kid) : ''} aria-label="${i + 1}번 아이 고르기">${esc(L.kid || '누구?')}</button><div class="snS">${sen}</div>${rec ? '' : `<button data-a="del" data-i="${i}">빼기</button>`}</div>${duo}<div class="snR">${info}${res}</div></div>`;
+      return `<div class="snL"><div class="snR"><button class="snK${L.kid ? '' : ' none'}" data-a="kid" data-i="${i}"${L.kid && DS.adA ? DS.adA(L.kid) : ''} aria-label="${i + 1}번 아이 고르기">${esc(L.kid || '누구?')}</button><div class="snS">${sen}</div>${rec ? '' : `<button data-a="del" data-i="${i}">빼기</button>`}</div>${duo}<div class="snR">${info}</div></div>`;
     }).join('')}
 <div class="snFoot">${lanes.length < MAX && !rec ? '<button data-a="add">+ 아이 하나 더</button>' : ''}<button class="go" data-a="close">다 붙였어요</button></div>
 <p>센서는 기기마다 붙는 개수가 달라요${n ? ` (지금 ${n}개 연결)` : ''}. 더 안 붙으면 다른 기기에서도 단체 화면을 열고 붙이면 모두 한 화면에 나와요.</p>`;
@@ -522,22 +460,15 @@ ${lanes.map((L, i) => {
     else if (a === 'unsensor2') { drop(L, L.s2); L.devId2 = ''; keepLanes(); drawAll(); }
     else if (a === 'del') { drop(L, L.s2); drop(L, L.s); if (L.kid) onPack(pack(L, true)); lanes.splice(i, 1); keepLanes(); if (!lanes.length) box.hidden = true; drawAll(); }
     else if (a === 'kid') {
-      if (rec) { DS.toast('기록 중에는 아이를 바꿀 수 없어요. 끝·저장을 먼저 눌러요.', 'bad'); return; }
+      if (rec) { DS.toast('기록 중에는 아이를 바꿀 수 없어요. 종료를 먼저 눌러요.', 'bad'); return; }
       const r = await chooseKid(`${i + 1}번 센서는 누가 타나요?`, lanes.filter(x => x !== L).map(x => x.kid).filter(Boolean));
       if (!r) return;
       if (L.kid && L.kid !== r) onPack(pack(L, true));
-      L.kid = r; L.g = gear(r); L.done = null; keepLanes(); drawAll();
+      L.kid = r; L.g = gear(r); keepLanes(); drawAll();
       if (!(L.g.w > 0) && DS.profEdit) { await DS.profEdit(r, { need: 'w', note: `${r} 몸무게를 넣으면 파워가 나와요. 자전거·기어·타이어도 넣으면 더 맞아요. 모르는 칸은 비워 둬요.` }); L.g = gear(r); drawAll(); }
     }
     else if (a === 'prof' && L.kid && DS.profEdit) { await DS.profEdit(L.kid); L.g = gear(L.kid); drawAll(); }
-    else if (a === 'move' && L.done) {
-      const d = L.done;
-      const to = await chooseKid(`${d.rider} 기록을 누구 것으로 옮길까요?`, [d.rider]);
-      if (!to) return;
-      try { await DS.move(APP, d.id, to, { at: d.at, values: d.values, rider: d.rider }); DS.toast(`${d.rider} 기록을 ${to}로 옮겼어요 ✓`, 'ok'); L.done = null; drawAll(); }
-      catch (err) { DS.toast(err.message, 'bad'); }
-    }
   }
 
-  window.DaeseSensors = { mount, open: openSheet, count: () => lanes.length, recording: () => rec };
+  window.DaeseSensors = { mount, open: openSheet, count: () => lanes.length, recording: () => rec, ready, check, begin, snap, finish };
 })();

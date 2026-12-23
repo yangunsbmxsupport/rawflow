@@ -128,7 +128,7 @@
       W.body.querySelector('.qq').textContent = Q.q;
       const box = W.body.querySelector('.qa');
       opts.forEach((o, i) => {
-        const b = document.createElement('button'); b.type = 'button'; b.dataset.o = o;   // 번호는 분홍 동그라미라서 답 글자와 안 헷갈려요
+        const b = document.createElement('button'); b.type = 'button'; b.dataset.o = o;   // 번호는 주황 동그라미라서 답 글자와 안 헷갈려요
         const n = document.createElement('span'); n.className = 'qn'; n.textContent = i + 1; n.setAttribute('aria-label', (i + 1) + '번');
         const t = document.createElement('span'); t.className = 'qt'; t.textContent = o;
         b.append(n, t);

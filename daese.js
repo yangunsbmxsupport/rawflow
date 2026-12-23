@@ -936,10 +936,10 @@
   }
   // 빠르게 여러 번 누르는 곳이 많아서, 두 번 톡톡 눌러 확대하는 것만 꺼요 (두 손가락 확대는 그대로)
   try { const st = document.createElement('style'); st.textContent = '*{touch-action:manipulation}'; (document.head || document.documentElement).appendChild(st); } catch (e) {}
-  // 위 줄(헤더)은 검정 바탕에 흰 제목이에요. 분홍은 화면마다 가장 중요한 것 하나(기록·큰 숫자·주 버튼)에만 써요 (정모님 규칙 2026-12-18). 첫 화면 제목 줄(.hd)은 바탕과 같은 검정이라 빼요 (회색 줄 생김, 2026-12-18). 분홍은 제목·주요 버튼·지금 값에만 써서 덜 어지럽게 (2026-12-18)
+  // 위 줄(헤더)은 검정 바탕에 흰 제목이에요. 주황은 화면마다 가장 중요한 것 하나(기록·큰 숫자·주 버튼)에만 써요 (정모님 규칙 2026-12-18). 첫 화면 제목 줄(.hd)은 바탕과 같은 검정이라 빼요 (회색 줄 생김, 2026-12-18). 주황은 제목·주요 버튼·지금 값에만 써서 덜 어지럽게 (2026-12-18)
   try {
     const st = document.createElement('style');
-    // 맥에서는 검정 바탕 분홍 큰 글자가 번져 보여요(그림자처럼). 글자를 또렷하게 그려요 (2026-12-18)
+    // 맥에서는 검정 바탕 주황 큰 글자가 번져 보여요(그림자처럼). 글자를 또렷하게 그려요 (2026-12-18)
     st.textContent = 'html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}h1,h2,h3{font-synthesis:none}'
       + 'html body>header:not(.hd),html body>div>header{background:#f8f8f8;color:#0b0b0b;border-bottom:1px solid #d9d9d9}'
       + 'html header h1,html header h1 a{color:#0b0b0b}'
@@ -1424,7 +1424,7 @@
     location.reload();
   });
 
-  // ---------- 화면 조각 (다크 테마, 분홍 포인트) ----------
+  // ---------- 화면 조각 (다크 테마, 주황 포인트) ----------
   const css = `
 header:not(.hd) h1{cursor:pointer}
 .ds-back{position:fixed;inset:0;z-index:50;background:rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;padding:16px}

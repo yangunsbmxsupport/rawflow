@@ -320,7 +320,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   </div>
   <div class="card" id="ringCard" style="margin-top:10px" hidden>
    <h2 id="ringTitle">360도 힘 원</h2>
-   <div id="ringWrap"><canvas id="ring" width="240" height="240" aria-label="360도 힘 원: 분홍색인 곳은 힘이 더 들어가는 곳, 파란 곳은 힘이 빠지는 곳"></canvas><div id="ringNote"></div></div>
+   <div id="ringWrap"><canvas id="ring" width="240" height="240" aria-label="360도 힘 원: 주황색인 곳은 힘이 더 들어가는 곳, 파란 곳은 힘이 빠지는 곳"></canvas><div id="ringNote"></div></div>
   </div>
   <div class="card" id="statCard" style="margin-top:10px" hidden><h2 id="statTitle"></h2><div class="stats" id="stats"></div></div>
   <div class="card" id="dayCard" style="margin-top:10px" hidden><h2 id="dayTitle"></h2><div class="tbl"><table id="dayTable"></table></div></div>
@@ -600,7 +600,7 @@ function useApps(apps) {
     if (rs.length && D.once('bday-board-' + rs.join(','))) D.toast(`🎂 오늘은 ${rs.join(', ')} 생일이에요! 축하해 주세요`, 'ok');
   }, 1500);
   if (!V.apps.length) {
-    message('<p><b>아직 기록이 하나도 없어요.</b></p><p>RAW FLOW 페달에서 10초 넘게 타고 끝·저장을 누르면 여기에 첫 기록이 생겨요.</p><p>처음이면 아래 <b>관리</b>에서 관리자 코드를 넣고 <b>➕ 새 아이 넣기</b>로 이니셜부터 만들어요.</p>');
+    message('<p><b>아직 기록이 하나도 없어요.</b></p><p>RAW FLOW 페달에서 10초 넘게 타고 종료를 누르면 여기에 첫 기록이 생겨요.</p><p>처음이면 아래 <b>관리</b>에서 관리자 코드를 넣고 <b>➕ 새 아이 넣기</b>로 이니셜부터 만들어요.</p>');
     $('board').hidden = true; emptyAdmin(true); return;
   }
   // 새로고침하기 전에 보던 탭(주소의 t), 또는 첫 화면 '경기 실적'에서 왔으면(board/?s=race) 대회 결과를 열어요.
@@ -1891,6 +1891,7 @@ const BADGES = [
   { e: '🤝', n: '팀워크', g: '공식훈련', why: '공식훈련에 10번 넘게 참석' },
   // 팀 1위 (지금까지)
   { e: '🔥', n: '파워왕', g: '팀 1위', why: '페달 최대 파워 팀 1위' },
+  { e: '⚙️', n: '케이던스왕', g: '팀 1위', why: '페달 1분 최대 케이던스 팀 1위' },
   { e: '⚡', n: '번개왕', g: '팀 1위', why: '게이트 반응 시간 팀 1위' },
   { e: '⛰️', n: '언덕왕', g: '팀 1위', why: '스타트힐 팀 1위' },
   { e: '🏁', n: '바퀴왕', g: '팀 1위', why: '랩타임 일반 트랙 장소별 가장 빠른 랩 팀 1위' },
@@ -1929,6 +1930,15 @@ const BADGES = [
   { e: '🍀', n: '행운아', g: '도전', why: '행운의 숫자 기록을 가져 봄' },
   { e: '☄️', n: '파워 600W', g: '도전', why: '페달 최대 파워 600W 넘김' },
   { e: '💥', n: '파워 300W', g: '도전', why: '페달 최대 파워 300W 넘김' },
+  // 페달 구간별 최고: 케이던스 센서만 있어도 받아요. 파워는 진짜 파워미터로 잰 것만 (예상 파워로는 안 줘요)
+  { e: '🌪️', n: '회오리 발', g: '도전', why: '페달 5초 최대 케이던스 170rpm 넘김' },
+  { e: '🐝', n: '날쌘 발', g: '도전', why: '페달 5초 최대 케이던스 140rpm 넘김' },
+  { e: '🐆', n: '10초 질주', g: '도전', why: '페달 10초 최대 케이던스 150rpm 넘김' },
+  { e: '🔋', n: '30초 버티기', g: '도전', why: '페달 30초 최대 케이던스 130rpm 넘김' },
+  { e: '🎠', n: '1분 돌리기', g: '도전', why: '페달 1분 최대 케이던스 110rpm 넘김' },
+  { e: '🧨', n: '5초 폭발', g: '도전', why: '파워미터로 5초 최대 파워 400W 넘김' },
+  { e: '🔌', n: '30초 발전소', g: '도전', why: '파워미터로 30초 최대 파워 200W 넘김' },
+  { e: '🚥', n: '네 구간 신기록', g: '도전', why: '한 번 타서 5초·10초·30초·1분 최고를 모두 새로 씀' },
   { e: '⏱️', n: '0.3초 번개손', g: '도전', why: '게이트 반응 시간 0.30초 안쪽' },
   { e: '⏳', n: '페달 1시간', g: '도전', why: '한 번에 페달 60분 넘게' },
   { e: '🌏', n: '페달 500km', g: '도전', why: '페달로 모두 500km 넘게' },
@@ -1992,6 +2002,8 @@ function pbCalc() {
   pbMemo = { ver: appsVer, m: out, tools };
   return pbMemo;
 }
+const SEC = ['5초', '10초', '30초', '1분'], SEC_C = SEC.map(x => x + ' 최대 케이던스(rpm)'), SEC_P = SEC.map(x => x + ' 최대 파워(W)');
+const SEC_BADGE = [[SEC_C[0], 170, '회오리 발'], [SEC_C[0], 140, '날쌘 발'], [SEC_C[1], 150, '10초 질주'], [SEC_C[2], 130, '30초 버티기'], [SEC_C[3], 110, '1분 돌리기'], [SEC_P[0], 400, '5초 폭발'], [SEC_P[2], 200, '30초 발전소']];
 let badgeMemo = { ver: -1, m: null };
 // 결산용: t 시각 전까지의 기록만 있었다고 치고 배지를 다시 세요. 기간에 새로 받은 배지 = 끝날 때 배지 − 시작할 때 배지
 let asOfT = 0, asOfSeq = 0;
@@ -2046,6 +2058,7 @@ function badgeMap() {
         if (num(v['최대 파워(W)']) && v['최대 파워(W)'] >= 300) give(r, '파워 300W');
         if (num(v['최대 파워(W)']) && v['최대 파워(W)'] >= 600) give(r, '파워 600W');
         if (num(v['탄 시간(분)']) && v['탄 시간(분)'] >= 60) give(r, '페달 1시간');
+        for (const [ck, min, n] of SEC_BADGE) if (num(v[ck]) && v[ck] >= min) give(r, n);
       }
       if (a.name === '게이트' && num(v['반응 시간(초)']) && v['반응 시간(초)'] > 0 && v['반응 시간(초)'] <= 0.3) give(r, '0.3초 번개손');
       if (a.name === '힐타임') add(tot.hill, r);
@@ -2136,6 +2149,12 @@ function badgeMap() {
   // 바퀴왕: 일반 트랙은 장소마다 코스가 달라서 장소마다 1위를 따로 봐요 (장소 칸이 빈 예전 기록은 roadDefault)
   const lapAt = p => o => { const v = o.v['가장 빠른 랩(초)']; return D.tidyLap({ '장소': o.v['장소'], '가장 빠른 랩(초)': v })['장소'] === p ? v : null; };
   bestOfApp('미터', '최대 파워(W)', '파워왕', true); bestOfApp('게이트', '반응 시간(초)', '번개왕');
+  bestOfApp('미터', SEC_C[3], '케이던스왕', true);
+  // 네 구간 신기록: 케이던스끼리, 파워끼리 따로 봐요. 앞에 네 구간 기록이 있어야 '새로 쓴' 거예요
+  { const a = tr.find(x => x.name === '미터'); if (a) for (const ks of [SEC_C, SEC_P]) { const top4 = new Map();
+    for (const o of [...a.recs].sort((x, y) => x.at - y.at)) { const v = ks.map(k => o.v[k]), b = top4.get(o.rider);
+      if (b && b.every(num) && v.every((x, i) => num(x) && x > b[i])) give(o.rider, '네 구간 신기록');
+      top4.set(o.rider, ks.map((k, i) => { const x = num(v[i]) ? v[i] : null, y = b ? b[i] : null; return x == null ? y : y == null ? x : Math.max(x, y); })); } } }
   bestOfApp('힐타임', '힐 타임(초)', '언덕왕'); for (const p of D.team.roadVenues) bestOfApp('랩타임', '가장 빠른 랩(초)', '바퀴왕', false, lapAt(p));
   bestOfApp('웨이트', '제자리 멀리뛰기(cm)', '점프왕', true); bestOfApp('웨이트', '플랭크(초)', '버티기왕', true); bestOfApp('폼', '360도 힘 고르기(%)', '자세왕', true);
   bestOfApp('셔틀런', '20m 왕복(회)', '엔진왕', true);
@@ -2346,7 +2365,7 @@ function recapPage() {
   const m = location.hash.match(/^#recap=([^&]+)&(\d{4})(?:-(\d{1,2}))?$/);
   if (!m) { if (window.DaeseRecap) window.DaeseRecap.close(); return; }
   const want = { r: decodeURIComponent(m[1]), y: +m[2], m: m[3] ? +m[3] - 1 : null };
-  if (!recapJs) recapJs = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'recap.js?v=11'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }).catch(() => { recapJs = null; D.toast('결산 화면을 열지 못했어요. 인터넷을 확인해 주세요.', 'bad'); });
+  if (!recapJs) recapJs = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'recap.js?v=12'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }).catch(() => { recapJs = null; D.toast('결산 화면을 열지 못했어요. 인터넷을 확인해 주세요.', 'bad'); });
   recapJs.then(() => {
     const R = window.DaeseRecap; if (!R) return;
     // 예시(?demo)로 결산을 열면 리포트 예시와 같은 기록으로 바꿔요. 리포트에서 누른 아이가 결산에도 있게요
@@ -2471,6 +2490,8 @@ function secretOpen() {
 }
 
 // ---------- 예시 데이터 (기록장 연결 전 둘러보기용, 실제 기록 아님) ----------
+// 예시 구간별 최고: 케이던스는 모두, 파워는 파워미터를 단 두 명만
+const secDemo = (r, mc, mp) => { const pm = r === 'PMK' || r === 'KKY', up = (m, a) => a.map(x => Math.round(m * x)); return [pm ? '파워미터' : '예상(평로라)'].concat(up(mc, [.97, .93, .84, .76]), pm ? up(mp, [.94, .86, .68, .57]) : ['', '', '', '']); };
 function demoData() {
   const riders = { HGD: 1, KMS: 1.25, LJH: 0.85, PSY: 1.1, CDW: 0.95, KTY: 1.3 }, rows = [];
   let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
@@ -2482,7 +2503,7 @@ function demoData() {
       for (let j = 0; j < rides; j++) {
         const at = new Date(sat.getTime() - (7 - wk) * 7 * 864e5 + j * 25 * 60e3);
         const avgP = Math.round(150 * f * grow * (0.9 + rnd() * 0.15)), avgC = Math.round(95 + 20 * f * grow * rnd());
-        rows.push([at.toISOString(), r, r + wk + '-' + j, Math.round((8 + rnd() * 12) * 10) / 10, avgC, Math.round(avgC * 1.6), avgP, Math.round(avgP * 2.6), Math.round((30 + 10 * f * grow) * 10) / 10, Math.round((3 + rnd() * 4) * 100) / 100, Math.round(avgP * 0.6 * 10) / 10, '예상(평로라)']);
+        rows.push([at.toISOString(), r, r + wk + '-' + j, Math.round((8 + rnd() * 12) * 10) / 10, avgC, Math.round(avgC * 1.6), avgP, Math.round(avgP * 2.6), Math.round((30 + 10 * f * grow) * 10) / 10, Math.round((3 + rnd() * 4) * 100) / 100, Math.round(avgP * 0.6 * 10) / 10].concat(secDemo(r, avgC * 1.6, avgP * 2.6)));
       }
     }
   });
@@ -2537,7 +2558,7 @@ function demoData() {
     while (L < SH.length && n > SH[L - 1]) { n -= SH[L - 1]; L++; }
     return { '20m 왕복(회)': c, '단계': L, '속도(km/h)': L === 1 ? 8 : 8 + 0.5 * L };
   }, 8, 0.3);
-  return [{ name: '미터', headers: ['날짜시간', '이니셜', '기록ID', '탄 시간(분)', '평균 케이던스(rpm)', '최대 케이던스(rpm)', '평균 파워(W)', '최대 파워(W)', '최고 속도(km/h)', '거리(km)', '에너지(kJ)', '파워 방식'], rows },
+  return [{ name: '미터', headers: ['날짜시간', '이니셜', '기록ID', '탄 시간(분)', '평균 케이던스(rpm)', '최대 케이던스(rpm)', '평균 파워(W)', '최대 파워(W)', '최고 속도(km/h)', '거리(km)', '에너지(kJ)', '파워 방식'].concat(SEC_C, SEC_P), rows },
     { name: '랩타임', headers: ['날짜시간', '이니셜', '기록ID', '가장 빠른 랩(초)', '두 번째 랩(초)', '평균 랩(초)', '랩 수(바퀴)', '총 시간(초)', '랩 기록', '측정', '장소'], rows: laps }, hill, gate, weight, shut, form, track];
 }
 

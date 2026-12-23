@@ -438,7 +438,7 @@ if (HILL) {
 function drawOverlay() {
   const b = ov.getBoundingClientRect();
   octx.clearRect(0, 0, b.width, b.height);
-  $('vidTip').textContent = HILL && V.url && !V.busy ? '분홍 선이 결승선이에요. 다르면 영상에서 결승선을 톡 눌러요' : '';
+  $('vidTip').textContent = HILL && V.url && !V.busy ? '주황 선이 결승선이에요. 다르면 영상에서 결승선을 톡 눌러요' : '';
   if (!HILL || !vid.videoWidth) return;
   const R = contentRect(), x = R.x + S.line * R.w;
   octx.strokeStyle = '#f26a00'; octx.lineWidth = 3; octx.setLineDash([10, 6]);
@@ -678,7 +678,7 @@ async function hillFind(f, sig, P) {
   const sigv = A.maskSignal(sw.frames.map(c => A.cellDiff(c.v, ref)), mask);
   const gap = Math.max(1, Math.round(0.08 * f / (sw.dt * sw.stride)));
   const b = A.bursts(sigv, { base: Math.max(3, Math.min(8, Math.round(sigv.length * 0.05))), gap });
-  if (!b.list.length) throw new Error('결승선(분홍 선)을 지나는 라이더를 찾지 못했어요. 분홍 선이 결승선과 맞는지 보고, 아니면 영상에서 결승선을 톡 누른 뒤 다시 분석해요.');
+  if (!b.list.length) throw new Error('결승선(주황 선)을 지나는 라이더를 찾지 못했어요. 주황 선이 결승선과 맞는지 보고, 아니면 영상에서 결승선을 톡 누른 뒤 다시 분석해요.');
   const list = [];
   for (let k = 0; k < b.list.length && k < 8; k++) {
     P(82 + 16 * k / b.list.length, '결승선 지난 장면을 한 장씩 맞추는 중…');

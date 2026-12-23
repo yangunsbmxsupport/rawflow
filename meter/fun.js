@@ -133,8 +133,8 @@ window.PedalFun = (() => {
     });
     ctx.globalAlpha = 1;
 
-    // 테두리: 단계가 오를 때 분홍 번쩍, 불꽃이면 계속 일렁
-    // 아이 화면: 분홍 대신 흰색으로 번쩍, 신기록 중에는 금색 테두리가 계속 빛나요 (분홍 바탕에서도 잘 보이게)
+    // 테두리: 단계가 오를 때 주황 번쩍, 불꽃이면 계속 일렁
+    // 아이 화면: 주황 대신 흰색으로 번쩍, 신기록 중에는 금색 테두리가 계속 빛나요 (주황 바탕에서도 잘 보이게)
     const fireGlow = r >= 200 ? 0.35 + 0.25 * Math.sin(F.time * 14) : 0, goldGlow = F.big && F.gold ? 0.6 + 0.35 * Math.sin(F.time * 9) : 0;
     if (F.flash > 0 || fireGlow > 0 || goldGlow > 0) {
       const lw = (goldGlow > 0 ? 11 : 8) * K, e = lw / 2; ctx.lineWidth = lw;
@@ -166,7 +166,7 @@ window.PedalFun = (() => {
 
     // 트랙 바퀴 (위 오른쪽, 기록 중에만)
     if (o.dist > 0) {
-      const frac = (o.dist % LAP) / LAP, bw = 74, bx = w - bw - 10, by = 32;
+      const frac = (o.dist % LAP) / LAP, bw = 74, bx = w - bw - 10, by = Math.max(12, (o.top || 0) + 7);   // 오른쪽 위 알림 글자(단체 화면·좌우 비율) 바로 아래
       ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(bx - 6, by - 3, bw + 12, 30);
       ctx.font = '400 15px "Black Han Sans","Noto Sans KR",sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#000000';
       ctx.fillText('트랙 ' + laps + '바퀴', bx + bw, by);

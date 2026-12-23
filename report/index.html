@@ -129,6 +129,17 @@ td.sp{width:96px;padding-right:0}
 td.sp svg{display:block;width:92px;height:30px;margin-left:auto}
 td.sp .spg{display:block;text-align:right;font-size:11px;line-height:1.2;color:#f26a00}
 .pb{display:inline-block;background:#0b0b0b;color:#ffffff;border-radius:6px;font:700 11px "Noto Sans KR",sans-serif;padding:1px 5px;margin-left:4px;vertical-align:2px}
+.secs{margin-top:12px;container-type:inline-size}
+.secs h3{margin:0 0 6px;font-size:15px}
+.secR{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.secR>b{grid-column:1/-1;font-size:14px}
+.secR>b small{margin-left:4px;color:var(--dim);font-weight:400;font-size:12px}
+.sec{background:var(--tile2);border-radius:12px;padding:8px 4px;text-align:center;min-width:0}
+.sec span{display:block;font-size:13px;color:var(--dim)}
+.sec strong{display:block;font:800 30px/1.1 var(--num);font-variant-numeric:tabular-nums;color:var(--acc)}
+.sec em{display:block;font-style:normal;font-weight:700;font-size:12px;line-height:1.35;color:var(--dim);white-space:nowrap}
+.sec em.hi{color:var(--me)}
+@container (min-width:620px){.secR{grid-template-columns:110px repeat(4,1fr);align-items:center}.secR>b{grid-column:auto}}
 .sum{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .sum span{background:var(--tile2);border-radius:10px;padding:5px 10px;font-size:13px;color:var(--dim)}
 .sum b{color:var(--ink);font:800 18px var(--num);margin-right:2px}
@@ -234,6 +245,7 @@ const TOOLS = [
   // 엔진 도구의 셔틀런: 많이 왕복할수록 좋아요 (20m·15m 따로)
   { app: '셔틀런', label: 'RAW FLOW 셔틀런', short: '셔틀런', icon: 'interval', keys: ['20m 왕복(회)', '15m 왕복(회)'] },
 ];
+const SEC = ['5초', '10초', '30초', '1분'], SEC_C = SEC.map(x => x + ' 최대 케이던스(rpm)'), SEC_P = SEC.map(x => x + ' 최대 파워(W)');   // 페달 구간별 최고 (power.js가 저장하는 칸)
 const toolOf = name => TOOLS.find(t => t.app === name) || { app: name, label: name, short: name, icon: 'board', keys: null };
 // 작을수록 좋은 항목: 도구 설정에 적힌 것, 아니면 이름에 타임·반응·랩이 들어간 초 단위 항목
 const isLow = (t, k) => (t.lo || []).includes(k) || (!(t.hi || []).includes(k) && /\(초\)/.test(k) && /(타임|반응|랩|기록)/.test(k));
@@ -543,7 +555,7 @@ function drawCal(allP, team) {
     $('cal').innerHTML = '<div class="bars">' + counts.map((c, i) => `<div class="${V.y === now.getFullYear() && i === now.getMonth() ? 'now' : ''}" title="${i + 1}월 ${c}일"><b>${c || ''}</b><s class="${c ? '' : 'zero'}" style="height:${c ? Math.max(6, c / mx * 100) : 2}%"></s><span>${i + 1}월</span></div>`).join('') + '</div>';
     return;
   }
-  $('calTitle').innerHTML = team ? '팀 훈련한 날 <small>숫자는 그날 훈련한 선수 수</small>' : '훈련한 날 <small>흰 날짜가 훈련한 날, 분홍 숫자는 기록 수</small>';
+  $('calTitle').innerHTML = team ? '팀 훈련한 날 <small>숫자는 그날 훈련한 선수 수</small>' : '훈련한 날 <small>흰 날짜가 훈련한 날, 주황 숫자는 기록 수</small>';
   const per = new Map();
   if (team) { const who = new Map(); allP.forEach(o => { const d = o.at.getDate(); (who.get(d) || who.set(d, new Set()).get(d)).add(o.rider); }); who.forEach((v, d) => per.set(d, v.size)); }
   else allP.forEach(o => { const d = o.at.getDate(); per.set(d, (per.get(d) || 0) + 1); });
@@ -573,6 +585,21 @@ function drawTools(R, P, Q, team) {
   }).join('');
 }
 
+// 페달 구간별 최고: 이 기간의 5초·10초·30초·1분 최고를 그 전 모든 기록의 최고와 비교해요. 케이던스와 진짜 파워미터 파워는 따로
+function secBest(t, recs, P) {
+  if (t.app !== '미터') return '';
+  const p = inR(recs, P), old = recs.filter(o => o.at < P[0]);
+  const row = (name, u, ks) => {
+    if (!nums(p, ks[0]).length) return '';
+    return `<div class="secR"><b>${name}<small>${u}</small></b>` + ks.map((k, i) => {
+      const v = bestOf(t, k, p), b = bestOf(t, k, old), d = v != null && b != null ? Math.round(v - b) : null;
+      return `<div class="sec"><span>${SEC[i]}</span><strong>${v == null ? '–' : Math.round(v)}</strong><em${d > 0 ? ' class="hi"' : ''}>${v == null ? '' : b == null ? '첫 기록' : d > 0 ? '전보다 +' + d : '최고 ' + Math.round(b)}</em></div>`;
+    }).join('') + '</div>';
+  };
+  const h = row('케이던스', 'rpm', SEC_C) + row('파워', 'W', SEC_P);
+  return h && `<div class="secs"><h3>구간별 최고</h3>${h}</div>`;
+}
+
 function drawCards(R, P, Q, pbs) {
   const out = [];
   R.forEach(({ t, recs }) => {
@@ -597,7 +624,7 @@ function drawCards(R, P, Q, pbs) {
     }).join('');
     const sums = (t.sum || []).map(k => { const s = sumOf(p, k), sq = sumOf(q, k); if (s == null) return ''; const c = change(t, k, s, sq); return `<span>${esc(bare(k))} 합계 <b>${fmt(k, s)}</b>${esc(unit(k))}${c && !c.same ? ` <i class="${c.d > 0 ? 'up' : 'down'}" style="font-style:normal">${c.d > 0 ? '+' : '−'}${fmt(k, Math.abs(c.d))}</i>` : ''}</span>`; }).join('');
     out.push(`<div class="card tcard"><h2><img src="../icons/${t.icon}.svg" alt="">${esc(t.label)}<small>${p.length}번 · ${daysOf(p).size}일</small></h2>` +
-      (rows ? `<div class="tbl"><table><thead><tr><th>항목</th><th>${hBest}</th><th>${hWorst}</th><th class="av">평균</th><th>변화량</th><th class="sp">흐름</th></tr></thead><tbody>${rows}</tbody></table></div>` : '') +
+      (rows ? `<div class="tbl"><table><thead><tr><th>항목</th><th>${hBest}</th><th>${hWorst}</th><th class="av">평균</th><th>변화량</th><th class="sp">흐름</th></tr></thead><tbody>${rows}</tbody></table></div>` : '') + secBest(t, recs, P) +
       (sums ? `<div class="sum">${sums}</div>` : '') + '</div>');
   });
   $('tcards').innerHTML = out.join('');
@@ -690,7 +717,7 @@ function demoData() {
       if (rnd() > [.32, .22, .28, .14, .18][ri]) continue;
       const f = (d - start) / (now - start), at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 17 + Math.floor(rnd() * 3)), id = () => r + at.getTime() + rnd();
       const p = Math.round(260 + 140 * f + rnd() * 50 - ri * 30);
-      out.미터.push([at.toISOString(), r, id(), Math.round(10 + rnd() * 15), Math.round(95 + rnd() * 20), Math.round(150 + 30 * f + rnd() * 20), p, Math.round(p * 2.4), Math.round((34 + 8 * f) * 10) / 10, Math.round((4 + rnd() * 5) * 100) / 100]);
+      let MC; out.미터.push([at.toISOString(), r, id(), Math.round(10 + rnd() * 15), Math.round(95 + rnd() * 20), MC = Math.round(150 + 30 * f + rnd() * 20), p, Math.round(p * 2.4), Math.round((34 + 8 * f) * 10) / 10, Math.round((4 + rnd() * 5) * 100) / 100].concat([.97, .93, .84, .76].map(x => Math.round(MC * x)), r === 'HGD' ? [2.25, 2.06, 1.63, 1.36].map(x => Math.round(p * x)) : ['', '', '', '']));
       if (rnd() < .5) for (let k = 0; k < 3; k++) out.힐타임.push([at.toISOString(), r, id(), Math.round((2.9 - .35 * f + rnd() * .3 + ri * .1) * 100) / 100]);
       if (rnd() < .4) for (let k = 0; k < 4; k++) out.게이트.push([at.toISOString(), r, id(), Math.round((.42 - .09 * f + rnd() * .12) * 1000) / 1000]);
       if (rnd() < .3) { const pk = rnd() < .35, b = Math.round(((pk ? 8.2 : 41) - (pk ? .5 : 3) * f + rnd() * (pk ? .4 : 2) + ri * (pk ? .2 : 1)) * 100) / 100; out.랩타임.push([at.toISOString(), r, id(), b, Math.round((b + .15 + rnd() * 1.4) * 100) / 100, 4 + Math.floor(rnd() * 5), pk ? window.Daese.team.roadVenues[0] : '']); }   // 장소: 짧은 첫 장소 또는 빈 칸(roadDefault)
@@ -699,7 +726,7 @@ function demoData() {
       if (rnd() < .1) { const vi = Math.floor(rnd() * Math.min(2, TV.length)), row = [at.toISOString(), r, id()].concat(TV.map(() => '')); row[3 + vi] = Math.round((37 + vi * 3 - 2.5 * f + rnd() * 1.5 + ri * .6) * 100) / 100; out['BMX 트랙'].push(row); }
     }
   });
-  const H = { 미터: ['탄 시간(분)', '평균 케이던스(rpm)', '최대 케이던스(rpm)', '평균 파워(W)', '최대 파워(W)', '최고 속도(km/h)', '거리(km)'], 힐타임: ['힐 타임(초)'], 게이트: ['반응 시간(초)'], 랩타임: ['가장 빠른 랩(초)', '두 번째 랩(초)', '랩 수(바퀴)', '장소'], 웨이트: ['제자리 멀리뛰기(cm)', '점프 스쿼트(회)', '푸시업(회)', '플랭크(초)', '윗몸일으키기(회)', '벽 앉기(초)', '1분 버피(회)'], 폼: ['360도 힘 고르기(%)', '케이던스(rpm)'], 'BMX 트랙': TV.map(v => v + ' 기록(초)') };
+  const H = { 미터: ['탄 시간(분)', '평균 케이던스(rpm)', '최대 케이던스(rpm)', '평균 파워(W)', '최대 파워(W)', '최고 속도(km/h)', '거리(km)'].concat(SEC_C, SEC_P), 힐타임: ['힐 타임(초)'], 게이트: ['반응 시간(초)'], 랩타임: ['가장 빠른 랩(초)', '두 번째 랩(초)', '랩 수(바퀴)', '장소'], 웨이트: ['제자리 멀리뛰기(cm)', '점프 스쿼트(회)', '푸시업(회)', '플랭크(초)', '윗몸일으키기(회)', '벽 앉기(초)', '1분 버피(회)'], 폼: ['360도 힘 고르기(%)', '케이던스(rpm)'], 'BMX 트랙': TV.map(v => v + ' 기록(초)') };
   // 예시 셔틀런 (따로 뽑아서 다른 예시 기록은 그대로예요). 20m 왕복 수, 가끔 15m
   {
     let s2 = 11; const r2 = () => (s2 = (s2 * 16807) % 2147483647) / 2147483647;

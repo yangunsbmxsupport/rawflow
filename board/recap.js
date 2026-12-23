@@ -12,6 +12,7 @@ const TOOL = {   // 짧은 이름, 아이콘, 결산에서 보는 항목 (리포
   '웨이트': ['웨이트', 'weight', ['제자리 멀리뛰기(cm)', '점프 스쿼트(회)', '푸시업(회)', '플랭크(초)', '윗몸일으키기(회)', '벽 앉기(초)', '1분 버피(회)']],
   '셔틀런': ['셔틀런', 'interval', ['20m 왕복(회)', '15m 왕복(회)']],
 };
+const SEC = ['5초', '10초', '30초', '1분'], SEC_C = SEC.map(x => x + ' 최대 케이던스(rpm)'), SEC_P = SEC.map(x => x + ' 최대 파워(W)');   // 페달 구간별 최고 (예시 기록 칸)
 const ORDER = Object.keys(TOOL);
 let A = null, W = null, box = null, idx = 0, cards = [], seenAnim = new Set(), shotFn = null;
 
@@ -441,14 +442,14 @@ function demoData() {   // 리포트 ?demo 와 같은 예시 기록
       if (rnd() > [.32, .22, .28, .14, .18][ri]) continue;
       const f = (d - start) / (now - start), at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 17 + Math.floor(rnd() * 3)), id = () => r + at.getTime() + rnd();
       const p = Math.round(260 + 140 * f + rnd() * 50 - ri * 30);
-      out.미터.push([at.toISOString(), r, id(), Math.round(10 + rnd() * 15), Math.round(95 + rnd() * 20), Math.round(150 + 30 * f + rnd() * 20), p, Math.round(p * 2.4), Math.round((34 + 8 * f) * 10) / 10, Math.round((4 + rnd() * 5) * 100) / 100]);
+      let MC; out.미터.push([at.toISOString(), r, id(), Math.round(10 + rnd() * 15), Math.round(95 + rnd() * 20), MC = Math.round(150 + 30 * f + rnd() * 20), p, Math.round(p * 2.4), Math.round((34 + 8 * f) * 10) / 10, Math.round((4 + rnd() * 5) * 100) / 100].concat([.97, .93, .84, .76].map(x => Math.round(MC * x)), r === 'HGD' ? [2.25, 2.06, 1.63, 1.36].map(x => Math.round(p * x)) : ['', '', '', '']));
       if (rnd() < .5) for (let k = 0; k < 3; k++) out.힐타임.push([at.toISOString(), r, id(), Math.round((2.9 - .35 * f + rnd() * .3 + ri * .1) * 100) / 100]);
       if (rnd() < .4) for (let k = 0; k < 4; k++) out.게이트.push([at.toISOString(), r, id(), Math.round((.42 - .09 * f + rnd() * .12) * 1000) / 1000]);
       if (rnd() < .3) { const pk = rnd() < .35, b = Math.round(((pk ? 8.2 : 41) - (pk ? .5 : 3) * f + rnd() * (pk ? .4 : 2) + ri * (pk ? .2 : 1)) * 100) / 100; out.랩타임.push([at.toISOString(), r, id(), b, Math.round((b + .15 + rnd() * 1.4) * 100) / 100, 4 + Math.floor(rnd() * 5), pk ? window.Daese.team.roadVenues[0] : '']); }   // 장소: 짧은 첫 장소 또는 빈 칸(roadDefault)
       if (rnd() < .15) out.웨이트.push([at.toISOString(), r, id(), Math.round(150 + 25 * f + rnd() * 10), Math.round(20 + 12 * f + rnd() * 5), Math.round(12 + 10 * f + rnd() * 4), Math.round(50 + 40 * f + rnd() * 10)]);
     }
   });
-  const H = { 미터: ['탄 시간(분)', '평균 케이던스(rpm)', '최대 케이던스(rpm)', '평균 파워(W)', '최대 파워(W)', '최고 속도(km/h)', '거리(km)'], 힐타임: ['힐 타임(초)'], 게이트: ['반응 시간(초)'], 랩타임: ['가장 빠른 랩(초)', '두 번째 랩(초)', '랩 수(바퀴)', '장소'], 웨이트: ['제자리 멀리뛰기(cm)', '점프 스쿼트(회)', '푸시업(회)', '플랭크(초)'] };
+  const H = { 미터: ['탄 시간(분)', '평균 케이던스(rpm)', '최대 케이던스(rpm)', '평균 파워(W)', '최대 파워(W)', '최고 속도(km/h)', '거리(km)'].concat(SEC_C, SEC_P), 힐타임: ['힐 타임(초)'], 게이트: ['반응 시간(초)'], 랩타임: ['가장 빠른 랩(초)', '두 번째 랩(초)', '랩 수(바퀴)', '장소'], 웨이트: ['제자리 멀리뛰기(cm)', '점프 스쿼트(회)', '푸시업(회)', '플랭크(초)'] };
   // 예시 셔틀런 (따로 뽑아서 다른 예시 기록은 그대로예요). 20m 왕복 수, 가끔 15m
   {
     let s2 = 11; const r2 = () => (s2 = (s2 * 16807) % 2147483647) / 2147483647;
