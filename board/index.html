@@ -2448,7 +2448,7 @@ function grapesOf(r) {
     if (pb.has(k)) seq.push({ k: 'g', d: k });
   }
   // 예시에서만: 바구니에 과일이 담긴 모습을 볼 수 있게 앞쪽을 채워요 (진짜 기록에는 안 써요)
-  const goal = V.demo && V.demoFruit ? V.demoFruit[r] || 0 : 0;
+  const goal = V.demo && V.demoFruit && !V.recapDemo ? V.demoFruit[r] || 0 : 0;
   while (seq.length < goal) seq.unshift({ k: seq.length % 6 === 4 ? 'g' : 'p', d: '' });
   return seq;
 }
