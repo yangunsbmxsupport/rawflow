@@ -4,7 +4,7 @@
 (() => {
 const TEAM = window.Daese.team;   // 팀 이름·로고·공식훈련 요일: team-config.js
 const TOOL = {   // 짧은 이름, 아이콘, 결산에서 보는 항목 (리포트와 같은 항목)
-  '미터': ['페달', 'meter', ['최대 파워(W)', '평균 파워(W)']],
+  '미터': ['페달', 'meter', ['최대 케이던스(rpm)']],   // 5초 최대 케이던스가 있으면 그걸로 (keysOf)
   '힐타임': ['스타트힐', 'hilltime', ['힐 타임(초)']],
   '게이트': ['게이트', 'gate', ['반응 시간(초)']],
   '랩타임': ['랩타임', 'laptime', TEAM.roadVenues.map(window.Daese.lapKey)],   // 일반 트랙 장소마다 따로
@@ -123,7 +123,8 @@ const inR = (recs, [s, e]) => recs.filter(o => o.at >= s && o.at < e);
 const num = v => typeof v === 'number' && isFinite(v) && v > 0;
 const short = n => (TOOL[n] || [])[0] || ((A.META[n] || {}).label || n).replace(/^RAW FLOW /, '');
 const icon = n => (TOOL[n] || [])[1] || 'board';
-const keysOf = n => (TOOL[n] || [])[2] || [(A.META[n] || {}).main].filter(Boolean);
+// 페달은 케이던스 하나로 봐요: 5초 최대, 견줄 예전 기록에 없으면 최대 케이던스 (보드의 cadKey). 케이던스가 없는 기록뿐이면 최대 파워
+const keysOf = (n, during, before) => n === '미터' && during ? [A.cadKey(during, before) || (A.META[n] || {}).main] : (TOOL[n] || [])[2] || [(A.META[n] || {}).main].filter(Boolean);
 const low = (n, k) => A.lowBetter(n, k);
 const fmt = (k, v) => A.fmt(k, v);
 const uw = k => { const u = A.unit(k); return u === '초' || u === '회' || u === 'cm' || u === '%' || u === 'W' ? u : u ? ' ' + u : ''; };
@@ -161,17 +162,17 @@ function kid(r, w) {
   let pbs = 0, top = null, firsts = 0;
   for (const x of R) {
     const before = x.recs.filter(o => o.at < P[0]), during = inR(x.recs, P);
-    for (const k of keysOf(x.n)) {
+    for (const k of keysOf(x.n, during, before)) {
       const a = best(x.n, k, during), b = best(x.n, k, before);
       if (a == null) continue;
       if (b == null) { firsts++; continue; }
       if (low(x.n, k) ? a < b : a > b) { pbs++; const pc = Math.abs(a - b) / b; if (fmt(k, a) !== fmt(k, b) && (!top || pc > top.pc)) top = { n: x.n, k, a, b, pc }; }   // 보이는 숫자가 같으면(0.00초 차이) 고르지 않아요
     }
   }
-  const qPbs = (() => { let c = 0; for (const x of R) { const before = x.recs.filter(o => o.at < Q[0]), during = inR(x.recs, Q); for (const k of keysOf(x.n)) { const a = best(x.n, k, during), b = best(x.n, k, before); if (a != null && b != null && (low(x.n, k) ? a < b : a > b)) c++; } } return c; })();
+  const qPbs = (() => { let c = 0; for (const x of R) { const before = x.recs.filter(o => o.at < Q[0]), during = inR(x.recs, Q); for (const k of keysOf(x.n, during, before)) { const a = best(x.n, k, during), b = best(x.n, k, before); if (a != null && b != null && (low(x.n, k) ? a < b : a > b)) c++; } } return c; })();
   // 좋아진 기록이 없으면 가장 많이 한 도구의 이번 최고 기록을 보여 줘요
   let bestHere = null;
-  if (!top && tools.length) { const n = tools[0].n, k = keysOf(n).find(k => best(n, k, inR(R.find(x => x.n === n).recs, P)) != null); if (k) bestHere = { n, k, v: best(n, k, inR(R.find(x => x.n === n).recs, P)) }; }
+  if (!top && tools.length) { const n = tools[0].n, all = R.find(x => x.n === n).recs, here = inR(all, P), k = keysOf(n, here, all.filter(o => o.at < P[0])).find(k => best(n, k, here) != null); if (k) bestHere = { n, k, v: best(n, k, here) }; }
   // 배지: 그 폰의 우리 아이만 (관리 모드는 모두). 기간에 새로 받은 배지 = 끝날 때 − 시작할 때
   let badges = null, total = 0;
   if (A.badgeOk(r)) {
@@ -201,8 +202,9 @@ function team(w) {
     const a = apps.find(x => x.name === n); if (!a) continue;
     // 장소가 나뉜 도구(랩타임)는 이 기간에 가장 많이 잰 장소로
     const pl = (A.META[n] || {}).places, cnt = k => inR(a.recs, P).filter(o => num(o.v[k])).length;
-    const k = pl ? pl.slice().sort((x, y) => cnt(y) - cnt(x))[0] : (A.META[n] || {}).main || keysOf(n)[0], here = bestWho(n, k, inR(a.recs, P)); if (!here) continue;
-    const before = best(n, k, a.recs.filter(o => o.at < P[0]));
+    const old = a.recs.filter(o => o.at < P[0]);
+    const k = pl ? pl.slice().sort((x, y) => cnt(y) - cnt(x))[0] : n === '미터' ? keysOf(n, inR(a.recs, P), old)[0] : (A.META[n] || {}).main || keysOf(n)[0], here = bestWho(n, k, inR(a.recs, P)); if (!here) continue;
+    const before = best(n, k, old);
     recs.push({ n, k, v: here.v, who: here.who, rec: before != null && (low(n, k) ? here.v < before : here.v > before) });
   }
   return { w, P, Q, pAll, qAll, riders, qRiders, per1, off, perfect, attTop, recs, days: daysOf(pAll), qDays: daysOf(qAll), races: raceRows(P) };

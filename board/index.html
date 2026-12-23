@@ -380,7 +380,7 @@ const SEC = ['5초', '10초', '30초', '1분'], SEC_C = SEC.map(x => x + ' 최�
 const CAD_MAX = '최대 케이던스(rpm)';
 // 도구마다 처음 보여 줄 항목과, 작을수록 좋은 항목. 새 도구가 생기면 여기에 한 줄 더해요.
 const META = {
-  // 페달: 순위와 요약 이미지는 케이던스로 봐요 (openKey·shotKey). 예상 파워는 어림한 값이라 아이끼리 견주기 어려워요. main(최대 파워)은 배지·포도송이·결산이 써요
+  // 페달: 순위와 요약 이미지는 케이던스로 봐요 (openKey·shotKey). 예상 파워는 어림한 값이라 아이끼리 견주기 어려워요. 결산은 cadKey, 포도송이 개인 최고는 pbCalc가 케이던스로 봐요. main(최대 파워)은 행운아 배지만 써요
   '미터': { label: 'RAW FLOW 페달', main: '최대 파워(W)', low: [], order: ['탄 시간(분)'].concat(SEC_C, [CAD_MAX, '평균 케이던스(rpm)'], SEC_P) },
   '힐타임': { label: 'RAW FLOW 스타트힐', main: '힐 타임(초)', low: ['힐 타임(초)'] },
   '게이트': { label: 'RAW FLOW 게이트', main: '반응 시간(초)', low: ['반응 시간(초)'] },
@@ -1830,6 +1830,12 @@ function shotKey(recs) {
   const who = k => new Set(recs.filter(o => typeof o.v[k] === 'number').map(o => o.rider)), all = who(CAD_MAX), five = who(SEC_C[0]);
   return five.size && [...all].every(r => five.has(r)) ? SEC_C[0] : all.size ? CAD_MAX : '';
 }
+// 결산의 페달 최고도 케이던스로. 그 전 기록과 견주려면 양쪽에 다 있는 숫자여야 해서, 예전 기록에 5초 최대가 없는 아이가 있으면 최대 케이던스
+function cadKey(recs, before) {
+  const k = shotKey(recs); if (k !== SEC_C[0]) return k;
+  const who = (l, n) => new Set(l.filter(o => typeof o.v[n] === 'number').map(o => o.rider)), old = who(before, CAD_MAX), old5 = who(before, k);
+  return [...who(recs, k)].every(r => !old.has(r) || old5.has(r)) ? k : CAD_MAX;
+}
 function shotData(d) {
   const out = [];
   const ORDER = ['미터', '힐타임', '게이트', '랩타임', 'BMX 트랙', '웨이트', '셔틀런', '폼'];
@@ -2076,6 +2082,8 @@ const FEST_BADGE = { newyear: '새해 첫 훈련', seollal: '명절 훈련', chu
 // 참석: 그 3시간 (앞뒤 1시간 여유) 안에 기록이 있는 선수
 const OFFICIAL_DOW = D.team.official.days, OFFICIAL_MIN = D.team.official.min, OFFICIAL_SPAN = D.team.official.hours * 3600e3, OFFICIAL_PAD = 3600e3;
 // 선수마다 그날 개인 최고(도구별 대표 항목)가 나온 날들 (첫 기록은 빼요). tools: 날마다 개인 최고가 나온 도구들
+// 페달은 5초 최대 케이던스로 봐요 (앞 기록에 5초 최대가 없으면 최대 케이던스끼리). PB_CAD 날까지는 예전처럼 최대 파워로도 세서, 이미 받은 금포도와 배지는 그대로예요
+const PB_CAD = '2026-12-23';
 let pbMemo = { ver: -1, m: null, tools: null };
 function pbDays() { pbCalc(); return pbMemo.m; }
 function pbCalc() {
@@ -2084,16 +2092,21 @@ function pbCalc() {
   for (const a of V.apps) {
     if (isRaceName(a.name)) continue;
     const k = (META[a.name] || {}).main; if (!k) continue;
-    const low = lowBetter(a.name, k), best = new Map();
+    const low = lowBetter(a.name, k), best = new Map(), ok = v => typeof v === 'number' && v > 0;
+    // 이 항목에서 그 아이의 앞 기록들보다 좋아졌는지: 1 좋아짐, 0 아님, null 견줄 앞 기록이 없음
+    const beat = (o, k) => {
+      const v = o.v[k]; if (!ok(v)) return null;
+      const bk = o.rider + '|' + k, b = best.get(bk), up = b == null || (low ? v < b : v > b);
+      if (up) best.set(bk, v);
+      return b == null ? null : up ? 1 : 0;
+    };
     for (const o of a.recs) {
-      const v = o.v[k]; if (typeof v !== 'number' || !(v > 0)) continue;
-      const b = best.get(o.rider);
-      if (b != null && (low ? v < b : v > b)) {
-        const dk = dayKey(o.at), tk = o.rider + '|' + dk;
-        if (!out.has(o.rider)) out.set(o.rider, new Set()); out.get(o.rider).add(dk);
-        if (!tools.has(tk)) tools.set(tk, new Set()); tools.get(tk).add(a.name);
-      }
-      if (b == null || (low ? v < b : v > b)) best.set(o.rider, v);
+      const dk = dayKey(o.at); let hit = beat(o, k);
+      if (a.name === '미터') { const c5 = beat(o, SEC_C[0]), cm = beat(o, CAD_MAX), c = c5 == null ? cm : c5; hit = dk < PB_CAD ? hit : dk === PB_CAD ? hit || c : c; }
+      if (!hit) continue;
+      const tk = o.rider + '|' + dk;
+      if (!out.has(o.rider)) out.set(o.rider, new Set()); out.get(o.rider).add(dk);
+      if (!tools.has(tk)) tools.set(tk, new Set()); tools.get(tk).add(a.name);
     }
   }
   pbMemo = { ver: appsVer, m: out, tools };
@@ -2461,7 +2474,7 @@ function recapPage() {
   const m = location.hash.match(/^#recap=([^&]+)&(\d{4})(?:-(\d{1,2}))?$/);
   if (!m) { if (window.DaeseRecap) window.DaeseRecap.close(); return; }
   const want = { r: decodeURIComponent(m[1]), y: +m[2], m: m[3] ? +m[3] - 1 : null };
-  if (!recapJs) recapJs = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'recap.js?v=12'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }).catch(() => { recapJs = null; D.toast('결산 화면을 열지 못했어요. 인터넷을 확인해 주세요.', 'bad'); });
+  if (!recapJs) recapJs = new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'recap.js?v=13'; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); }).catch(() => { recapJs = null; D.toast('결산 화면을 열지 못했어요. 인터넷을 확인해 주세요.', 'bad'); });
   recapJs.then(() => {
     const R = window.DaeseRecap; if (!R) return;
     // 예시(?demo)로 결산을 열면 리포트 예시와 같은 기록으로 바꿔요. 리포트에서 누른 아이가 결산에도 있게요
@@ -2472,7 +2485,7 @@ function recapPage() {
 const recapApi = {
   D, esc, META, lowBetter, isRaceName, dayKey, unit, bare, fmt, rr, BADGES,
   apps: () => V.apps.filter(a => !isRaceName(a.name)), demo: () => V.demo, races: () => raceRaw, ready: () => V.apps.length > 0,
-  badgesAt, badgeOk, isAdmin,
+  badgesAt, badgeOk, isAdmin, cadKey,
   shot(blob, name, note) {
     if (shotUrl) URL.revokeObjectURL(shotUrl);
     shotUrl = URL.createObjectURL(blob); shotFile = new File([blob], name, { type: 'image/png' });
