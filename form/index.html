@@ -241,7 +241,7 @@ details table{margin-top:6px}
 </main>
 
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=75"></script>
+<script src="../daese.js?v=76"></script>
 <script src="analysis.js?v=f4"></script>
 <script>
 'use strict';
@@ -792,7 +792,7 @@ async function loadRiders() {
 }
 async function addRider() {
   const before = DS.rider();
-  const r = await DS.pick({ title: '누구 영상이에요?', note: '팀 코드는 이 기기에서 한 번만 넣으면 돼요. 기록은 이니셜로만 저장돼요.' });
+  const r = await DS.pick({ title: '누구 영상이에요?' });
   if (r) cur = r; else if (before) DS.setRider(before);
   await loadRiders(); bodyLoad();
   if (V.res) rerun();

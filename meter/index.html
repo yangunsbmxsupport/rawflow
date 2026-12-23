@@ -57,6 +57,13 @@ main{flex:1;display:grid;gap:8px;padding:8px;
 #liveTag.off::before{display:none}
 #hint{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);max-width:calc(100% - 16px);width:max-content;text-align:center;font-size:13px;color:var(--ink);background:rgba(255,255,255,.78);border-radius:8px;padding:3px 10px}
 #hint:empty{display:none}
+#hint.tap{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+/* 처음 한 번: 센서가 하나도 없을 때만 보이는 첫 단추 두 개 */
+#first{position:absolute;left:0;right:0;bottom:0;padding:18px 8px 6px;text-align:center;background:linear-gradient(transparent,rgba(255,255,255,.85) 30%);cursor:default}
+#first[hidden]{display:none}
+#first p{margin:0 0 5px;font-size:13px;color:var(--ink);text-shadow:0 1px 3px #ffffff}
+#first div{display:flex;gap:8px;justify-content:center}
+#first button{min-height:42px;padding:0 14px;white-space:nowrap}
 #hint.up{bottom:52px}
 #demoBox{position:absolute;left:8px;right:8px;bottom:6px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.78);border-radius:10px;padding:4px 6px 4px 10px}
 #demoBox[hidden]{display:none}
@@ -103,6 +110,7 @@ input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
 #demoRpm{accent-color:var(--cad)}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px}
 .grid2 label{font-size:14px;margin-top:8px}
+.grid2 label:only-child{grid-column:1/-1}
 .grid2 input,.grid2 select{display:block;width:100%;margin-top:4px;min-height:44px;font:16px 'Noto Sans KR',sans-serif;background:#d9d9d9;color:var(--ink);border:1px solid #bbbbbb;border-radius:10px;padding:0 10px}
 .chk{display:flex;gap:10px;align-items:center;min-height:44px}
 .chk input{width:24px;height:24px;accent-color:var(--acc)}
@@ -169,6 +177,7 @@ main.kid .tile b{font-size:clamp(10px,min(22cqh,8cqw),13px)}
   <div id="pace">멈춤</div>
   <div id="tr"><span id="liveTag" class="off" hidden></span><span id="bal" hidden></span><div id="src"></div></div>
   <div id="hint"></div>
+  <div id="first" hidden><p id="firstMsg">페달을 한 번 돌려 센서를 깨우고 눌러요</p><div><button class="go" id="firstAdd">센서 연결</button><button id="firstDemo">센서 없이 해 보기</button></div></div>
   <div id="demoBox" hidden>
    <label for="demoRpm" id="demoLbl">체험 60</label>
    <input type="range" id="demoRpm" min="0" max="240" step="1">
@@ -192,25 +201,29 @@ main.kid .tile b{font-size:clamp(10px,min(22cqh,8cqw),13px)}
   <div class="row"><h2 style="flex:1;font-size:19px">센서·설정</h2><button id="closeSheet">닫기</button></div>
   <div class="box">
    <div class="row"><h2 style="flex:1">센서</h2><button class="go" id="addBtn">센서 추가</button></div>
-   <p class="note">크랭크를 돌려 센서를 깨운 뒤 센서 추가를 눌러요.</p>
+   <p class="note">페달을 돌려 센서를 깨운 뒤 센서 추가를 눌러요.</p>
    <details class="more"><summary>자세히</summary><p class="note"><b>파워미터</b>(아시오마 등)는 하나만 연결하면 실제 파워와 케이던스가 같이 나와요. 케이던스 센서와 속도 센서를 같이 쓰려면 한 번 더 눌러 하나 더 연결해요. 속도 센서가 없으면 케이던스와 기어비로 속도를 구해요.</p></details>
    <button class="link" id="anyBtn" hidden>기억한 센서 말고 다른 센서 보기</button>
-   <button class="link" id="allBtn">목록에 센서가 안 보이면 모든 기기 보기</button>
+   <button class="link" id="allBtn">센서가 목록에 안 보여요</button>
    <div id="sensors"></div>
   </div>
   <div class="box">
    <h2>라이더와 자전거</h2>
    <div class="grid2">
     <label>라이더 몸무게 (kg)<input type="number" id="wgt" inputmode="decimal" min="15" max="150" placeholder="예: 30"><small id="wgtNote" class="note" hidden></small></label>
+   </div>
+   <details class="fold" id="bikeFold"><summary>자전거 숫자 <small>몰라도 돼요</small></summary>
+   <div class="grid2">
     <label>자전거 무게 (kg)<input type="number" id="bike" inputmode="decimal" min="4" max="20"></label>
-    <label>체인링 이빨 수<input type="number" id="ring" inputmode="numeric" min="20" max="60"></label>
-    <label>코그 이빨 수<input type="number" id="cog" inputmode="numeric" min="9" max="30"></label>
+    <label>앞 톱니 수 (체인링)<input type="number" id="ring" inputmode="numeric" min="20" max="60"></label>
+    <label>뒤 톱니 수 (코그)<input type="number" id="cog" inputmode="numeric" min="9" max="30"></label>
     <label>타이어 크기 (앞뒤 같음)<select id="tire"><option value="20x1-1/8">20 x 1-1/8 (451)</option><option value="20x1-3/8">20 x 1-3/8 (451)</option><option value="20x1.5">20 x 1.5 (406)</option><option value="20x1.6">20 x 1.6 (406)</option><option value="20x1.75">20 x 1.75 (406)</option><option value="20x1.85">20 x 1.85 (406)</option><option value="20x2.0">20 x 2.0 (406)</option><option value="24x1.75">24 x 1.75 크루저 (507)</option></select></label>
-    <label>보정 (%)<input type="number" id="cal" inputmode="numeric" min="30" max="300"></label>
+    <label>파워 보정 (%)<input type="number" id="cal" inputmode="numeric" min="30" max="300"></label>
    </div>
    <label for="wheel" id="wheelLbl">바퀴 둘레</label>
    <input type="range" id="wheel" min="1000" max="2300" step="5">
-   <p class="note">파워미터가 없으면 이 값들로 파워를 어림잡아요.</p>
+   </details>
+   <p class="note">파워미터가 없으면 몸무게와 자전거 숫자로 파워를 어림잡아요.</p>
    <details class="more"><summary>자세히</summary><p class="note">평로라 기준으로 몸무게, 자전거 무게, 타이어 크기, 속도, 가속으로 파워를 어림잡아요. 타이어는 레이스 타이어에 적정 공기압이라고 보고 계산해요. 타이어 크기를 고르면 바퀴 둘레도 그 크기에 맞춰 바뀌고, 아래 막대로 더 맞출 수 있어요. 평로라 드럼 크기에 따라 실제와 차이가 나요. 파워미터 달린 자전거로 한 번 같은 속도로 타 보고, 값이 다르면 보정 %를 맞춰 주세요. 100보다 크면 파워가 커져요. 파워미터를 연결해 두면 이 어림 대신 파워미터 숫자를 그대로 써요 (몸무게는 체중당 파워에만 써요).</p></details>
   </div>
   <div class="box">
@@ -228,7 +241,7 @@ main.kid .tile b{font-size:clamp(10px,min(22cqh,8cqw),13px)}
  </div>
 </div>
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=75"></script>
+<script src="../daese.js?v=76"></script>
 <script src="../power.js?v=1"></script>
 <script src="fun.js?v=8"></script>
 <script>
@@ -335,14 +348,19 @@ function warn(html) { $('warnText').innerHTML = html; $('warn').hidden = !html; 
 
 function setupBanner() {
   if (!bt) {
-    warn(isApple
-      ? '<b>아이폰·아이패드의 사파리와 크롬은 블루투스 센서 연결을 지원하지 않아요.</b> App Store에서 <b>Bluefy</b> 같은 블루투스 지원 브라우저 앱을 받아 이 주소를 열어 주세요. 센서 없이 둘러보려면 오른쪽 위 센서·설정에서 체험 모드를 켜요.'
-      : '<b>이 브라우저는 블루투스 센서 연결을 지원하지 않아요.</b> 안드로이드 휴대폰, PC, 맥의 <b>크롬</b>이나 <b>엣지</b>에서 열어 주세요. 센서 없이 둘러보려면 오른쪽 위 센서·설정에서 체험 모드를 켜요.');
-    $('addBtn').disabled = true; $('allBtn').hidden = true;
+    // 안 되는 까닭보다 할 일을 먼저: 어느 앱을 받아서, 주소를 복사해 거기서 열기
+    warn((isApple
+      ? '<b>아이폰·아이패드는 Bluefy 앱에서 열어야 센서가 붙어요.</b><br>App Store에서 <b>Bluefy</b>를 받고, 주소를 복사해 그 앱에 붙여 넣어요.'
+      : '<b>크롬에서 열어야 센서가 붙어요.</b><br>안드로이드 폰·PC·맥의 <b>크롬</b>에 이 주소를 붙여 넣어요.') + ' <button type="button" id="copyUrl">주소 복사</button>');
+    $('copyUrl').onclick = async () => {
+      const u = location.href.split(/[?#]/)[0];
+      try { await navigator.clipboard.writeText(u); DS.toast('주소를 복사했어요 ✓', 'ok'); } catch (e) { prompt('이 주소를 길게 눌러 복사해요', u); }
+    };
+    $('addBtn').disabled = true; $('allBtn').hidden = true; $('firstAdd').hidden = true;
     return;
   }
   if (!window.isSecureContext) { warn('<b>https 주소에서만 블루투스가 돼요.</b> 깃허브 페이지 주소(https://…github.io)로 열어 주세요.'); }
-  else if (inFrame) { warn('미리보기 창 안에서는 센서 연결이 막힐 수 있어요. 체험 모드로 둘러보고, 실제 연결은 깃허브 페이지에 올린 주소를 크롬에서 열어 해요.'); }
+  else if (inFrame) { warn('이 창 안에서는 센서가 안 붙을 수 있어요. 크롬에서 바로 열어요.'); }
   if (bt.getAvailability) bt.getAvailability().then(ok => { if (!ok) $('bt').textContent = '블루투스가 꺼져 있어요'; }).catch(() => {});
 }
 
@@ -393,9 +411,9 @@ async function pick(mode) {
   try { device = await bt.requestDevice(opt); }
   catch (e) {
     if (e && e.name === 'NotFoundError') return; // 사용자가 취소
-    if (e && e.name === 'SecurityError') { warn('<b>이 화면에서는 블루투스가 막혀 있어요.</b> 깃허브 페이지에 올린 주소를 크롬에서 직접 열어 주세요.'); return; }
+    if (e && e.name === 'SecurityError') { warn('<b>이 화면에서는 블루투스가 막혀 있어요.</b> 크롬에서 바로 열어 주세요.'); return; }
     // 블루파이(아이폰)는 목록을 그냥 닫거나 아무것도 못 찾으면 숫자(예: 2)만 돌려줘요. 그때는 할 일을 알려 줘요
-    if (!e || typeof e !== 'object' || !e.message) { warn('<b>센서를 찾지 못했어요.</b> 크랭크를 계속 돌려 센서를 깨운 채로 센서 추가를 다시 눌러 주세요. 그래도 목록이 비어 있으면 센서를 쓰는 다른 앱(가민 커넥트, 즈위프트 등)과 시계 연결을 끄고, 브라우저 앱을 완전히 닫았다가 다시 열어 주세요.'); return; }
+    if (!e || typeof e !== 'object' || !e.message) { warn('<b>센서를 찾지 못했어요.</b> 페달을 계속 돌리면서 다시 눌러 주세요. 그래도 없으면 센서를 쓰는 다른 앱(가민 커넥트, 즈위프트 등)과 시계를 끄고 다시 해요.'); return; }
     warn('센서를 고르지 못했어요: ' + esc(e.message));
     return;
   }
@@ -645,7 +663,7 @@ function show() {
   if (S.bal != null) $('bal').textContent = `좌 ${S.bal} : 우 ${100 - S.bal}`;
   $('clock').textContent = clock(S.elapsed);
   $('recstate').textContent = S.rec ? '기록 중' : S.elapsed > 0 ? '일시정지' : '기록 전';
-  const rb = $('recBtn'); rb.textContent = S.rec ? '일시정지' : S.elapsed > 0 ? '이어서' : '시작'; rb.className = S.rec ? '' : 'go';
+  const rb = $('recBtn'); rb.textContent = S.rec ? '일시정지' : S.elapsed > 0 ? '이어서' : '시작'; const none = noSensor(); rb.className = S.rec || none ? '' : 'go';   // 센서가 없을 땐 주황은 '센서 연결' 하나만
   $('endBtn').disabled = !(S.elapsed > 0);
   const m = +cfg.wgt;
   const items = [
@@ -665,23 +683,31 @@ function show() {
   $('stats').classList.toggle('six', hideSpd);
   $('stats').innerHTML = items.map(([a, b]) => `<div class="st"><span>${a}</span><b${b.indexOf(' ') > 3 ? ' class="long"' : ''}>${b}</b></div>`).join('');
   trBottom = $('tr').offsetHeight ? $('tr').offsetTop + $('tr').offsetHeight : 0;
-  const linked = [...sensors.values()].some(s => s.state === 'connected');
+  const linked = [...sensors.values()].some(s => s.state === 'connected'), ok = [...sensors.values()].some(s => s.state === 'connected' && s.ok), wait = !linked && [...sensors.values()].some(s => s.state === 'connecting');
+  $('first').hidden = !none;
+  $('firstMsg').hidden = !bt;
   $('hint').classList.toggle('up', !$('demoBox').hidden);
   $('hint').textContent = S.oneSide === 'cut' ? '한쪽 페달 신호가 끊겼어요. 다시 오면 이어서 재요 (그동안은 평균 파워에 안 넣어요)'
     : S.oneSide ? '아시오마 한쪽 페달 힘만 오고 있어요. 듀오라면 센서·설정에서 반대쪽 페달(이름 끝 L·R 다른 쪽)도 잡아요'
-    : !(m > 0) && !S.real ? '오른쪽 위 센서·설정에서 몸무게를 넣거나 파워미터를 연결하면 파워가 나와요'
-    : cfg.demo || linked ? '' : '오른쪽 위 센서·설정에서 센서를 연결하거나 체험 모드를 켜요';
+    : none ? ''
+    : wait && !cfg.demo ? '센서를 찾는 중이에요. 페달을 돌려 주세요'
+    : linked && !ok && !cfg.demo ? '연결됐어요! 페달을 돌려 보세요'
+    : !(m > 0) && !S.real ? '여기를 눌러 몸무게를 넣으면 파워도 나와요'
+    : !linked && !cfg.demo ? '센서가 떨어졌어요. 오른쪽 위 센서·설정에서 다시 연결해요' : '';
+  $('hint').classList.toggle('tap', $('hint').textContent.startsWith('여기를'));
   if (!$('sheet').hidden) for (const s of sensors.values()) if (s.hasCP && s.raw) { const el = document.querySelector(`[data-raw="${CSS.escape(s.device.id)}"]`); if (el) el.textContent = `이 기기가 보낸 파워 ${s.raw.w} W · 받은 신호 ${s.raw.n}번`; }
   drawGraph();
 }
 
+// 센서를 하나도 안 붙였고 체험도 아닌 첫 화면 (여기서만 첫 단추 두 개가 보여요)
+const noSensor = () => !cfg.demo && !S.rec && !(S.elapsed > 0) && ![...sensors.values()].some(s => s.state === 'connected' || s.state === 'connecting');
 function render() {
   const list = [...sensors.values()];
   senBtns();
   $('sensors').innerHTML = list.map(s => {
     const parts = [s.kind ? (s.hasCP ? s.kind : s.kind + ' 센서') : '센서'];
     if (s.state === 'connected') parts.push(s.ok ? '연결됨 ✓' : '연결됨 · 페달을 돌려 보세요');
-    else if (s.state === 'connecting' && s.ever) parts.push('잠깐 끊김 · 크랭크를 돌리면 다시 붙어요');
+    else if (s.state === 'connecting' && s.ever) parts.push('잠깐 끊김 · 페달을 돌리면 다시 붙어요');
     if (s.battery != null) parts.push('배터리 ' + s.battery + '%');
     const btn = s.state === 'connected' ? '<button data-id="ID">끊기</button>'
       : s.state === 'connecting' ? '<button data-id="ID">연결 중… (취소)</button>'
@@ -873,7 +899,8 @@ let kidView = !!store.get('kid', false);
 const mainEl = document.querySelector('main');
 mainEl.classList.toggle('kid', kidView);
 $('stage').addEventListener('click', e => {
-  if (e.target.closest('button,input,label,a,select,#demoBox,#tr')) return;
+  if (e.target.closest('button,input,label,a,select,#demoBox,#tr,#first')) return;
+  if (e.target.id === 'hint' && e.target.classList.contains('tap')) { sheet.hidden = false; $('wgt').focus(); return; }   // 몸무게 칸으로 바로 가요
   kidView = !kidView; store.set('kid', kidView); mainEl.classList.toggle('kid', kidView);
   DS.toast(kidView ? '아이 화면이에요. 그림을 다시 누르면 원래대로 돌아가요' : '원래 화면으로 돌아왔어요');
 });
@@ -975,6 +1002,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 window.addEventListener('pagehide', quietSend);
 
 $('recBtn').addEventListener('click', async () => {
+  if (noSensor()) { DS.toast(bt ? '먼저 센서 연결을 눌러 센서를 붙여요. 구경만 하려면 센서 없이 해 보기를 눌러요.' : '이 브라우저에서는 센서가 안 붙어요. 센서 없이 해 보기로 둘러볼 수 있어요.'); return; }
   if (!S.rec && DS.configured && !DS.rider() && !askedRider) {
     askedRider = true;
     await chooseRider({ title: '누가 타나요?', skipLabel: '이니셜 없이 타기 (저장 안 함)' });
@@ -1005,6 +1033,8 @@ $('endBtn').addEventListener('click', async () => {
 $('riderBtn').addEventListener('click', () => chooseRider());
 DS.kidBar($('kids'), riderLabel, { locked: () => S.rec ? '기록 중에는 아이를 바꿀 수 없어요. 종료를 먼저 눌러요.' : '' });
 $('addBtn').addEventListener('click', () => pick());
+$('firstAdd').addEventListener('click', () => pick());
+$('firstDemo').addEventListener('click', () => { demo.checked = true; demo.dispatchEvent(new Event('change')); show(); DS.toast('체험이에요. 아래 막대를 움직이고 시작을 눌러 보세요. 저장은 안 돼요.'); });
 $('anyBtn').addEventListener('click', () => pick('any'));
 $('allBtn').addEventListener('click', () => pick('all'));
 const wheel = $('wheel'), demo = $('demo'), demoRpm = $('demoRpm');
@@ -1066,6 +1096,8 @@ try { if (sessionStorage.getItem('daese_sheet') === '1') sheet.hidden = false; }
 new MutationObserver(() => { try { sessionStorage.setItem('daese_sheet', sheet.hidden ? '' : '1'); } catch (e) {} }).observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
 $('warnClose').addEventListener('click', () => { $('warn').hidden = true; });
 
+// 자전거 숫자를 펼쳐 쓰는 기기는 다음에도 펼친 채로 보여요
+if (DS.folds) DS.folds('meter');
 syncCfg();
 profReady = true;
 riderLabel();

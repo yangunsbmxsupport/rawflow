@@ -205,7 +205,7 @@ body.tab-iv #shMain,body:not(.tab-iv) #ivMain{display:none!important}
 </main>
 
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=75"></script>
+<script src="../daese.js?v=76"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -730,7 +730,7 @@ async function loadRiders() {
 }
 async function addRider() {
   const before = DS.rider();
-  const r = await DS.pick({ title: '누가 뛰어요?', note: '팀 코드는 이 기기에서 한 번만 넣으면 돼요. 기록은 이니셜로만 저장돼요.' });
+  const r = await DS.pick({ title: '누가 뛰어요?' });
   if (r) { if (!sel.includes(r)) sel = sel.concat(r); sv(K_SEL, sel); }
   else if (before) DS.setRider(before);
   await loadRiders();

@@ -248,7 +248,7 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
  </div>
 </main>
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=75"></script>
+<script src="../daese.js?v=76"></script>
 <script src="videos.js"></script>
 <script>
 {
@@ -274,16 +274,12 @@ const mockFs = () => Math.min(34, Math.round((mockSm || mockLogo ? 138 : 180) / 
 const mockTitle = () => (mockLogo ? `<img src="${mockLogo}" alt="" style="height:1.12em;width:auto;vertical-align:-.2em;margin-right:.1em">` : '') + mockBig + (mockSm ? `<small style="font-size:.38em;letter-spacing:.06em;margin-left:.14em">${mockSm}</small>` : '');
 const homeScr = me => `<div class="bd home"><div class="row" style="align-items:flex-end"><div style="min-width:0"><h1 style="font-size:${mockFs()}px;white-space:nowrap">${mockTitle()}</h1><div class="dim" style="font-size:9px">${Daese.team.subtitle}</div></div><span style="margin-left:auto;align-self:flex-start;white-space:nowrap;border:1px solid #aaaaaa;border-radius:99px;color:#0b0b0b;padding:2px 6px;font:700 8px/1.2 sans-serif">? 사용법 보기</span></div>
  <div class="row" style="align-items:center;gap:4px"><span class="dim" style="font-size:8px">우리 아이</span>${me ? `<span class="me set">${me}</span><span class="me" style="border-style:dashed;color:#595959">+ 아이</span>` : `<span class="me" id="me" style="border-color:#aaaaaa;color:#0b0b0b">+ 내 이니셜</span>`}</div>
- <div class="hbox"><div class="hh">훈련 도구</div><div class="hg">${[['meter', '페달'], ['hilltime', '스타트힐'], ['gate', '게이트'], ['laptime', '랩타임'], ['form', '자세'], ['weight', '웨이트'], ['meter', '단체 화면'], ['randomgate', '랜덤게이트'], ['interval', '엔진']].map(([i, t]) => `<div class="hc"><span class="ic">${MK(i)}</span><b>${t}</b></div>`).join('')}</div>
+ <div class="hbox"><div class="hh">훈련 도구</div><div class="hg">${[['meter', '페달'], ['hilltime', '스타트힐'], ['gate', '게이트'], ['laptime', '랩타임'], ['form', '자세'], ['weight', '웨이트'], ['meter', '단체 화면'], ['randomgate', '랜덤게이트'], ['interval', '엔진']].map(([i, t]) => `<div class="hc" id="h${t.replace(' ', '')}"><span class="ic">${MK(i)}</span><b>${t}</b></div>`).join('')}</div>
 </div>
- <div class="hbox"><div class="hh">보드 <span class="dim" style="font:400 8px sans-serif">도구로 잰 건 저절로 모여요</span></div><div class="hp h3"><div class="hc hb"><span class="ic">${MK('board')}</span><b>훈련 기록</b></div><div class="hc"><span class="ic">${MK('report')}</span><b>리포트</b></div><div class="hc"><span class="ic">${MK('race')}</span><b>경기 실적</b></div></div></div></div>`;
+ <div class="hbox"><div class="hh">보드 <span class="dim" style="font:400 8px sans-serif">도구로 잰 건 저절로 모여요</span></div><div class="hp h3"><div class="hc hb" id="h훈련기록"><span class="ic">${MK('board')}</span><b>훈련 기록</b></div><div class="hc"><span class="ic">${MK('report')}</span><b>리포트</b></div><div class="hc"><span class="ic">${MK('race')}</span><b>경기 실적</b></div></div></div></div>`;
 const pickPop = (code, list, on, typed, pf) => `<div class="shade"></div><div class="pop"><h3>이 기기로 누가 타나요?</h3>
- <div class="dim" style="font-size:9px">한 번 고르면 모든 RAW FLOW 도구에 똑같이 적용돼요.</div>
- <div class="dim">팀 코드</div>${fld('', `<span id="codeV"${typed ? ' class="typed"' : ''}>${code}</span>`, 'code')}
- <div class="dim">이니셜 고르기</div>${list ? chips(on) : '<div class="dim" style="font-size:9px">팀 코드를 넣고 확인을 누르면 명단이 나와요.</div>'}
- <div class="dim">이니셜 쓰기 <span style="font-size:8px">(새 아이는 관리자 폰에서만 넣어요)</span></div>${fld('', '<span class="dim">예: HGD</span>')}
- ${on ? `<div class="bx" id="prof"><h4>아이 정보 <span class="dim">${on} · ${pf ? '3칸 채움' : '비어 있음'}</span></h4><div class="row">${fld('무게', pf ? '32 kg' : '<span class="dim">kg</span>')}${fld('기어', pf ? '40·16' : '<span class="dim">-</span>')}</div></div>` : ''}
- <div class="row" style="justify-content:flex-end"><span class="bt" style="flex:none">닫기</span><span class="bt go" id="ok" style="flex:none">확인</span></div></div>`;
+ ${list ? `<div class="dim" style="font-size:9px">이니셜을 누르고 확인을 눌러요.</div>${chips(on)}${on ? `<div class="bx" id="prof"><h4>몸무게·자전거 <span class="dim">${on} · ${pf ? '3칸 채움' : '비어 있음'}</span></h4>${pf ? `<div class="row">${fld('무게', '32 kg')}${fld('톱니', '40·16')}</div>` : ''}</div>` : ''}` : `<div class="dim" style="font-size:9px">팀이 같이 쓰는 코드예요. 한 번만 넣으면 돼요.</div><div class="dim">팀 코드</div>${fld('', `<span id="codeV"${typed ? ' class="typed"' : ''}>${code}</span>`, 'code')}`}
+ <div class="row" style="justify-content:flex-end"><span class="bt" style="flex:none">닫기</span><span class="bt go" id="ok" style="flex:none">${list ? '확인' : '다음'}</span></div></div>`;
 
 // RAW FLOW 단체 화면 (센서 여러 개)
 const liveTile = (r, w, rpm, q) => `<div class="tile"><b>${r}</b><span class="num">${w}</span><i>W</i><div class="dim" style="font-size:8px">${rpm} rpm · <span style="color:${q === '느림' ? '#853800' : '#1f8444'}">신호 ${q}</span></div></div>`;
@@ -302,21 +298,21 @@ const rideRep = rows => `<div class="shade"></div><div class="sheet"><h3>이번�
 // RAW FLOW 페달
 const meterScr = o => `${hd('페달', 'meter', '센서·설정')}<div class="bd">
  <div class="tiles"><div class="tile"><b>케이던스</b><span class="num" id="cad">${o.cad || '--'}</span><i>rpm</i></div><div class="tile"><b>예상 파워 3초</b><span class="num" id="pow">${o.pow || '--'}</span><i>W</i></div></div>
- <div class="bx" style="text-align:center">${crankSvg}<div class="dim" id="pace">${o.pace || '멈춤'}</div></div>
+ <div class="bx" style="text-align:center">${crankSvg}<div class="dim" id="pace">${o.pace || '멈춤'}</div>${o.first ? `<div style="margin-top:5px">${bt('센서 연결', 'first', 'go wide')}</div>` : ''}${o.hint ? `<div id="mHint" style="font-size:9px;margin-top:4px${o.tapHint ? ';text-decoration:underline' : ''}">${o.hint}</div>` : ''}</div>
  <div class="bx" style="height:54px;position:relative;overflow:hidden"><h4>최근 1분 <i style="color:var(--acc)">파워</i></h4><svg viewBox="0 0 200 30" width="100%" height="30" preserveAspectRatio="none"><path id="graph" d="M0 30" stroke="#f26a00" stroke-width="2" fill="none"/></svg></div>
- <div class="row" style="background:#f3f3f3;border-radius:9px;padding:6px"><span class="bt" id="who" style="flex:none">${o.who || '누구?'}</span><span class="dim" id="recst" style="display:none">${o.st || '기록 전'}</span><b class="num" style="font-size:18px;margin-left:auto;white-space:nowrap" id="clock">${o.clock || '00:00'}</b><span class="bt go" id="rec" style="flex:none">${o.rec || '시작'}</span><span class="bt" id="end" style="flex:none${o.rec ? '' : ';opacity:.4'}">종료</span></div>
+ <div class="row" style="background:#f3f3f3;border-radius:9px;padding:6px"><span class="bt" id="who" style="flex:none">${o.who || '누구?'}</span><span class="dim" id="recst" style="display:none">${o.st || '기록 전'}</span><b class="num" style="font-size:18px;margin-left:auto;white-space:nowrap" id="clock">${o.clock || '00:00'}</b><span class="bt${o.first ? '' : ' go'}" id="rec" style="flex:none">${o.rec || '시작'}</span><span class="bt" id="end" style="flex:none${o.rec ? '' : ';opacity:.4'}">종료</span></div>
 </div>`;
 const meterSheet = (connected, spin) => `<div class="shade"></div><div class="sheet"><div class="row"><h3 style="flex:1">센서·설정</h3><span class="bt" id="close" style="flex:none">닫기</span></div>
  <div class="bx"><h4>센서 <i></i></h4>${connected ? `<div class="list"><div><span>CADENCE 2134</span><span id="ck" style="color:${spin ? '#853800' : '#0f7532'}">${spin ? '연결됨 · 페달을 돌려 보세요' : '연결됨 ✓'}</span></div>${spin ? '' : '<div><span>SPEED 8812</span><span style="color:#0f7532">연결됨 ✓</span></div>'}</div>` : '<div class="dim">아직 연결한 센서가 없어요.</div>'}
- <div style="margin-top:6px">${bt(connected ? 'ABC 센서 추가' : '센서 추가', 'add', 'go wide')}</div><div class="dim" style="font-size:8px;margin-top:4px">목록에 센서가 안 보이면 <u>모든 기기 보기</u></div></div>
- <div class="bx"><h4>라이더와 자전거</h4><div style="display:flex;flex-direction:column;gap:4px">${fld('라이더 몸무게 (kg)', connected ? '32' : '', 'kg')}${fld('자전거 무게 (kg)', connected ? '8.5' : '')}${fld('체인링 · 코그', connected ? '40 · 16' : '')}${fld('타이어 크기', connected ? '20 x 1.75 (406)' : '')}</div></div></div>`;
+ <div style="margin-top:6px">${bt(connected ? 'ABC 센서 추가' : '센서 추가', 'add', 'go wide')}</div><div class="dim" style="font-size:8px;margin-top:4px"><u>센서가 목록에 안 보여요</u></div></div>
+ <div class="bx"><h4>라이더와 자전거</h4><div style="display:flex;flex-direction:column;gap:4px">${fld('라이더 몸무게 (kg)', connected ? '32' : '', 'kg')}${fld('자전거 숫자 <span style="font-size:8px">몰라도 돼요</span>', '▾')}</div></div></div>`;
 
 // RAW FLOW 스타트힐
 const htScr = o => `${hd('스타트힐', 'hilltime', '설정')}<div class="bd">
  <div class="cam" id="cam"><span class="tag">${o.camTag || '카메라 · 초당 60장'}</span><div class="pline" id="line" style="left:${o.line || 70}%"></div><div class="rider" id="rider" style="left:110%;top:58px">🚴</div>${bubble}</div>
  ${o.timer !== undefined ? `<div class="giant" id="timer">${o.timer}</div>` : ''}
  ${o.on ? `<div class="row">${bt('준비', 'arm', 'go wide')}${bt('손으로 출발', 'hand', 'wide')}</div>` : bt('카메라·마이크 켜기', 'start', 'go wide')}
- <div class="bx"><h4>다음 라이더</h4>${chips(o.who)}</div>
+ <div class="bx"><h4>누가 타요?</h4>${chips(o.who)}</div>
  <div class="bx"><h4>오늘 기록</h4><div class="list" id="runs">${o.runs || '<span class="dim">아직 기록이 없어요.</span>'}</div></div>
 </div>`;
 const hill = `<svg viewBox="0 0 240 200" width="100%" height="100%"><rect width="240" height="200" fill="#dfe8f2"/><path d="M0 60 L60 60 L170 150 L240 150 L240 200 L0 200 Z" fill="#d5c7b5"/><rect x="40" y="42" width="24" height="18" fill="#f26a00"/><text x="52" y="36" fill="#000000" font-size="11" text-anchor="middle" font-family="Noto Sans KR">게이트</text><path d="M200 112 L200 150" stroke="#f26a00" stroke-width="3" stroke-dasharray="4 3"/><text x="200" y="104" fill="#f26a00" font-size="11" text-anchor="middle" font-family="Noto Sans KR">결승선</text><rect x="214" y="124" width="12" height="20" rx="3" fill="#000000"/><text x="220" y="170" fill="#000000" font-size="11" text-anchor="middle" font-family="Noto Sans KR">📱 폰</text><text x="110" y="92" font-size="26">🚴</text></svg>`;
@@ -327,7 +323,7 @@ const gateScr = o => `${hd('게이트', 'gate', '설정')}<div class="bd">
  <div class="lights" id="lights"><i></i><i></i><i></i><i></i></div>
  ${o.res ? `<div class="giant" id="res">${o.res}</div>` : ''}
  ${o.on ? bt('출발 신호', 'go', 'go wide') : bt('카메라 켜기', 'on', 'go wide')}
- <div class="bx"><h4>다음 라이더</h4>${chips(o.who)}</div>
+ <div class="bx"><h4>누가 타요?</h4>${chips(o.who)}</div>
 </div>`;
 
 // RAW FLOW 랩타임
@@ -337,13 +333,13 @@ const ltScr = o => `${hd('랩타임', 'laptime', '설정')}${ltTabs(0)}<div clas
  ${o.clock !== undefined ? `<div class="giant" id="clock">${o.clock}</div>` : ''}
  ${o.on ? `<div class="row">${bt(o.main || '준비', 'main', 'go wide')}${bt(o.stop || '취소', 'stop', 'wide')}</div>` : bt('카메라 켜기', 'start', 'go wide')}
  ${o.pl !== undefined ? `<div class="bx"><h4>장소 <i style="font-style:normal;font-weight:400;color:${o.pl < 0 ? 'var(--acc)' : '#595959'}">${o.pl < 0 ? '오늘 탈 곳을 고르면 저장해요' : '고른 곳 기록으로 저장해요'}</i></h4><div class="ch" id="pls">${((window.Daese && Daese.team.roadVenues) || ['대전 펌프트랙', '세종 경기장 일반 도로', '기타']).map((v, i) => `<span id="pl${i}" class="all${i === o.pl ? ' on' : ''}">${v}</span>`).join('')}</div></div>` : ''}
- ${o.laps !== undefined ? `<div class="bx"><h4>바퀴 기록 <i id="best">${o.best || ''}</i></h4><div class="list" id="laps">${o.laps || '<span class="dim">아직 바퀴가 없어요.</span>'}</div></div>` : `<div class="bx"><h4>다음 라이더</h4>${chips(o.who)}</div>`}
+ ${o.laps !== undefined ? `<div class="bx"><h4>바퀴 기록 <i id="best">${o.best || ''}</i></h4><div class="list" id="laps">${o.laps || '<span class="dim">아직 바퀴가 없어요.</span>'}</div></div>` : `<div class="bx"><h4>누가 타요?</h4>${chips(o.who)}</div>`}
 </div>`;
 // BMX 트랙: 출발 폰(게이트 옆) + 결승 폰(결승선 옆)
 const trkScr = o => `${hd('랩타임', 'laptime', '설정')}${ltTabs(1)}<div class="bd">
  ${o.pick ? `<div class="bx"><h4>이 폰은 어디에 둬요?</h4><div class="row">${bt('출발 폰', 'pS', 'wide')}${bt('결승 폰', 'pF', 'wide')}</div></div>` : ''}
  ${o.role ? `<div class="bx"><b style="font-size:12px">${o.role}</b><div style="font-size:10px;color:${o.linked ? '#1ca43e' : '#595959'}" id="conn">${o.linked || '상대 폰을 기다려요'}</div></div>` : ''}
- ${o.start ? `<div class="bx">${bt(o.sig ? '멈추기' : '출발 신호 틀기', 'sig', o.sig ? 'wide' : 'go wide')}<div style="font-size:11px;text-align:center;margin-top:6px" id="mst">${o.sig || '이 폰이 랜덤게이트 소리를 내고, 긴 삐 순간에 출발해요'}</div><div style="margin-top:6px">${bt('지금 출발', 'goNow', 'wide')}</div></div><div class="bx"><h4>다음 라이더</h4>${chips(o.who)}</div>` : ''}
+ ${o.start ? `<div class="bx">${bt(o.sig ? '멈추기' : '출발 신호 틀기', 'sig', o.sig ? 'wide' : 'go wide')}<div style="font-size:11px;text-align:center;margin-top:6px" id="mst">${o.sig || '이 폰이 랜덤게이트 소리를 내고, 긴 삐 순간에 출발해요'}</div><div style="margin-top:6px">${bt('지금 출발', 'goNow', 'wide')}</div></div><div class="bx"><h4>누가 타요?</h4>${chips(o.who)}</div>` : ''}
  ${o.fin ? `<div class="cam" id="cam" style="height:110px"><div class="band" id="band" style="left:50%"></div><div class="rider" id="rider" style="left:-20%;top:40px">🚴</div>${bubble}</div><div class="giant" id="clock" style="text-align:center;${o.res ? 'color:var(--acc)' : 'color:#0099bf'}">${o.clock || '0.00'}</div><div class="bx"><h4>경기장</h4><div class="ch">${((window.Daese && Daese.team.trackVenues) || ['강화', '세종', '양양']).slice(0, 4).map((v, i) => `<span${i === 1 ? ' class="on"' : ''}>${v}</span>`).join('')}</div></div>` : ''}
 </div>`;
 const lapRow = (n, t) => `<div><span>${n}바퀴</span><b>${t}</b></div>`;
@@ -424,8 +420,8 @@ const G = {
  setup: {
   tab: '처음 한 번', ti: '1', title: '처음 한 번', href: '../', open: '첫 화면에서 해 보기',
   what: '폰마다 한 번만 하면 돼요.',
-  do: [['첫 화면에서 <b>+ 내 이니셜</b>을 누르고 <b>팀 코드</b>를 넣어요.', 3], ['명단에서 <b>내 이니셜</b>을 눌러요.', 2], ['<b>확인</b>을 눌러요. 위에 내 이니셜이 보이면 끝!', 2]],
-  need: '코치님께 받은 팀 코드',
+  do: [['첫 화면에서 <b>+ 내 이니셜</b>을 누르고 <b>팀 코드</b>를 넣고 <b>다음</b>을 눌러요.', 3], ['명단에서 <b>내 이니셜</b>을 눌러요.', 2], ['<b>확인</b>을 눌러요. 위에 내 이니셜이 보이면 끝!', 2]],
+  need: `팀 코드 (모르면 ${Daese.team.leader}께 물어봐요)`,
   more: [
    ['명단에 내 이니셜이 없어요', `${Daese.team.leader}께 넣어 달라고 말해요.`],
    ['아이가 둘이에요', '첫 화면의 <b>+ 아이</b>로 한 명 더 넣어요. 이니셜을 누르면 바뀌어요.'],
@@ -437,33 +433,51 @@ const G = {
   steps: [
    { say: '<b>+ 내 이니셜</b> 누르기', s: homeScr(), tap: '#me' },
    { say: '<b>팀 코드</b> 넣기', s: homeScr() + pickPop('', false, '', true), tap: '#code', fx: c => c.type('#codeV', '••••••') },
-   { say: '<b>확인</b> 누르기', s: homeScr() + pickPop('••••••', false), tap: '#ok', fx: c => c.later(() => c.swap(homeScr() + pickPop('••••••', true)), 500) },
+   { say: '<b>다음</b> 누르기', s: homeScr() + pickPop('••••••', false), tap: '#ok', fx: c => c.later(() => c.swap(homeScr() + pickPop('••••••', true)), 500) },
    { say: '<b>내 이니셜</b> 누르기', s: homeScr() + pickPop('••••••', true), tap: '#rABC', fx: c => c.on('#rABC') },
-   { say: '몸무게·기어 넣기 (비워도 돼요)', s: homeScr() + pickPop('••••••', true, 'ABC'), tap: '#prof', fx: c => c.later(() => c.swap(homeScr() + pickPop('••••••', true, 'ABC', false, true)), 900), ms: 5200 },
+   { say: '몸무게·자전거 (안 넣어도 돼요)', s: homeScr() + pickPop('••••••', true, 'ABC'), tap: '#prof', fx: c => c.later(() => c.swap(homeScr() + pickPop('••••••', true, 'ABC', false, true)), 900), ms: 5200 },
    { say: '<b>확인</b> 누르기', s: homeScr() + pickPop('••••••', true, 'ABC', false, true), tap: '#ok' },
    { say: '내 이니셜이 보이면 끝!', s: homeScr('ABC'), ms: 3400 }
+  ]
+ },
+ first: {
+  tab: '첫날은 이것만', ti: '2', title: '첫날은 이것만', href: '../', open: '첫 화면에서 해 보기',
+  what: '처음 온 날은 이 세 가지면 충분해요.',
+  do: [['<b>랜덤게이트</b>에서 <b>출발 신호</b>를 눌러 봐요. 준비할 게 없어요.', 2], ['<b>스타트힐</b>에서 카메라를 켜고, 이니셜을 고르고, <b>준비</b>를 눌러요.', 3], ['<b>훈련 기록</b>에서 아이들 기록을 봐요. 저절로 모여 있어요.', 2]],
+  more: [
+   ['나머지 도구는요?', '필요한 날에 위에서 하나씩 골라 봐요.'],
+   ['잘못 누를까 봐 걱정돼요', '눌러 봐도 괜찮아요. 보드에 저장된 기록은 관리자만 지울 수 있어요.']
+  ],
+  steps: [
+   { say: '<b>랜덤게이트</b> 누르기', s: homeScr('ABC'), tap: '#h랜덤게이트' },
+   { say: '<b>출발 신호</b> 누르고, 긴 <b>삐</b>에 출발!', s: rgScr({}), tap: '#go', fx: c => { c.later(() => c.bub('Riders ready. Watch the gate.', 1300), 300); [2000, 2400, 2800, 3200].forEach((ms, j) => c.later(() => { c.lights(j + 1); if (j === 3) { const e = c.$('#rgSt'); e.textContent = '출발!'; e.style.color = '#1ca43e'; } }, ms)); }, ms: 5400 },
+   { say: '결승선 옆에 폰 세우고 카메라 켜기', s: htScr({}), tap: '#start' },
+   { say: '이니셜 고르고 <b>준비</b> 누르기', s: htScr({ on: 1, line: 45 }), tap: '#rABC', fx: c => { c.on('#rABC'); c.later(() => c.tapAt('#arm'), 1200); }, ms: 3400 },
+   { say: '긴 <b>삐</b>에 출발! 저절로 재요', s: htScr({ on: 1, line: 45, who: 'ABC', timer: '0.00', camTag: '긴 삐 기다리는 중' }), fx: c => c.hillRun(), ms: 6800 },
+   { say: '첫 화면에서 <b>훈련 기록</b> 누르기', s: homeScr('ABC'), tap: '#h훈련기록' },
+   { say: '모두의 기록이 모여 있어요', s: boardScr({ tab: '스타트힐', chart: rank() }), ms: 3400 }
   ]
  },
  meter: {
   tab: '페달', ic: 'meter', title: 'RAW FLOW 페달', href: '../meter/', open: 'RAW FLOW 페달 열기',
   what: '평로라에서 페달 밟는 힘(파워)을 재요. <b>아이폰과 패드는 Bluefy 앱에서 열어요.</b>',
-  do: [['<b>센서·설정</b>에서 <b>센서 추가</b>를 눌러 센서를 붙여요.', 5], ['<b>누구?</b>에서 이니셜을 고르고, <b>시작</b>을 누르고 달려요.', 2], ['다 타면 <b>종료</b>를 눌러요. 기록이 보드에 올라가요.', 2]],
+  do: [['페달을 돌려 센서를 깨우고 <b>센서 연결</b>을 눌러요.', 5], ['<b>누구?</b>에서 이니셜을 고르고, <b>시작</b>을 누르고 달려요.', 2], ['다 타면 <b>종료</b>를 눌러요. 기록이 보드에 올라가요.', 2]],
   need: '평로라에 올린 자전거, 블루투스 센서(케이던스 센서나 파워미터)',
   more: [
    ['어디서 열어요?', '안드로이드 폰과 노트북은 <b>크롬</b>, 아이폰과 아이패드는 앱스토어에서 받은 <b>Bluefy</b> 앱이에요. 카카오톡 안에서는 센서가 안 붙어요.'],
-   ['목록에 센서가 없어요', '페달을 몇 바퀴 돌리고 <b>모든 기기 보기</b>를 눌러요. 다른 앱에 붙어 있으면 그 앱을 꺼요.'],
-   ['쉬었더니 센서가 끊겼어요', '센서는 안 돌리면 1분쯤 뒤에 잠들어요. 크랭크를 몇 바퀴 돌리면 저절로 다시 붙어요. 새로고침하면 센서를 다시 골라야 해요.'],
+   ['목록에 센서가 없어요', '페달을 몇 바퀴 돌리고, <b>센서·설정</b>에서 <b>센서가 목록에 안 보여요</b>를 눌러요. 다른 앱에 붙어 있으면 그 앱을 꺼요.'],
+   ['쉬었더니 센서가 끊겼어요', '센서는 안 돌리면 1분쯤 뒤에 잠들어요. 페달을 몇 바퀴 돌리면 저절로 다시 붙어요. 새로고침하면 센서를 다시 골라야 해요.'],
    ['케이던스가 뭐예요?', '1분에 페달을 몇 바퀴 돌리는지예요.'],
    ['예상 파워가 뭐예요?', '파워미터가 없을 때 계산으로 어림한 힘이에요. 몸무게와 기어를 맞게 넣어야 해요.'],
    ['파워미터 이름이 L과 R 두 개예요', '둘 다 붙여요. 그래야 두 발의 힘이 나와요.'],
    ['저장되지 않았어요', '10초 넘게 타야 저장돼요.']
   ],
   steps: [
-   { say: '<b>센서·설정</b> 누르기', s: meterScr({}), tap: '#hdR' },
-   { say: '<b>센서 추가</b> 누르기', s: meterScr({}) + meterSheet(false), tap: '#add' },
-   { say: '내 센서 고르고 <b>페어링</b>', s: meterScr({}) + meterSheet(false) + `<div class="pop" style="top:26%"><h3>기기 선택</h3><div class="list"><div id="sen" style="padding:7px 3px">CADENCE 2134</div><div style="padding:7px 3px">SPEED 8812</div></div><div class="row" style="justify-content:flex-end"><span class="bt" style="flex:none">취소</span><span class="bt go" id="pair" style="flex:none">페어링</span></div></div>`, tap: '#sen', fx: c => { c.$('#sen').style.background = '#fdf1e9'; c.later(() => c.tapAt('#pair'), 900); }, ms: 3600 },
-   { say: '페달을 돌리면 <b>연결됨 ✓</b>', s: meterScr({}) + meterSheet(true, true), fx: c => c.later(() => { const e = c.$('#ck'); e.textContent = '연결됨 ✓'; e.style.color = '#0f7532'; }, 1400), ms: 3600 },
-   { say: '몸무게·기어 넣고 <b>닫기</b>', s: meterScr({}) + meterSheet(true), tap: '#close', ms: 3600 },
+   { say: '페달을 돌리고 <b>센서 연결</b> 누르기', s: meterScr({ first: 1 }), tap: '#first', ms: 3200 },
+   { say: '내 센서 고르고 <b>페어링</b>', s: meterScr({ first: 1 }) + `<div class="shade"></div><div class="pop" style="top:26%"><h3>기기 선택</h3><div class="list"><div id="sen" style="padding:7px 3px">CADENCE 2134</div><div style="padding:7px 3px">SPEED 8812</div></div><div class="row" style="justify-content:flex-end"><span class="bt" style="flex:none">취소</span><span class="bt go" id="pair" style="flex:none">페어링</span></div></div>`, tap: '#sen', fx: c => { c.$('#sen').style.background = '#fdf1e9'; c.later(() => c.tapAt('#pair'), 900); }, ms: 3600 },
+   { say: '페달을 돌리면 숫자가 나와요', s: meterScr({ hint: '연결됐어요! 페달을 돌려 보세요' }), fx: c => c.later(() => c.swap(meterScr({ cad: 62, pace: '62 rpm', hint: '여기를 눌러 몸무게를 넣으면 파워도 나와요', tapHint: 1 })), 1500), ms: 3600 },
+   { say: '글을 눌러 <b>몸무게</b> 넣기', s: meterScr({ cad: 62, pace: '62 rpm', hint: '여기를 눌러 몸무게를 넣으면 파워도 나와요', tapHint: 1 }), tap: '#mHint', fx: c => c.later(() => c.swap(meterScr({ cad: 62, pace: '62 rpm' }) + meterSheet(true)), 700), ms: 3400 },
+   { say: '다 넣고 <b>닫기</b>', s: meterScr({ cad: 62, pace: '62 rpm' }) + meterSheet(true), tap: '#close', ms: 2600 },
    { say: '<b>누구?</b>에서 이니셜 고르기', s: meterScr({}), tap: '#who', fx: c => c.later(() => { c.$('#who').textContent = 'ABC'; }, 500) },
    { say: '<b>시작</b> 누르고 달리기', s: meterScr({ who: 'ABC' }), tap: '#rec', fx: c => c.ride(), ms: 5200 },
    { say: '<b>종료</b> 누르고 <b>확인</b>', s: meterScr({ who: 'ABC', cad: 108, pow: 462, clock: '00:41', st: '기록 중', rec: '일시정지', pace: '108 rpm' }), tap: '#end', fx: c => c.later(() => { c.swap(meterScr({ who: 'ABC', cad: 108, pow: 462, clock: '00:41', st: '멈춤', rec: '일시정지', pace: '108 rpm' }) + stopPop); c.later(() => c.tapAt('#stopYes'), 900); }, 500), ms: 3600 },
@@ -479,7 +493,7 @@ const G = {
    ['어디서 열어요?', '안드로이드와 노트북은 <b>크롬</b>, 아이폰과 아이패드는 <b>Bluefy</b> 앱이에요.'],
    ['크게 보고 싶어요', '폰과 패드는 옆으로 눕혀요. 노트북은 위 <b>전체 화면</b>을 눌러요.'],
    ['다른 숫자를 보고 싶어요', '위 <b>항목</b>에서 골라요. 적게 고르면 숫자가 커져요.'],
-   ['센서 잠듦이 떠요', '쉬는 동안 센서가 잠든 거예요. 아이 줄은 그대로 있어요. 크랭크를 몇 바퀴 돌리면 저절로 다시 붙고, 안 붙으면 <b>센서 붙이기</b>에서 그 줄 <b>연결</b>을 한 번 눌러요. 새로고침하면 센서를 다시 골라야 해요.'],
+   ['센서 잠듦이 떠요', '쉬는 동안 센서가 잠든 거예요. 아이 줄은 그대로 있어요. 페달을 몇 바퀴 돌리면 저절로 다시 붙고, 안 붙으면 <b>센서 붙이기</b>에서 그 줄 <b>연결</b>을 한 번 눌러요. 새로고침하면 센서를 다시 골라야 해요.'],
    ['신호 느림이나 끊김이 떠요', '한 기기에 센서가 너무 많아요. 한두 명은 다른 기기에 붙여요.'],
    ['파워미터 이름이 L과 R 두 개예요', '그 아이 줄에서 <b>반대쪽 페달 붙이기</b>도 눌러요.'],
    ['시간이 빠졌어요', '타는 동안 이 화면을 켜 둬요. 다른 화면으로 가면 멈춰요.']
@@ -510,10 +524,10 @@ const G = {
    { say: '결승선 옆에 폰 세우기', s: `<div style="height:100%;display:grid;place-items:center">${hill}</div>`, ms: 3600 },
    { say: '<b>카메라·마이크 켜기</b> 누르기', s: htScr({}), tap: '#start' },
    { say: '화면을 눌러 선 맞추기', s: htScr({ on: 1, line: 78 }), tapXY: ['#cam', .45, .5], fx: c => c.later(() => { c.$('#line').style.left = '45%'; }, 100) },
-   { say: '<b>설정</b>에 거리 넣기 (한 번만)', s: htScr({ on: 1, line: 45 }) + `<div class="shade"></div><div class="sheet"><div class="row"><h3 style="flex:1">설정</h3><span class="bt" style="flex:none">닫기</span></div><div class="bx"><h4>출발 소리</h4>${fld('출발 소리', '삐 소리 (기본)')}<div style="height:5px"></div>${fld('게이트에서 이 기기까지 거리', '<span id="distV">0</span> m', 'dist')}</div><div class="bx"><h4>소리·카메라 맞추기</h4>${bt('맞추기 시작', 'cal', 'wide')}</div></div>`, tap: '#dist', fx: c => { c.$('#dist').classList.add('hot'); c.later(() => { c.$('#distV').textContent = '30'; }, 500); }, ms: 3400 },
+   { say: '<b>설정</b>에 거리 넣기 (한 번만)', s: htScr({ on: 1, line: 45 }) + `<div class="shade"></div><div class="sheet"><div class="row"><h3 style="flex:1">설정</h3><span class="bt" style="flex:none">닫기</span></div><div class="bx"><h4>출발 소리</h4>${fld('출발 소리', '삐 소리 (기본)')}<div style="height:5px"></div>${fld('게이트에서 이 기기까지 거리', '<span id="distV">0</span> m', 'dist')}</div></div>`, tap: '#dist', fx: c => { c.$('#dist').classList.add('hot'); c.later(() => { c.$('#distV').textContent = '30'; }, 500); }, ms: 3400 },
    { say: '이니셜 고르기', s: htScr({ on: 1, line: 45 }), tap: '#rABC', fx: c => c.on('#rABC') },
    { say: '<b>준비</b> 누르기', s: htScr({ on: 1, line: 45, who: 'ABC', timer: '0.00' }), tap: '#arm', ms: 2400 },
-   { say: '긴 <b>삐</b>에 출발!', s: htScr({ on: 1, line: 45, who: 'ABC', timer: '0.00', camTag: '출발 소리 기다리는 중…' }), fx: c => c.hillRun(), ms: 6800 },
+   { say: '긴 <b>삐</b>에 출발!', s: htScr({ on: 1, line: 45, who: 'ABC', timer: '0.00', camTag: '긴 삐 기다리는 중' }), fx: c => c.hillRun(), ms: 6800 },
    { say: '보드에 저장됐어요', s: htScr({ on: 1, line: 45, who: 'ABC', timer: '2.43', runs: '<div><span>ABC</span><b>2.43초</b></div>' }) + toast('ABC 2.43초 · 보드에 저장했어요 ✓'), fx: c => c.later(() => c.show('#toast'), 300), ms: 3600 }
   ]
  },
@@ -596,7 +610,7 @@ const G = {
   ],
   steps: [
    { say: '폰을 내려놓고 찍기', s: filmScr('바닥에 내려놓고 · 슬로모션', '🔊 삐 삐 삐 삐—'), ms: 3600 },
-   { say: '<b>찍어 둔 영상으로 재기</b> 누르기', s: gateScr({ on: 1, who: 'ABC' }).replace(/<div class="bx"><h4>다음 라이더[\s\S]*$/, '') + `${bt('찍어 둔 영상으로 재기', 'clipBtn', 'wide')}</div>`, tap: '#clipBtn' },
+   { say: '<b>찍어 둔 영상으로 재기</b> 누르기', s: gateScr({ on: 1, who: 'ABC' }).replace(/<div class="bx"><h4>누가 타요\?[\s\S]*$/, '') + `${bt('찍어 둔 영상으로 재기', 'clipBtn', 'wide')}</div>`, tap: '#clipBtn' },
    { say: '<b>영상 올리기</b> 누르기', s: clipScr({ body: `<div class="bx"><h3 style="margin:0 0 4px;font:400 14px 'Black Han Sans';color:#0b0b0b">분석할 영상 올리기</h3><div class="dim" style="font-size:10px">혼자 출발한 슬로모션 영상. 폰은 바닥에 내려놓고 찍어요.</div><div style="margin-top:7px" class="row">${bt('출발 신호 틀기', 'sig', '')}${bt('영상 올리기', 'up', 'go')}</div></div>` }), tap: '#up' },
    { say: '이니셜 고르기', s: clipScr({ body: `${sideVid}${fld('찍은 초당 장수', '240')}<div class="bx"><h4>누구 기록을 잴까요?</h4>${chips()}</div>${bt('분석하기', 'goB', 'go wide')}` }), tap: '#rABC', fx: c => c.on('#rABC') },
    { say: '<b>분석하기</b> 누르기', s: clipScr({ body: `${sideVid}${fld('찍은 초당 장수', '240')}<div class="bx"><h4>누구 기록을 잴까요?</h4>${chips('ABC')}</div>${bt('분석하기', 'goB', 'go wide')}<div class="bx" id="prog" style="display:none"><div class="dim" id="progT">소리에서 출발 신호 찾는 중…</div><div class="bar" style="margin-top:5px"><i id="pbar"></i></div></div>` }), tap: '#goB', fx: c => c.later(() => { c.$('#prog').style.display = ''; c.later(() => { c.$('#pbar').style.width = '100%'; }, 50); c.later(() => { c.$('#progT').textContent = '라이더가 움직인 순간 찾는 중…'; }, 1200); }, 300), ms: 3800 },
@@ -731,7 +745,7 @@ const G = {
 };
 
 // 첫 화면과 같은 순서로, 묶음별로 보여 줘요
-const GROUPS = [['처음', ['setup']], ['재는 도구', ['meter', 'hilltime', 'gate', 'laptime', 'form', 'weight', 'clip']], ['같이 쓰는 도구', ['live', 'randomgate', 'interval']], ['보드', ['board']]];
+const GROUPS = [['처음', ['setup', 'first']], ['재는 도구', ['meter', 'hilltime', 'gate', 'laptime', 'form', 'weight', 'clip']], ['같이 쓰는 도구', ['live', 'randomgate', 'interval']], ['보드', ['board']]];
 // 한 도구 안에 화면이 둘이면 아래에 밑줄 탭으로 나눠요
 const SUBS = { laptime: ['laptime', 'laptrk'], interval: ['interval', 'ivl'], board: ['board', 'report'] };
 const subsOf = k => SUBS[k] || [k], homeOf = k => Object.keys(SUBS).find(t => SUBS[t].includes(k)) || k;

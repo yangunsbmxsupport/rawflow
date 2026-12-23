@@ -263,7 +263,48 @@
     el.classList.add('ds-who');
     const r = rider === undefined ? get(K_RIDER) : rider;
     el.classList.toggle('none', !r || r === '-');
-    el.innerHTML = r === '-' ? '<small>지금</small><b>연습</b><small>저장 안 함</small>' : r ? `<small>지금 기록</small><b${adA(r)}>${esc(r)}</b>` : '<small>지금 기록</small><b>누구?</b>';
+    el.innerHTML = r === '-' ? '<small>지금</small><b>연습</b><small>저장 안 함</small>' : r ? `<small>지금 기록</small><b${adA(r)}>${esc(r)}</b>` : '<small>지금 기록</small><b>누가 타요?</b><small>눌러서 골라요</small>';
+    // 누르면 아래 이니셜 줄로 데려다줘요 (팀 코드가 없으면 코드 넣는 창)
+    if (el.dataset.go || !document.getElementById('riders')) return;
+    el.dataset.go = '1'; el.setAttribute('role', 'button'); el.tabIndex = 0; el.style.cursor = 'pointer';
+    const go = () => {
+      const c = document.getElementById('codeBtn'), box = document.getElementById('riders').closest('.box');
+      if (c && box.contains(c)) { c.click(); return; }
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      box.classList.remove('ds-look'); void box.offsetWidth; box.classList.add('ds-look');
+    };
+    el.addEventListener('click', go);
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  }
+
+  // 카카오톡 안에서 연 화면은 카메라·센서가 안 될 때가 많아요. 진짜 브라우저로 여는 단추를 줘요
+  const inKakao = /KAKAOTALK/i.test(navigator.userAgent);
+  const openOut = () => { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href); };
+  /** 카메라·마이크를 못 켰을 때: 무엇을 어디서 눌러야 하는지 기기에 맞게 알려 줘요. what: '카메라' · '마이크' · '카메라·마이크' */
+  function camError(el, e, what) {
+    if (!el) return;
+    const n = e && e.name, ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), and = /Android/i.test(navigator.userAgent);
+    const w = what || '카메라';
+    const can = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    el.textContent = inKakao ? `카카오톡 안에서는 ${w}가 안 켜질 수 있어요.`
+      : !can ? `이 브라우저는 ${w}를 못 써요. ${ios ? '사파리' : '크롬'}로 열어 주세요.`
+      : n === 'NotAllowedError' ? `${w}가 막혀 있어요. ` + (ios ? `주소 칸 왼쪽 단추 → 웹 사이트 설정에서 ${w}를 허용하고, 새로고침한 뒤 다시 눌러요.` : and ? `주소 왼쪽 단추 → 권한에서 ${w}를 허용하고 다시 눌러요.` : `주소 왼쪽 단추에서 ${w}를 허용하고 다시 눌러요.`)
+      : n === 'NotFoundError' ? `이 기기에서 ${w}를 찾지 못했어요.`
+      : n === 'NotReadableError' ? `다른 앱이 ${w}를 쓰고 있어요. 그 앱을 닫고 다시 눌러요.`
+      : `${w}를 켜지 못했어요. 새로고침하고 다시 눌러요. (${e && e.message || n || '까닭 모름'})`;
+    if (!inKakao) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'ds-out-b'; b.textContent = ios ? '사파리로 열기' : '크롬으로 열기'; b.onclick = openOut;
+    el.append(document.createElement('br'), b);
+  }
+  /** 설정 창의 접는 칸(details.fold): 펼쳐 쓰는 기기는 다음에도 펼친 채로 보여요 */
+  function folds(app) {
+    style();
+    const key = 'daese_fold_' + app; let m = {};
+    try { m = JSON.parse(get(key) || '{}') || {}; } catch (e) {}
+    document.querySelectorAll('details.fold[id]').forEach(d => {
+      if (m[d.id]) d.open = true;
+      d.addEventListener('toggle', () => { m[d.id] = d.open ? 1 : 0; set(key, JSON.stringify(m)); });
+    });
   }
 
   // ---------- 아이 정보 (폰에 먼저 저장하고 기록장 아이정보 탭에도 맞춰 둬요. 공개 저장소에는 절대 안 올라가요) ----------
@@ -272,7 +313,7 @@
   const TIRES = [['20x1-1/8', '20 x 1-1/8 (451)', 1555], ['20x1-3/8', '20 x 1-3/8 (451)', 1595], ['20x1.5', '20 x 1.5 (406)', 1475], ['20x1.6', '20 x 1.6 (406)', 1490], ['20x1.75', '20 x 1.75 (406)', 1515], ['20x1.85', '20 x 1.85 (406)', 1530], ['20x2.0', '20 x 2.0 (406)', 1555], ['24x1.75', '24 x 1.75 크루저 (507)', 1825]];
   const PROF_FIELDS = [
     ['w', '몸무게', 'kg', 15, 150, '예: 30'], ['h', '키', 'cm', 80, 220, '예: 130'], ['crank', '크랭크 길이', 'mm', 80, 190, '예: 140'],
-    ['bike', '자전거 무게', 'kg', 4, 20, '예: 9'], ['ring', '체인링 이빨', '개', 20, 60, '예: 44'], ['cog', '코그 이빨', '개', 9, 30, '예: 16']
+    ['bike', '자전거 무게', 'kg', 4, 20, '예: 9'], ['ring', '앞 톱니 수', '개', 20, 60, '예: 44'], ['cog', '뒤 톱니 수', '개', 9, 30, '예: 16']
   ];
   const PROF_RANGE = { wheel: [1000, 2300] }; PROF_FIELDS.forEach(f => { PROF_RANGE[f[0]] = [f[3], f[4]]; });
   const PROF_APP = '아이정보', PROF_ID = r => 'p-' + r;
@@ -1274,6 +1315,10 @@
     move,
     /** 재는 화면에 지금 누구 기록인지 크게: whoTag(넣을 곳, 이니셜) */
     whoTag,
+    /** 카메라·마이크를 못 켰을 때 할 일 알려 주기: camError(넣을 곳, 오류, '카메라') */
+    camError,
+    /** 설정 창 접는 칸이 펼친 채로 남게: folds('hilltime') */
+    folds,
     /** 아이 정보 (폰 + 기록장 아이정보 탭): prof(이니셜) → { w 몸무게, h 키, crank, bike, ring, cog, tire, wheel, sen 센서 이름(쉼표) }, setProf(이니셜, 바꿀 값) */
     prof,
     setProf,
@@ -1499,6 +1544,18 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 .ds-who{display:flex;align-items:baseline;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 0 4px;color:#595959;font:700 13px "Noto Sans KR",sans-serif;line-height:1.1}
 .ds-who b{font:800 clamp(34px,10vw,54px)/1 "Barlow Condensed","Noto Sans KR",sans-serif;color:#0b0b0b;letter-spacing:1px}
 .ds-who.none b{color:#888888;font-size:clamp(26px,7vw,36px)}
+[role=button].ds-who.none b{color:#0b0b0b;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.ds-box [hidden]{display:none!important}
+.ds-look{animation:dsLook 1.5s ease 2}
+@keyframes dsLook{50%{box-shadow:0 0 0 3px #0099bf}}
+.ds-out-b{margin-top:8px;font:700 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #0b0b0b;background:#0b0b0b;color:#ffffff;cursor:pointer}
+.fold{margin-top:12px;border-top:1px solid #cccccc}
+.fold:first-child{margin-top:-6px;margin-bottom:-6px;border-top:0}
+.fold>summary{cursor:pointer;list-style:none;min-height:46px;display:flex;align-items:center;gap:8px;font:700 15px/1.3 "Noto Sans KR",sans-serif}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::after{content:"▾";margin-left:auto;color:#595959}
+.fold[open]>summary::after{content:"▴"}
+.fold>summary small{font-weight:400;color:#595959;font-size:13px}
 .ds-pd{margin-top:14px;border:1px solid #cccccc;border-radius:12px;padding:8px 12px}
 .ds-pd[hidden]{display:none}
 .ds-pd summary{cursor:pointer;font-weight:700;min-height:30px;color:#2f2f2f}
@@ -1668,13 +1725,14 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
       const needCode = !get(K_CODE);
       back.innerHTML = `<div class="ds-box" role="dialog" aria-modal="true" aria-labelledby="dsT">
   <h2 id="dsT">${esc(opts.title || '누가 타나요?')}</h2>
-  <p>${esc(opts.note || '이 기기에서 한 번 고르면 RAW FLOW 페달·보드에 똑같이 적용돼요. 기록은 이니셜로만 저장돼요.')}</p>
-  ${opts.remember === false ? '' : '<p>아이가 여럿이면 한 명씩 골라 두세요. 위쪽 <b>우리 아이</b> 칩으로 바로 바꿔요.</p>'}
-  <label>팀 코드<input class="ds-code" id="dsCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="코치님께 받은 코드"></label>
-  <div id="dsList"><label>이니셜 고르기</label><div class="ds-chips" id="dsChips"><p>명단 불러오는 중…</p></div></div>
-  <label>이니셜 쓰기 (새 아이는 관리자 폰에서만 넣어요)<input id="dsNew" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: 홍길동 → HGD"></label>
-  <details class="ds-pd" id="dsProfW" hidden><summary>아이 정보 <span id="dsProfS"></span></summary><p>한 번 넣으면 이니셜만 눌러도 RAW FLOW 페달·자세가 저절로 써요. 모르는 칸은 비워 두고 나중에 채워도 돼요. 이 폰과 팀 기록장에만 저장해요.</p><div class="ds-pfs" id="dsProf"></div></details>
-  <div id="dsMineW"${opts.remember === false ? ' hidden' : ''}><label>이 기기 아이 칩</label><div class="ds-mine" id="dsMine"></div></div>
+  <p id="dsNote"></p>
+  <label id="dsCodeW">팀 코드<input class="ds-code" id="dsCode" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="팀 코드"></label>
+  <div id="dsStep2">
+  <div id="dsList"><div class="ds-chips" id="dsChips"><p>명단 불러오는 중…</p></div></div>
+  <details class="ds-pd" id="dsNewW"><summary>명단에 없어요</summary><label>이니셜 쓰기<input id="dsNew" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: 홍길동 → HGD"></label><p>새 이니셜은 ${esc(TEAM.leader)} 폰(관리 모드)에서만 넣을 수 있어요.</p></details>
+  <details class="ds-pd" id="dsProfW" hidden><summary>몸무게·자전거 <span id="dsProfS"></span></summary><p>안 넣어도 돼요. 몸무게를 넣으면 페달에서 파워가 나와요.</p><div class="ds-pfs" id="dsProf"></div></details>
+  <div id="dsMineW"${opts.remember === false ? ' hidden' : ''}><label>이 기기에 넣어 둔 이니셜</label><div class="ds-mine" id="dsMine"></div></div>
+  </div>
   <p class="ds-err" id="dsErr"></p>
   <div class="ds-row">${opts.skipLabel ? `<button class="ds-skip" id="dsSkip">${esc(opts.skipLabel)}</button>` : ''}<button id="dsCancel">닫기</button><button class="ds-go" id="dsOk">확인</button></div>
 </div>`;
@@ -1682,7 +1740,16 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
       const $ = id => back.querySelector('#' + id);
       const codeIn = $('dsCode'), newIn = $('dsNew'), chips = $('dsChips'), err = $('dsErr');
       codeIn.value = get(K_CODE);
-      if (!needCode) codeIn.parentElement.style.display = 'none';
+      // 처음엔 팀 코드 한 칸만 보여요. 코드가 맞으면 그 자리에 명단이 나와요 (한 번에 하나씩)
+      const NOTE = opts.note || (opts.remember === false ? '이니셜을 누르고 확인을 눌러요.' : '이니셜을 누르고 확인을 눌러요. 이 기기는 다음부터 기억해요.');
+      const stepCode = on => {
+        $('dsCodeW').style.display = on ? '' : 'none'; $('dsStep2').hidden = on;
+        $('dsNote').textContent = on ? `팀이 같이 쓰는 코드예요. 모르면 ${TEAM.leader}께 물어봐요. 한 번만 넣으면 돼요.` : NOTE;
+        $('dsOk').textContent = on ? '다음' : '확인';
+        if ($('dsSkip')) $('dsSkip').hidden = on && !!opts.codeFirst;
+      };
+      stepCode(needCode && !!API);
+      $('dsNewW').open = !!adminGet() || !API;
       let chosen = get(K_RIDER);
       const chosenBefore = chosen;
       const mine = $('dsMine'), mineW = $('dsMineW');
@@ -1707,7 +1774,7 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
         profBox.innerHTML = profHtml(r);
         const o = prof(r), n = Object.keys(o).filter(k => PROF_COLS[k] && k !== 'wheel' && k !== 'sen' && k !== 'g' && k !== 'gy' && k !== 'ad').length;
         profS.textContent = `${r} · ${n ? n + '칸 채움' : '비어 있음'}`;
-        profW.open = !(o.w > 0);
+        profW.open = !(o.w > 0) && /\/meter\//.test(location.pathname);   // 몸무게가 꼭 필요한 페달에서만 저절로 펼쳐요
       }
       profBox.addEventListener('input', () => { profDirty = true; });
       window.addEventListener('daese-prof', function onP(e) { if (!document.body.contains(back)) { window.removeEventListener('daese-prof', onP); return; } if (!profDirty && e.detail && e.detail.rider === profFor) drawProf(profFor); });
@@ -1734,12 +1801,12 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 
       async function load() {
         if (!API) { chips.innerHTML = '<p>기록장 연결 전이라 명단이 없어요. 아래에 이니셜을 써 주세요.</p>'; return; }
-        if (!get(K_CODE)) { chips.innerHTML = '<p>팀 코드를 넣고 확인을 누르면 명단이 나와요.</p>'; return; }
+        if (!get(K_CODE)) return;
         try { drawChips(await D.riders()); err.textContent = ''; }
         catch (e) {
           chips.innerHTML = '';
           err.textContent = e.message;
-          if (e.kind === 'code') { codeIn.parentElement.style.display = ''; set(K_CODE, ''); }
+          if (e.kind === 'code') { set(K_CODE, ''); stepCode(true); }
         }
       }
       load();
@@ -1754,9 +1821,13 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
         if (code !== get(K_CODE)) {
           set(K_CODE, code);
           if (API) {
+            $('dsOk').disabled = true; $('dsOk').textContent = '확인하는 중…';
             try { drawChips(await D.riders()); }
-            catch (e) { err.textContent = e.message; if (e.kind === 'code') set(K_CODE, ''); return; }
-            if (!newIn.value.trim() && !chosen) { err.textContent = '이니셜을 고르거나 써 주세요.'; return; }
+            catch (e) { err.textContent = e.message; set(K_CODE, ''); $('dsOk').disabled = false; stepCode(true); return; }   // 신호가 없었어도 코드 칸에 그대로 두고 다시 누르게
+            $('dsOk').disabled = false;
+            stepCode(false);   // 코드가 맞아요: 이제 명단에서 이니셜만 고르면 돼요
+            codeIn.blur(); profFetch();
+            return;
           }
         }
         const typed = newIn.value.trim().toUpperCase();
@@ -1765,9 +1836,9 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
           ABC: '🔤 A B C 다음은? B M X!', WIN: '🏆 이길 준비 됐지요? RAW FLOW 파이팅!', GO: '🟢 출발! 게이트가 열렸어요', HI: '👋 안녕! 오늘도 왔네요', KING: '👑 왕이 되고 싶으면 배지를 모아요', LOVE: '💗 자전거도 너를 좋아해요', DAE: '🌏 RAW FLOW = 같이 달리는 팀!', SE: '🌏 RAW FLOW = 같이 달리는 팀!' };
         if (WORDS[typed]) { err.textContent = WORDS[typed]; newIn.value = ''; egg('word'); return; }
         const r = typed || chosen;
-        if (!r) { err.textContent = '이니셜을 고르거나 써 주세요.'; newIn.focus(); return; }
+        if (!r) { err.textContent = '위에서 이니셜을 눌러 주세요.'; return; }
         if (typed && !NEW_RE.test(typed)) { err.textContent = '이니셜은 성까지 영어 세 글자로 써 주세요. 예: 홍길동 → HGD'; newIn.focus(); return; }
-        if (!RIDER_RE.test(r)) { err.textContent = '이니셜을 고르거나 써 주세요.'; newIn.focus(); return; }
+        if (!RIDER_RE.test(r)) { err.textContent = '위에서 이니셜을 눌러 주세요.'; return; }
         if (typed && API && !(roster && roster.includes(typed))) {
           // 명단에 없는 새 이니셜은 관리자 폰에서만 넣어요 (아이들이 아무 이니셜이나 만들지 못하게)
           if (!adminGet()) { err.textContent = roster ? `명단에 없는 이니셜이에요. 위에서 고르거나, 새 아이는 ${TEAM.leader}께 넣어 달라고 해 주세요.` : '명단을 받지 못했어요. 인터넷을 확인하고 다시 해 주세요.'; newIn.focus(); return; }
@@ -1783,7 +1854,9 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
         close(r);
         if (opts.remember !== false) notify();
       };
-      (needCode && API ? codeIn : newIn).focus();
+      codeIn.addEventListener('keydown', e => { if (e.key === 'Enter') $('dsOk').click(); });
+      if (needCode && API) codeIn.focus();   // 명단에서 고를 때는 폰 자판이 올라와 칩을 가리지 않게 아무 칸도 안 잡아요
+      else { const bx = back.querySelector('.ds-box'); bx.tabIndex = -1; bx.style.outline = 'none'; bx.focus({ preventScroll: true }); }
     });
   }
 })();
