@@ -127,6 +127,7 @@ td.ch b{display:block;font:800 20px var(--num);white-space:nowrap}
 td.ch small{display:block;font-size:11px;line-height:1.3;color:var(--dim)}
 td.sp{width:96px;padding-right:0}
 td.sp svg{display:block;width:92px;height:30px;margin-left:auto}
+th.sp small{display:block;font-weight:400;font-size:11px;line-height:1.2;white-space:nowrap}
 td.sp .spg{display:block;text-align:right;font-size:11px;line-height:1.2;color:#f26a00}
 .pb{display:inline-block;background:#0b0b0b;color:#ffffff;border-radius:6px;font:700 11px "Noto Sans KR",sans-serif;padding:1px 5px;margin-left:4px;vertical-align:2px}
 .secs{margin-top:12px;container-type:inline-size}
@@ -396,13 +397,13 @@ const chCell = (k, c, sub) => !c ? `<small>${esc(sub)}</small>`
   : `<b class="${c.good ? 'up' : 'down'}">${c.d > 0 ? '+' : '−'}${fmt(k, Math.abs(c.d))}${esc(uw(k))}</b><small><span class="${c.good ? 'up' : 'down'}">${c.word}</span> · ${esc(sub)}</small>`;
 const cntCh = (a, b, u) => { const d = a - b; return d === 0 ? `<em class="same">${prevWord()}과 같아요</em>` : `<em class="${d > 0 ? 'up' : 'down'}">${prevWord()}보다 ${d > 0 ? '+' : '−'}${Math.abs(d)}${u}</em>`; };
 
-// 흐름 그래프: 위로 갈수록 좋아진 거예요 (작을수록 좋은 항목은 뒤집어 그려요). 처음보다 좋아졌으면 핑크 + '좋아짐'
+// 흐름 그래프: 작은 숫자가 늘 아래예요 (뒤집지 않아요. 초로 재는 기록은 내려갈수록 빨라진 거예요). 처음보다 좋아졌으면 핑크 + '좋아짐'
 function spark(t, k, pts, noLab) {
   const v = pts.filter(p => p.v != null);
   if (v.length < 2) return '';
-  const W = 92, H = 30, P = 4, low = isLow(t, k);
+  const W = 92, H = 30, P = 4;
   const lo = Math.min(...v.map(p => p.v)), hi = Math.max(...v.map(p => p.v)), span = hi - lo || 1, n = pts.length;
-  const xy = (p, i) => [P + (W - 2 * P) * (n > 1 ? i / (n - 1) : .5), P + (H - 2 * P) * (low ? (p.v - lo) / span : (hi - p.v) / span)];
+  const xy = (p, i) => [P + (W - 2 * P) * (n > 1 ? i / (n - 1) : .5), P + (H - 2 * P) * (hi - p.v) / span];
   const seg = [], all = [];
   let line = [];
   pts.forEach((p, i) => { if (p.v == null) { if (line.length) seg.push(line); line = []; return; } const q = xy(p, i); line.push(q); all.push(q); });
@@ -626,7 +627,7 @@ function drawCards(R, P, Q, pbs) {
     }).join('');
     const sums = (t.sum || []).map(k => { const s = sumOf(p, k), sq = sumOf(q, k); if (s == null) return ''; const c = change(t, k, s, sq); return `<span>${esc(bare(k))} 합계 <b>${fmt(k, s)}</b>${esc(unit(k))}${c && !c.same ? ` <i class="${c.d > 0 ? 'up' : 'down'}" style="font-style:normal">${c.d > 0 ? '+' : '−'}${fmt(k, Math.abs(c.d))}</i>` : ''}</span>`; }).join('');
     out.push(`<div class="card tcard"><h2><img src="../icons/${t.icon}.svg" alt="">${esc(t.label)}<small>${p.length}번 · ${daysOf(p).size}일</small></h2>` +
-      (rows ? `<div class="tbl"><table><thead><tr><th>항목</th><th>${hBest}</th><th>${hWorst}</th><th class="av">평균</th><th>변화량</th><th class="sp">흐름</th></tr></thead><tbody>${rows}</tbody></table></div>` : '') + secBest(t, recs, P) +
+      (rows ? `<div class="tbl"><table><thead><tr><th>항목</th><th>${hBest}</th><th>${hWorst}</th><th class="av">평균</th><th>변화량</th><th class="sp">흐름${fast ? '<small>낮을수록 빨라요</small>' : ''}</th></tr></thead><tbody>${rows}</tbody></table></div>` : '') + secBest(t, recs, P) +
       (sums ? `<div class="sum">${sums}</div>` : '') + '</div>');
   });
   $('tcards').innerHTML = out.join('');

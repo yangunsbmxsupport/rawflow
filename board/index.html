@@ -129,6 +129,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #table tr[data-ring]{cursor:pointer}
 #table tr.ringSel td{background:#ead5e0}
 #tip{position:absolute;pointer-events:none;background:#ffffff;border:1px solid #aaaaaa;border-radius:10px;padding:6px 10px;font-size:13px;line-height:1.4;width:max-content;max-width:calc(100% - 8px);box-sizing:border-box;transform:translate(-50%,calc(-100% - 12px))}
+.ptLab{position:absolute;pointer-events:none;-webkit-user-select:none;user-select:none;white-space:nowrap;font:700 13px/1.25 "Noto Sans KR",sans-serif}
 #tip[hidden]{display:none}
 #tip.dn{transform:translate(-50%,0)}
 #tip b{font:800 18px var(--num);display:block}
@@ -137,7 +138,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #empty{color:var(--dim);text-align:center;padding:40px 0}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .st{background:#e0e0e0;border-radius:10px;padding:8px 12px}
-.st span{display:block;font-size:13px;color:var(--dim)}
+.st>span{display:block;font-size:13px;color:var(--dim)}
 .st b{font:800 30px/1.1 var(--num);font-variant-numeric:tabular-nums}
 .st b.pk{color:var(--acc)}
 .st b.pk small{color:var(--dim)}
@@ -221,6 +222,7 @@ body.bOnly main>*:not(#bPage){display:none!important}
 .seg button{flex:1 1 0;min-height:42px;font-size:15px;padding:0 8px}
 .up{color:#0b0b0b;font-weight:700}.down{color:var(--dim)}
 .st b.up,.st b.down{font-size:26px}
+.st b.up small,.st b.down small{font-family:"Noto Sans KR",sans-serif;font-weight:700;white-space:nowrap}.st b.up small{color:inherit}
 .foot{color:var(--dim);font-size:13px;text-align:center}
 .footRow{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
 .footRow .foot{margin:0}
@@ -770,10 +772,11 @@ function app_() {
   memo = { key, A: Object.assign({}, A, { recs, keys, nums }) };
   return memo.A;
 }
+const decs = k => /\(초\)/.test(k) ? (isRace() ? 3 : 2) : /km|kJ|분\)/.test(k) ? (/거리/.test(k) ? 2 : 1) : 0; // 소수점 아래 자릿수
 const fmt = (k, v) => {
   if (v === '' || v == null) return '–';
   if (typeof v !== 'number') return String(v);
-  const d = /\(초\)/.test(k) ? (isRace() ? 3 : 2) : /km|kJ|분\)/.test(k) ? (/거리/.test(k) ? 2 : 1) : 0;
+  const d = decs(k);
   return v.toLocaleString('ko-KR', { minimumFractionDigits: d, maximumFractionDigits: d });
 };
 const unit = k => (k.match(/\(([^)]+)\)\s*$/) || [])[1] || '';
@@ -827,10 +830,11 @@ function dayOpt(d) {
   const [y, m, n] = d.key.split('-').map(Number);
   return `${y !== new Date().getFullYear() ? String(y).slice(2) + '년 ' : ''}${m}월 ${n}일 (${WK[new Date(y, m - 1, n).getDay()]}) · ${d.riders.size}명${d.past ? ' · 예전 기록' : ''}`;
 }
-// 늘어난 값: 좋아진 쪽이면 ▲, 나빠진 쪽이면 ▼ (작을수록 좋은 항목은 줄어든 게 ▲)
+// 바뀐 값: 늘면 ▲ +, 줄면 ▼ −. 초로 재는 기록(작을수록 좋은 항목)은 기호 대신 '0.96초 빨라짐'처럼 글자로 적어요
 function change(k, now, before) {
   if (typeof now !== 'number' || typeof before !== 'number') return null;
-  const d = now - before, good = lowBetter(V.app, k) ? d < 0 : d > 0;
+  // 화면에 적힌 숫자끼리 빼요. 그래야 0.41 → 0.41이 '0.00초 느려짐'으로 나오지 않아요
+  const n = decs(k), d = +(+now.toFixed(n) - +before.toFixed(n)).toFixed(n), good = lowBetter(V.app, k) ? d < 0 : d > 0;
   const pct = before ? d / Math.abs(before) * 100 : null;
   return { d, good, same: Math.abs(d) < 1e-9, pct };
 }
@@ -838,6 +842,8 @@ function changeText(k, c, withPct) {
   if (!c) return '–';
   if (c.same) return '그대로';
   const sign = c.d > 0 ? '+' : '−';
+  if (unit(k) === '위') return `${fmt(k, Math.abs(c.d))}계단 ${c.good ? '올라감' : '내려감'}`; // 순위는 빠르기가 아니라 계단으로
+  if (lowBetter(V.app, k)) return `${fmt(k, Math.abs(c.d))}${unit(k)} ${c.good ? '빨라짐' : '느려짐'}${withPct && Math.abs(c.pct) >= .5 && isFinite(c.pct) ? ` (${Math.abs(c.pct).toFixed(0)}%)` : ''}`; // 0%는 적지 않아요
   const p = withPct && c.pct != null && isFinite(c.pct) ? ` (${sign}${Math.abs(c.pct).toFixed(0)}%)` : '';
   return `${c.good ? '▲' : '▼'} ${sign}${fmt(k, Math.abs(c.d))}${unit(k) ? ' ' + unit(k) : ''}${p}`;
 }
@@ -1018,7 +1024,7 @@ function rrect(x, y, w, h, r) { r = Math.min(r, h / 2, w / 2); cx.beginPath(); c
 
 function ctTitle(pre, post) { $('ctPre').textContent = pre; $('ctPost').textContent = post ? '(' + post + ')' : ''; }
 function drawChart() {
-  hideTip();
+  hideTip(); clearLabels();
   if (V.app === RES) return;
   const A = app(), k = V.metric, recs = A.recs.filter(o => typeof o.v[k] === 'number');
   const low = lowBetter(A.name, k);
@@ -1125,7 +1131,6 @@ function drawGrowth(A, k, recs, low) {
     $('legend').innerHTML = ''; return;
   }
   const mine = D.rider(), { rankX, left } = labelCols(list.map(o => o.r), Math.max(1, ups.length)), right = 150, max = Math.max(...ups.map(o => Math.abs(o.c.d))) || 1;
-  const lessWord = low ? '늦어졌어요' : '줄었어요';
   const tipHtml = o => `<b>${esc(o.r)} ${esc(changeText(k, o.c, true))}</b>${day(o.f.at)} ${esc(fmt(k, o.f.best.v[k]))} → ${day(o.l.at)} ${esc(fmt(k, o.l.best.v[k]))} ${esc(unit(k))} · ${W()} ${o.n}번`;
   const name = (o, y) => { cx.fillStyle = INK; cx.font = NAME_FONT; cx.textBaseline = 'middle'; cx.textAlign = 'right'; cx.fillText(o.r, left - 10, y + rowH / 2); };
   ups.forEach((o, i) => {
@@ -1142,13 +1147,13 @@ function drawGrowth(A, k, recs, low) {
     const hy = 8 + ups.length * (rowH + gap);
     cx.strokeStyle = GRID; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(4, hy + 6); cx.lineTo(w - 4, hy + 6); cx.stroke();
     cx.fillStyle = DIM; cx.font = '700 13px "Noto Sans KR",sans-serif'; cx.textAlign = 'left'; cx.textBaseline = 'middle';
-    cx.fillText(`처음보다 아직 ${low ? '느린' : '낮은'} 아이`, 4, hy + 20);
+    cx.fillText(`처음보다 아직 ${low && unit(k) !== '위' ? '느린' : '낮은'} 아이`, 4, hy + 20);
     rest.forEach((o, i) => {
       const y = hy + headH + i * (rowH + gap);
       name(o, y);
       cx.textAlign = 'left'; cx.font = '700 15px "Noto Sans KR",sans-serif'; cx.fillStyle = INK;
-      const pct = o.c.pct != null && isFinite(o.c.pct) ? ` (${o.c.d > 0 ? '+' : '−'}${Math.abs(o.c.pct).toFixed(0)}%)` : ''; // 줄어든 파워는 −57%, 늘어난 시간은 +2%
-      cx.fillText(o.c.same ? '그대로예요' : `▼ ${fmt(k, Math.abs(o.c.d))}${unit(k) ? ' ' + unit(k) : ''} ${lessWord}${pct}`, left, y + rowH / 2);
+      const pct = o.c.pct != null && isFinite(o.c.pct) ? ` (−${Math.abs(o.c.pct).toFixed(0)}%)` : ''; // 줄어든 파워는 −57%
+      cx.fillText(o.c.same ? '그대로예요' : low ? changeText(k, o.c, true) : `▼ ${fmt(k, Math.abs(o.c.d))}${unit(k) ? ' ' + unit(k) : ''} 줄었어요${pct}`, left, y + rowH / 2);
       marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + 60, ty: y, by: y + rowH, lx: left, html: tipHtml(o) });
     });
   }
@@ -1158,8 +1163,8 @@ function drawGrowth(A, k, recs, low) {
 // 한 선수: 훈련한 날마다 그날 최고 기록 꺾은선 (일주일에 한 번이라 날짜 간격은 고르게)
 function drawTrend(A, k, recs, low) {
   $('chartWrap').style.height = '';
-  const ss = sessions(recs, k);
-  ctTitle(`${V.rider}의 ${W()}별`, low ? '작을수록 좋아서 위로 갈수록 빨라요' : '');
+  const ss = sessions(recs, k), rankUp = unit(k) === '위'; // 순위만 순위표처럼 1위가 맨 위예요
+  ctTitle(`${V.rider}의 ${W()}별`, rankUp ? '1위가 맨 위예요' : low ? '낮을수록 빨라요' : '');
   const [w, h] = fit(); cx.clearRect(0, 0, w, h);
   marks = [];
   if (!ss.length) { $('legend').innerHTML = ''; return; }
@@ -1167,10 +1172,11 @@ function drawTrend(A, k, recs, low) {
   const vals = ss.map(s => s.best.v[k]);
   let lo = Math.min(...vals), hi = Math.max(...vals);
   const pad0 = (hi - lo) * 0.15 || Math.abs(hi) * 0.1 || 1; lo = Math.max(0, lo - pad0); hi = hi + pad0;
-  const step = niceMax((hi - lo) / 4); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  let step = niceMax((hi - lo) / 4); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  if (rankUp) { const top = Math.max(2, ...vals); lo = 1; step = Math.ceil((top - 1) / 4); hi = 1 + step * Math.ceil((top - 1) / step); } // 눈금은 1위부터, 소수 없이
   const X = i => ss.length === 1 ? L + pw / 2 : L + i / (ss.length - 1) * pw;
-  // 리포트 흐름처럼 위로 갈수록 좋은 기록이에요 (작을수록 좋은 항목은 뒤집어 그려요)
-  const Y = v => low ? T + (v - lo) / (hi - lo) * ph : T + ph - (v - lo) / (hi - lo) * ph;
+  // 보통 그래프처럼 작은 숫자가 늘 아래예요 (뒤집지 않아요). 초로 재는 기록은 내려갈수록 빨라진 거예요. 리포트 흐름도 같아요
+  const Y = v => { const p = (v - lo) / (hi - lo) * ph; return rankUp ? T + p : T + ph - p; };
   cx.font = '400 12px "Noto Sans KR",sans-serif'; cx.textBaseline = 'middle'; cx.textAlign = 'right';
   for (let v = lo; v <= hi + step / 2; v += step) {
     const y = Y(v); cx.strokeStyle = GRID; cx.lineWidth = 1; cx.beginPath(); cx.moveTo(L, y); cx.lineTo(w - R, y); cx.stroke();
@@ -1190,18 +1196,33 @@ function drawTrend(A, k, recs, low) {
     cx.beginPath(); cx.arc(x, y, isBest ? 6 : 4.5, 0, Math.PI * 2); cx.fillStyle = isBest ? INK : LINE; cx.fill();
     cx.lineWidth = 2; cx.strokeStyle = SURF; cx.stroke();
     const c = i ? change(k, s.best.v[k], ss[i - 1].best.v[k]) : null;
-    marks.push({ px: x, py: y, tx: x, ty: y, by: y + 8, html: `<b>${esc(fmt(k, s.best.v[k]))} ${esc(unit(k))}${isBest ? ' · 최고' : ''}</b>${day(s.at)}${isRace() ? ' ' + esc(s.best.v['대회'] || '') + ' · ' + esc(s.best.v['종목'] || '') : ' · ' + rides(s.n)}${c ? ' · 지난번보다 ' + esc(changeText(k, c)) : ''}` });
+    marks.push({ px: x, py: y, tx: x, ty: y, by: y + 8, html: `<b>${esc(fmt(k, s.best.v[k]))} ${esc(unit(k))}${isBest ? ' · 최고' : ''}</b>${day(s.at)}${isRace() ? ' ' + esc(s.best.v['대회'] || '') + ' · ' + esc(s.best.v['종목'] || '') : ' · ' + rides(s.n)}${c ? c.same ? ' · 지난번과 같음' : ' · 지난번보다 ' + esc(changeText(k, c)) : ''}` });
   });
-  // 이름표: 최고 기록, 그리고 마지막 날의 지난번 대비
-  const label = (i, text) => {
-    const x = X(i), y = Y(ss[i].best.v[k]);
-    cx.textAlign = x > w - 90 ? 'right' : x < L + 50 ? 'left' : 'center'; cx.textBaseline = 'bottom';
-    cx.fillText(text, x, y - 10);
+  // 이름표: 최고 기록, 그리고 마지막 날의 지난번 대비. 점 위아래 여섯 자리 가운데 선·점·다른 이름표와 가장 덜 겹치는 곳에 놓아요
+  const busy = []; // 선이 지나는 자리
+  ss.forEach((s, i) => {
+    const x = X(i), y = Y(s.best.v[k]); if (!i) { busy.push([x, y]); return; }
+    const x0 = X(i - 1), y0 = Y(ss[i - 1].best.v[k]), n = Math.max(1, Math.ceil(Math.hypot(x - x0, y - y0) / 5));
+    for (let j = 1; j <= n; j++) busy.push([x0 + (x - x0) * j / n, y0 + (y - y0) * j / n]);
+  });
+  const label = (i, text, color, below) => {
+    const el = document.createElement('span'), x = X(i), y = Y(ss[i].best.v[k]);
+    el.className = 'ptLab'; el.textContent = text; el.style.color = color; $('chartWrap').appendChild(el);
+    const lw = el.offsetWidth, lh = el.offsetHeight; let top = null;
+    [below, !below].forEach((dn, a) => [-lw / 2, -lw + 6, -6].forEach((dx, b) => {
+      const lx = Math.max(2, Math.min(w - lw - 2, x + dx)), ly = dn ? y + 9 : y - 9 - lh;
+      const p = { l: lx, t: ly, r: lx + lw, b: ly + lh };
+      const bad = (p.t < 0 || p.b > h - B + 4 ? 1000 : 0) + (labels.some(q => hits(p, q, 3)) ? 500 : 0) + busy.filter(q => q[0] > p.l - 2 && q[0] < p.r + 2 && q[1] > p.t && q[1] < p.b).length + a * 1.5 + b * .5;
+      if (!top || bad < top.bad) top = { bad, p };
+    }));
+    el.style.left = top.p.l + 'px'; el.style.top = top.p.t + 'px';
+    labels.push(Object.assign(top.p, { el }));
+    // 누르면 뜨는 상자는 그 점의 이름표를 덮지 않고 그 바깥에 떠요
+    const m = marks[i]; m.ty = Math.min(m.ty, top.p.t + 6); m.by = Math.max(m.by, top.p.b - 4);
   };
-  cx.font = '700 13px "Noto Sans KR",sans-serif'; cx.fillStyle = INK;
   const bi = ss.indexOf(best), li = ss.length - 1;
-  label(bi, '최고 ' + fmt(k, best.best.v[k]));
-  if (li !== bi && li > 0) { const c = change(k, ss[li].best.v[k], ss[li - 1].best.v[k]); cx.fillStyle = c.good ? ACC : DIM; label(li, changeText(k, c)); }
+  label(bi, '최고 ' + fmt(k, best.best.v[k]), INK, low && !rankUp);
+  if (li !== bi && li > 0) { const c = change(k, ss[li].best.v[k], ss[li - 1].best.v[k]); label(li, changeText(k, c), c.good ? ACC : DIM, Y(ss[li].best.v[k]) > Y(ss[li - 1].best.v[k])); }
   $('legend').innerHTML = `<span><i style="background:${LINE}"></i>${isRace() ? '대회마다 기록' : '훈련한 날의 최고 기록'}${good ? ' · 처음보다 좋아짐' : ''}</span><span><i style="background:${INK};border-radius:50%"></i>지금까지 최고</span>`;
 }
 
@@ -1209,6 +1230,9 @@ function drawTrend(A, k, recs, low) {
 // 누르면 나오고, 같은 곳을 한 번 더 누르면 사라져요. 다른 곳을 누르거나 화면을 움직여도 사라져요.
 // 위에 자리가 없으면(1위 줄 등) 누른 줄 아래에 보여서 누른 막대를 가리지 않아요.
 let tipOn = null;
+let labels = []; // 꺾은선 그래프의 이름표(최고, 지난번 대비)
+const hits = (a, b, g) => a.l < b.r + g && a.r > b.l - g && a.t < b.b + g && a.b > b.t - g;
+function clearLabels() { labels.forEach(x => x.el.remove()); labels = []; }
 function markAt(e) {
   if (!marks.length) return null;
   const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
@@ -1228,10 +1252,13 @@ function showTip(m) {
   if (up) tip.style.top = m.ty + 'px';
   else { tip.classList.add('dn'); tip.style.top = (m.by + 8) + 'px'; }
   tipOn = m;
+  // 상자에 조금이라도 가리는 이름표는 상자가 떠 있는 동안 숨겨요 (글자 끝만 삐져나오지 않게)
+  const b = tip.getBoundingClientRect(), q = { l: b.left - r.left, t: b.top - r.top, r: b.right - r.left, b: b.bottom - r.top };
+  labels.forEach(x => { x.el.style.visibility = hits(x, q, 0) ? 'hidden' : ''; });
 }
-function hideTip() { $('tip').hidden = true; tipOn = null; }
+function hideTip() { $('tip').hidden = true; tipOn = null; labels.forEach(x => { x.el.style.visibility = ''; }); }
 cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') showTip(markAt(e)); });
-cv.addEventListener('pointerdown', e => { const m = markAt(e); if (m && m === tipOn) return hideTip(); showTip(m); });
+cv.addEventListener('pointerdown', e => { const m = markAt(e); if (e.pointerType !== 'mouse' && m && m === tipOn) return hideTip(); showTip(m); }); // 마우스는 올려 두면 이미 떠 있으니 눌러도 그대로 둬요
 cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hideTip(); });
 document.addEventListener('pointerdown', e => { if (tipOn && e.target !== cv) hideTip(); }, true);
 addEventListener('scroll', () => { if (tipOn) hideTip(); }, { passive: true });
@@ -1297,13 +1324,15 @@ function drawStats() {
   const cPrev = prev ? change(k, last.best.v[k], prev.best.v[k]) : null;
   const cFirst = ss.length > 1 ? change(k, last.best.v[k], first.best.v[k]) : null;
   const cls = c => !c || c.same ? '' : c.good ? 'up' : 'down';
+  // 초 기록은 숫자만 크게, '초 빨라짐 (5%)'은 작게 적어서 좁은 칸에서도 한두 줄에 들어가요
+  const chg = c => { const t = esc(changeText(k, c, true)); return c && !c.same && lowBetter(A.name, k) ? t.replace(/^([\d.,]+)(\S+) (.*)$/, '$1<small>$2</small> <small>$3</small>') : t; };
   $('statTitle').textContent = `${V.rider} · ${bare(k)}`;
   $('stats').innerHTML = [
     tile('최근 ' + W(), val(last.best.v[k]), `${day(last.at)} · ${isRace() ? esc(last.best.v['대회'] || '') : rides(last.n)}`),
-    tile('지난번보다', esc(changeText(k, cPrev, true)), prev ? `${day(prev.at)} ${esc(fmt(k, prev.best.v[k]))} ${esc(unit(k))}` : W() + ' 두 번째부터 나와요', cls(cPrev)),
-    tile('처음보다', esc(changeText(k, cFirst, true)), ss.length > 1 ? `${day(first.at)} ${esc(fmt(k, first.best.v[k]))} ${esc(unit(k))}` : W() + ' 두 번째부터 나와요', cls(cFirst)),
+    tile('지난번보다', chg(cPrev), prev ? `${day(prev.at)} ${esc(fmt(k, prev.best.v[k]))} ${esc(unit(k))}` : W() + ' 두 번째부터 나와요', cls(cPrev)),
+    tile('처음보다', chg(cFirst), ss.length > 1 ? `${day(first.at)} ${esc(fmt(k, first.best.v[k]))} ${esc(unit(k))}` : W() + ' 두 번째부터 나와요', cls(cFirst)),
     tile('최고 기록', val(best.v[k]), day(best.at), 'pk'),
-    tile('평균', val(Math.round(avg * 10) / 10), isRace() ? `대회 ${ss.length}번 기준` : `훈련한 날 ${ss.length}일 기준`),
+    tile('평균', val(avg), isRace() ? `대회 ${ss.length}번 기준` : `훈련한 날 ${ss.length}일 기준`),
     tile('팀 순위', rank + '<small>위</small>', `팀 최고 ${esc(fmt(k, teamBest.v[k]))} ${esc(unit(k))} (${whoH(teamBest.rider)})`)
   ].join('');
   $('statCard').hidden = false;
@@ -1350,7 +1379,7 @@ function drawDays() {
       const per = [...new Set(recs.map(o => o.rider))].map(r => bestOf(recs.filter(o => o.rider === r), k).v[k]);
       const avg = per.reduce((a, v) => a + v, 0) / per.length;
       const c = prevAvg == null ? null : change(k, avg, prevAvg); prevAvg = avg;
-      return `<tr${byDay() ? ` class="goDay" data-day="${d.key}"` : ''}><td>${d.key.replace(/-/g, '.')}</td><td>${per.length}</td><td>${esc(fmt(k, Math.round(avg * 10) / 10))}</td><td>${c ? changeHtml(k, c) : '–'}</td><td class="txt">${esc(fmt(k, d.best.v[k]))} <span class="rider">${whoH(d.best.rider)}</span></td></tr>`;
+      return `<tr${byDay() ? ` class="goDay" data-day="${d.key}"` : ''}><td>${d.key.replace(/-/g, '.')}</td><td>${per.length}</td><td>${esc(fmt(k, avg))}</td><td>${c ? changeHtml(k, c) : '–'}</td><td class="txt">${esc(fmt(k, d.best.v[k]))} <span class="rider">${whoH(d.best.rider)}</span></td></tr>`;
     }).reverse().join('');
     $('dayTable').innerHTML = `<thead><tr><th>날짜</th><th>선수</th><th>팀 평균${esc(u)}</th><th>지난번보다</th><th class="txt">그날 최고</th></tr></thead><tbody>${rows}</tbody>`;
   }
