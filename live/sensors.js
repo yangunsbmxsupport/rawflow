@@ -450,8 +450,9 @@
     drawAll();
     setInterval(tick, 250);
   }
+  const gone = new Set();   // 이 화면에서 '빼기'한 아이: 첫 줄을 저절로 채울 때 다시 넣지 않아요
   function openSheet() {
-    if (!lanes.length) lanes.push(newLane((DS.kids ? DS.kids() : [])[0] || ''));
+    if (!lanes.length) lanes.push(newLane((DS.kids ? DS.kids() : []).find(r => !gone.has(r)) || ''));
     keepLanes(); box.hidden = false; drawAll();
   }
   // 아래 줄에 쓸 센서 상태
@@ -513,7 +514,13 @@ ${lanes.map((L, i) => {
     const b = e.target.closest('button[data-a]'); if (!b) return;
     const a = b.dataset.a, i = +b.dataset.i, L = lanes[i];
     if (a === 'close') { box.hidden = true; note = ''; return; }
-    if (a === 'add') { const used = lanes.map(x => x.kid); lanes.push(newLane((DS.kids ? DS.kids() : []).find(r => !used.includes(r)) || '')); keepLanes(); drawAll(); return; }
+    // 줄 더하기: 아무 아이나 미리 채우지 않고 누가 타는지 바로 골라요 (뺀 아이가 다시 들어오지 않게)
+    if (a === 'add') {
+      if (rec || lanes.length >= MAX) return;
+      const r = await chooseKid(`${lanes.length + 1}번 센서는 누가 타나요?`, lanes.map(x => x.kid).filter(Boolean));
+      if (!r || rec || lanes.length >= MAX || lanes.some(x => x.kid === r)) return;
+      lanes.push(newLane(r)); keepLanes(); drawAll(); return;
+    }
     if (!L) return;
     if (a === 'sensor') pickSensor(L);
     else if (a === 'sensor2') pickSensor(L, true);
@@ -524,7 +531,7 @@ ${lanes.map((L, i) => {
     else if (a === 'relink' || a === 'relink2') relink(L, a === 'relink' ? L.s : L.s2);
     else if (a === 'unsensor') { drop(L, L.s2); drop(L, L.s); L.devId = L.devId2 = ''; keepLanes(); drawAll(); }
     else if (a === 'unsensor2') { drop(L, L.s2); L.devId2 = ''; keepLanes(); drawAll(); }
-    else if (a === 'del') { drop(L, L.s2); drop(L, L.s); if (L.kid) onPack(pack(L, true)); lanes.splice(i, 1); keepLanes(); if (!lanes.length) box.hidden = true; drawAll(); }
+    else if (a === 'del') { drop(L, L.s2); drop(L, L.s); if (L.kid) { gone.add(L.kid); onPack(pack(L, true)); } lanes.splice(i, 1); keepLanes(); if (!lanes.length) box.hidden = true; drawAll(); }
     else if (a === 'kid') {
       if (rec) { DS.toast('기록 중에는 아이를 바꿀 수 없어요. 종료를 먼저 눌러요.', 'bad'); return; }
       const r = await chooseKid(`${i + 1}번 센서는 누가 타나요?`, lanes.filter(x => x !== L).map(x => x.kid).filter(Boolean));
