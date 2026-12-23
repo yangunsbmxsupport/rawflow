@@ -132,15 +132,20 @@ td.sp .spg{display:block;text-align:right;font-size:11px;line-height:1.2;color:#
 .pb{display:inline-block;background:#0b0b0b;color:#ffffff;border-radius:6px;font:700 11px "Noto Sans KR",sans-serif;padding:1px 5px;margin-left:4px;vertical-align:2px}
 .secs{margin-top:12px;container-type:inline-size}
 .secs h3{margin:0 0 6px;font-size:15px}
+.secs h3 small{display:inline-block;margin-left:6px;font-weight:400;font-size:12px;color:var(--dim)}
+.secs i{font-style:normal;font-weight:700}
+.secs i.up{color:var(--acc)}.secs i.eq{color:var(--ink)}
 .secs p{margin:0;font-size:13px;line-height:1.5;color:var(--dim)}
 .secR{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
 .secR>b{grid-column:1/-1;font-size:14px}
 .secR>b small{margin-left:4px;color:var(--dim);font-weight:400;font-size:12px}
 .sec{background:var(--tile2);border-radius:12px;padding:8px 4px;text-align:center;min-width:0}
 .sec span{display:block;font-size:13px;color:var(--dim)}
-.sec strong{display:block;font:800 30px/1.1 var(--num);font-variant-numeric:tabular-nums;color:var(--acc)}
+.sec strong{display:block;font:800 30px/1.1 var(--num);font-variant-numeric:tabular-nums;color:var(--ink)}
 .sec em{display:block;font-style:normal;font-weight:700;font-size:12px;line-height:1.35;color:var(--dim);white-space:nowrap}
-.sec em.hi{color:var(--me)}
+.sec em+em{font-weight:400}
+.sec.up strong,.sec.up .c{color:var(--acc)}.sec.eq .c{color:var(--ink)}.sec.dn strong,.sec.dn .c{color:var(--dim)}
+@container (max-width:330px){.sec em{font-size:11px;letter-spacing:-.04em}.sec strong{font-size:26px}}
 @container (min-width:620px){.secR{grid-template-columns:110px repeat(4,1fr);align-items:center}.secR>b{grid-column:auto}}
 .sum{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .sum span{background:var(--tile2);border-radius:10px;padding:5px 10px;font-size:13px;color:var(--dim)}
@@ -587,20 +592,34 @@ function drawTools(R, P, Q, team) {
   }).join('');
 }
 
-// 페달 구간별 최고: 이 기간의 5초·10초·30초·1분 최고를 그 전 모든 기록의 최고와 비교해요. 케이던스와 진짜 파워미터 파워는 따로
+// 페달 구간별 최고: 이 기간에 가장 최근에 탄 날의 5초·10초·30초·1분 최고예요. 케이던스와 진짜 파워미터 파워는 따로
+// 색은 날끼리 비교해요: 그 전에 탄 날(많으면 최근 10일)들의 그날 최고를 평균 낸 값보다 5% 넘게 높으면 주황, 5% 넘게 낮으면 회색, 그 사이는 흰색
+// (기간 전체의 최고를 평균과 비교하면 거의 늘 높게 나와서 하루끼리 비교해요)
+const SEC_DAYS = 10, SEC_SAME = .05;
+function secDay(t, k, recs, day) {   // day 그날의 최고와, 그 전에 탄 날들의 평균
+  const by = new Map();
+  recs.forEach(o => { const v = o.v[k]; if (typeof v !== 'number' || !isFinite(v)) return; const d = new Date(o.at.getFullYear(), o.at.getMonth(), o.at.getDate()).getTime(); if (d <= day && !(by.get(d) >= v)) by.set(d, v); });
+  const v = by.has(day) ? by.get(day) : null, old = [...by].filter(([d]) => d < day).sort((a, b) => b[0] - a[0]).slice(0, SEC_DAYS).map(x => x[1]);
+  return { v, avg: old.length ? old.reduce((a, b) => a + b, 0) / old.length : null };
+}
 function secBest(t, recs, P) {
   if (t.app !== '미터') return '';
-  const p = inR(recs, P), old = recs.filter(o => o.at < P[0]);
+  const p = inR(recs, P), top = V.p === 'y' ? '연 최고' : '월 최고';
+  let cmp = false;
   const row = (name, u, ks) => {
-    if (!nums(p, ks[0]).length) return '';
-    return `<div class="secR"><b>${name}<small>${u}</small></b>` + ks.map((k, i) => {
-      const v = bestOf(t, k, p), b = bestOf(t, k, old), d = v != null && b != null ? Math.round(v - b) : null;
-      return `<div class="sec"><span>${SEC[i]}</span><strong>${v == null ? '–' : Math.round(v)}</strong><em${d > 0 ? ' class="hi"' : ''}>${v == null ? '' : b == null ? '첫 기록' : d > 0 ? '전보다 +' + d : '최고 ' + Math.round(b)}</em></div>`;
+    const has = p.filter(o => ks.some(k => nums([o], k).length));
+    if (!has.length) return '';
+    const l = new Date(Math.max(...has.map(o => +o.at))), day = new Date(l.getFullYear(), l.getMonth(), l.getDate()).getTime();
+    return `<div class="secR"><b>${name}<small>${u} · ${l.getMonth() + 1}/${l.getDate()}</small></b>` + ks.map((k, i) => {
+      const { v, avg } = secDay(t, k, recs, day), b = bestOf(t, k, p), r = v != null && avg ? v / avg - 1 : null, d = r == null ? 0 : Math.round(v - avg);
+      const c = r == null ? '' : r > SEC_SAME ? 'up' : r < -SEC_SAME ? 'dn' : 'eq';
+      if (c) cmp = true;
+      return `<div class="sec ${c}"><span>${SEC[i]}</span><strong>${v == null ? '–' : Math.round(v)}</strong><em class="c">${v == null ? '' : !c ? '첫 기록' : c === 'eq' ? '평균과 비슷' : '평균보다 ' + (d > 0 ? '+' : '−') + Math.abs(d)}</em><em>${b == null ? '' : `${top} ${Math.round(b)}`}</em></div>`;
     }).join('') + '</div>';
   };
   const h = row('케이던스', 'rpm', SEC_C) + row('파워', 'W', SEC_P);
   // 예전 기록만 있으면 왜 비었는지 알려 줘요 (초마다 남긴 값이 없어서 다시 계산할 수 없어요)
-  return p.length ? `<div class="secs"><h3>구간별 최고</h3>${h || '<p>5초·10초·30초·1분 최고는 12월 23일 업데이트 뒤에 탄 기록부터 나와요.</p>'}</div>` : '';
+  return p.length ? `<div class="secs"><h3>구간별 최고${cmp ? '<small>최근에 탄 날, 그 전 평균보다 <i class="up">높음</i> · <i class="eq">비슷</i> · <i class="dn">낮음</i></small>' : h ? '<small>최근에 탄 날</small>' : ''}</h3>${h || '<p>5초·10초·30초·1분 최고는 12월 23일 업데이트 뒤에 탄 기록부터 나와요.</p>'}</div>` : '';
 }
 
 function drawCards(R, P, Q, pbs) {
@@ -730,6 +749,11 @@ function demoData() {
     }
   });
   const H = { 미터: ['탄 시간(분)', '평균 케이던스(rpm)', '최대 케이던스(rpm)', '평균 파워(W)', '최대 파워(W)', '최고 속도(km/h)', '거리(km)'].concat(SEC_C, SEC_P), 힐타임: ['힐 타임(초)'], 게이트: ['반응 시간(초)'], 랩타임: ['가장 빠른 랩(초)', '두 번째 랩(초)', '랩 수(바퀴)', '장소'], 웨이트: ['제자리 멀리뛰기(cm)', '점프 스쿼트(회)', '푸시업(회)', '플랭크(초)', '윗몸일으키기(회)', '벽 앉기(초)', '1분 버피(회)'], 폼: ['360도 힘 고르기(%)', '케이던스(rpm)'], 'BMX 트랙': TV.map(v => v + ' 기록(초)') };
+  // 예시 구간별 최고: 마지막에 탄 날에 높음·비슷·낮음이 다 보이게 맞춰요
+  {
+    const M = out.미터.filter(x => x[1] === 'HGD'), z = M[M.length - 1], old = M.slice(-11, -1);
+    [[10, [1.09, 1.07, 1.01, .9], 5], [14, [1.12, 1.03, .98, .9], 7]].forEach(([c, f, top]) => { f.forEach((x, i) => { z[c + i] = Math.round(old.reduce((a, o) => a + o[c + i], 0) / old.length * x); }); z[top] = Math.max(z[top], Math.round(z[c] * 1.03)); });
+  }
   // 예시 셔틀런 (따로 뽑아서 다른 예시 기록은 그대로예요). 20m 왕복 수, 가끔 15m
   {
     let s2 = 11; const r2 = () => (s2 = (s2 * 16807) % 2147483647) / 2147483647;
