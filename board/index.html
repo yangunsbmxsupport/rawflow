@@ -204,6 +204,13 @@ body.bOnly main>*:not(#bPage){display:none!important}
 .grape svg{display:block;width:100%;max-width:280px;margin:6px auto 0}
 .grape p{margin:6px 0 0;font-size:14px;text-align:center;color:var(--ink)}
 .grape p b{color:#b88b00}
+.grape .fBox{margin:10px 0 4px;padding:8px 10px 10px;border-radius:12px;background:#dfd6ed}
+.grape .fBox svg{max-width:230px;margin:0 auto}
+.grape .fBox p{margin:4px 0 0;font-size:13px;line-height:1.5;color:var(--dim);word-break:keep-all}
+.grape .fBox p b{color:var(--ink);font-size:15px}
+@keyframes fDrop{0%{transform:translateY(-46px);opacity:0}70%{transform:translateY(3px);opacity:1}100%{transform:none}}
+.fNew{animation:fDrop .7s ease-out .25s both}
+@media (prefers-reduced-motion:reduce){.fNew{animation:none}}
 .dayShot{display:flex;align-items:center;gap:6px;width:100%;margin-top:10px;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid #bbbbbb;background:#f6f6f6;color:var(--ink);font-size:15px;font-weight:700;text-align:left}
 .dayShot[hidden]{display:none}
 .dayShot span{margin-left:auto;color:#595959;font-size:20px}
@@ -310,7 +317,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
   <div class="card" style="margin-top:10px">
    <div class="chips" id="riders" aria-label="선수"></div>
    <button class="dayShot" id="dayShot" hidden></button>
-   <div class="grape" id="grapeCard" hidden><div class="gTop"><b id="grapeTitle"></b><span id="grapeSub"></span></div><svg id="grapeSvg" role="img" aria-label="포도송이 스티커판"></svg><p id="grapeNote"></p><div class="bLink" id="bLink" hidden></div></div>
+   <div class="grape" id="grapeCard" hidden><div class="gTop"><b id="grapeTitle"></b><span id="grapeSub"></span></div><div class="fBox"><svg id="fruitSvg" viewBox="0 0 260 132" role="img"></svg><p id="fruitNote"></p></div><svg id="grapeSvg" role="img" aria-label="포도송이 스티커판"></svg><p id="grapeNote"></p><div class="bLink" id="bLink" hidden></div></div>
   </div>
   <div class="card" style="margin-top:10px">
    <div class="seg uline" id="modeSeg" hidden><button data-m="best" aria-pressed="true">최고 기록 순위</button><button data-m="grow" aria-pressed="false">늘어난 만큼 순위</button></div>
@@ -2028,8 +2035,10 @@ const BADGES = [
   { e: '🎩', n: '해트트릭', g: '도전', why: '하루에 도구 3가지에서 개인 최고 기록' },
   { e: '🧭', n: '올클리어', g: '도전', why: '훈련 도구 6가지를 모두 써 봄' },
   { e: '🌈', n: '만능왕', g: '도전', why: '최근 30일 동안 도구 4가지 넘게 씀' },
-  { e: '🧺', n: '포도 수확왕', g: '도전', why: '포도송이 3송이 완성 (90알)' },
-  { e: '🍇', n: '포도농부', g: '도전', why: '포도송이 1송이 완성 (30알)' },
+  { e: '🍉', n: '과일 박사', g: '도전', why: '과일 바구니에 과일 10개 (스티커 300개)' },
+  { e: '🍓', n: '과일 가게', g: '도전', why: '과일 바구니에 과일 5개 (스티커 150개)' },
+  { e: '🧺', n: '포도 수확왕', g: '도전', why: '과일 바구니에 과일 3개 (스티커 90개)' },
+  { e: '🍇', n: '포도농부', g: '도전', why: '첫 과일 포도송이 완성 (스티커 30개)' },
   { e: '🍀', n: '행운아', g: '도전', why: '행운의 숫자 기록을 가져 봄' },
   { e: '☄️', n: '파워 600W', g: '도전', why: '페달 최대 파워 600W 넘김' },
   { e: '💥', n: '파워 300W', g: '도전', why: '페달 최대 파워 300W 넘김' },
@@ -2286,7 +2295,7 @@ function badgeMap() {
     if (lastAt.get(r) - firstAt.get(r) >= 365 * DAY) give(r, '1년 차');
     if (gap14) give(r, '컴백');
     if (now - firstAt.get(r) < 14 * DAY) give(r, '새싹');
-    const gp = grapesOf(r).length; if (gp >= 90) give(r, '포도 수확왕'); if (gp >= 30) give(r, '포도농부');
+    const gp = grapesOf(r).length; if (gp >= 300) give(r, '과일 박사'); if (gp >= 150) give(r, '과일 가게'); if (gp >= 90) give(r, '포도 수확왕'); if (gp >= 30) give(r, '포도농부');
   }
   for (const [r, t] of allTools) if (['미터', '힐타임', '게이트', '랩타임', '폼', '웨이트'].every(n => t.has(n))) give(r, '올클리어');
   for (const r of lucky) give(r, '행운아');
@@ -2415,7 +2424,8 @@ $('baClose').addEventListener('click', () => { $('badgeAll').hidden = true; });
 $('badgeAll').addEventListener('click', e => { if (e.target === $('badgeAll')) $('badgeAll').hidden = true; });
 
 // ---------- 포도송이 스티커판 ----------
-// 훈련한 날마다 보라 포도 1알, 그날 개인 최고 기록이 나오면 금포도 1알을 더 줘요. 30알이 차면 선물 받을 차례
+// 훈련한 날마다 1알, 그날 개인 최고 기록이 나오면 황금 1알을 더 줘요. 30알이 차면 선물 받을 차례이고, 다 채운 과일은 바구니에 담겨요.
+// 과일은 FRUITS 차례대로 바뀌고, 끝까지 가면 포도부터 다시 해요 (바구니에는 같은 과일 옆에 ×2)
 const GRAPE_ROWS = [7, 6, 5, 5, 4, 2, 1];
 // 참 잘했어요 기준: 그날 기록이 아래 중 하나를 넘어야 보라 포도 1알 (저장 버튼만 여러 번 눌러서는 못 받아요)
 const GRAPE_RULE = '페달 15분, 스타트힐 5번, 게이트 10번, 랩타임 5바퀴, 웨이트 4종목, 셔틀런 왕복 20번 가운데 하나를 넘은 날';
@@ -2434,36 +2444,90 @@ function grapesOf(r) {
   }
   const pb = pbDays().get(r) || new Set(), seq = [];
   for (const [k, x] of [...day].sort((p, q) => p[0] < q[0] ? -1 : 1)) {
-    if (x.pedal >= 15 || x.hill >= 5 || x.gate >= 10 || x.lap >= 5 || x.wt.size >= 4 || x.shut >= 20) seq.push('p');
-    if (pb.has(k)) seq.push('g');
+    if (x.pedal >= 15 || x.hill >= 5 || x.gate >= 10 || x.lap >= 5 || x.wt.size >= 4 || x.shut >= 20) seq.push({ k: 'p', d: k });
+    if (pb.has(k)) seq.push({ k: 'g', d: k });
   }
+  // 예시에서만: 바구니에 과일이 담긴 모습을 볼 수 있게 앞쪽을 채워요 (진짜 기록에는 안 써요)
+  const goal = V.demo && V.demoFruit && !V.recapDemo ? V.demoFruit[r] || 0 : 0;
+  while (seq.length < goal) seq.unshift({ k: seq.length % 6 === 4 ? 'g' : 'p', d: '' });
   return seq;
+}
+// 과일 그림: 가운데 0,0 반지름 15. 색은 hsl로 써요 (밝은 바탕 팀 사이트에서도 과일 색이 그대로 나오게)
+const FRUITS = (() => {
+  const GO = 'hsl(46 100% 56%)', LINE = 'hsl(34 95% 42%)', LEAF = 'hsl(122 45% 40%)', STEM = 'hsl(30 45% 36%)', INK = 'hsl(20 30% 14%)';
+  const c = (x, y, r, f, more) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"${more || ''}/>`, pa = (d, f, more) => `<path d="${d}" fill="${f}"${more || ''}/>`;
+  const line = (d, col, w) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const shine = (x = -5, y = -5, r = 3.6) => c(x, y, r, 'hsl(0 0% 100%)', ' opacity=".5"'), leaf = (x, y) => pa(`M${x} ${y}q5 -7 11 -3q-4 6 -11 3z`, LEAF);
+  const dots = (a, r, f) => a.map(([x, y]) => c(x, y, r, f)).join(''), ring = (n, r, o = 0) => Array.from({ length: n }, (_, i) => { const t = (i + o) / n * 2 * Math.PI; return [+(r * Math.sin(t)).toFixed(1), +(-r * Math.cos(t)).toFixed(1)]; });
+  // 황금 표시: 몸통이 금색이고 가운데 하얀 별이 붙어요 (귤·파인애플처럼 노란 과일에서도 바로 알아보게)
+  const star = (() => { const p = Array.from({ length: 10 }, (_, i) => { const r = i % 2 ? 3.4 : 7.6, t = i / 10 * 2 * Math.PI; return `${(r * Math.sin(t)).toFixed(1)} ${(1 - r * Math.cos(t)).toFixed(1)}`; }).join('L'); return `<path d="M${p}z" fill="hsl(0 0% 100%)" stroke="${LINE}" stroke-width="1.3" stroke-linejoin="round"/>`; })();
+  const ED = ` stroke="${LINE}" stroke-width="1.4"`, F = (n, u, col, body, big) => ({ n, u, one: g => body(g ? GO : col, g ? ED : '', g) + (g ? star : ''), big: big || (() => body(col, '')) });
+  const berry = 'M0 15C-9 10 -14 2 -13 -5C-12 -11 -4 -12 0 -9C4 -12 12 -11 13 -5C14 2 9 10 0 15z', apple = 'M0 -8C4 -13 14 -12 14 -2C14 8 7 15 3 14Q0 13 -3 14C-7 15 -14 8 -14 -2C-14 -12 -4 -13 0 -8z';
+  const PUR = 'hsl(265 100% 62%)', BLU = 'hsl(224 62% 50%)', ball = (x, y, r, f) => c(x, y, r, f) + shine(x - r / 3, y - r / 3, r / 4);
+  return [
+    F('포도', '알', PUR, (f, e) => c(0, 0, 15, f, e) + shine(), () => line('M0 -9v-5', STEM, 2.4) + leaf(1, -11) + [[-9, -6], [0, -6], [9, -6], [-4.6, 1.5], [4.6, 1.5], [0, 9]].map(([x, y]) => ball(x, y, 5.6, PUR)).join('')),
+    F('딸기', '개', 'hsl(352 84% 52%)', (f, e, g) => pa(berry, f, e) + dots([[-7, -2], [7, -2], [-4, 5], [4, 5], [0, 0], [0, 10]], 1.1, g ? LINE : 'hsl(50 100% 80%)') + pa('M-10 -9L-5 -14L0 -11L5 -14L10 -9L4 -7L0 -3L-4 -7z', LEAF)),
+    F('귤', '개', 'hsl(27 100% 54%)', (f, e, g) => c(0, 1, 14, f, e) + dots([[-8, 4], [-4, 9], [4, 9], [8, 4], [8, -3]], .9, g ? LINE : 'hsl(22 100% 42%)') + shine() + pa('M0 -14L2 -11L6 -11L3 -8.5L0 -6.5L-3 -8.5L-6 -11L-2 -11z', LEAF)),
+    F('수박', '개', 'hsl(354 82% 56%)', (f, e, g) => c(0, 0, 15, g ? LINE : 'hsl(135 55% 32%)') + c(0, 0, 13, 'hsl(80 60% 85%)') + c(0, 0, 11.4, f) + dots(ring(6, 7.4), 1.3, INK) + (g ? '' : dots([[0, 0]], 1.3, INK))),
+    F('사과', '개', 'hsl(3 78% 50%)', (f, e) => pa(apple, f, e) + line('M0 -8Q0 -12 2 -14', STEM, 2) + leaf(2, -10) + shine(-7, -4, 3)),
+    F('블루베리', '알', BLU, (f, e, g) => c(0, 0, 14.5, f, e) + (g ? '' : pa('M0 -10L2.2 -5.6L7 -5.2L3.4 -2L4.6 2.6L0 0L-4.6 2.6L-3.4 -2L-7 -5.2L-2.2 -5.6z', 'hsl(228 60% 26%)')) + shine(-8, -7, 2.6), () => [[-7, -3], [7, -3], [0, 7]].map(([x, y]) => ball(x, y, 7.6, BLU) + c(x + 1, y - 1, 2.2, 'hsl(228 60% 26%)')).join('')),
+    F('복숭아', '개', 'hsl(18 96% 77%)', (f, e, g) => c(0, 1, 14, f, e) + (g ? '' : pa('M0 -13A14 14 0 0 1 0 15Q9 1 0 -13z', 'hsl(352 88% 73%)')) + line('M0 -12Q-6 -4 -3 5', g ? LINE : 'hsl(352 70% 60%)', 1.3) + leaf(0, -12) + shine(-8, -4, 2.8)),
+    F('키위', '개', 'hsl(84 62% 48%)', (f, e, g) => c(0, 0, 15, 'hsl(28 42% 34%)') + c(0, 0, 13, f) + (g ? '' : `<ellipse rx="4" ry="5" fill="hsl(70 65% 86%)"/>`) + dots(ring(10, 8.6), 1.1, INK)),
+    F('체리', '개', 'hsl(348 82% 45%)', (f, e) => line('M-6 0Q-4 -9 2 -14M7 1Q6 -8 2 -14', LEAF, 1.8) + leaf(2, -11) + c(-6.5, 6, 8, f, e) + c(7, 7, 7.6, f, e) + shine(-9, 3, 2) + shine(4.6, 4, 2)),
+    F('멜론', '개', 'hsl(96 42% 62%)', (f, e, g) => c(0, 1, 14, f, e) + line('M-13 -2Q0 -8 13 -2M-13 5Q0 1 13 5M-6 -11Q-10 1 -6 14M6 -11Q10 1 6 14M0 -12V15', g ? LINE : 'hsl(78 55% 84%)', 1) + line('M-4 -14H4M0 -14V-11', LEAF, 2.2)),
+    F('파인애플', '개', 'hsl(33 82% 50%)', (f, e, g) => pa('M0 -4L-7 -13L-2.5 -10L0 -16L2.5 -10L7 -13z', LEAF) + `<ellipse cy="5" rx="10.5" ry="11" fill="${f}"${e}/>` + line('M-8 -1L5 14M-3 -5L10 8M8 -1L-5 14M3 -5L-10 8', g ? LINE : 'hsl(24 75% 34%)', 1)),
+    F('용과', '개', 'hsl(0 0% 97%)', (f, e, g) => [[0, -1], [72, -1], [144, -1], [216, -1], [288, -1]].map(([a]) => `<path d="M-4 -11L0 -16.5L4 -11z" fill="hsl(110 45% 48%)" transform="rotate(${a})"/>`).join('') + c(0, 0, 14, 'hsl(326 78% 52%)') + c(0, 0, 11, f) + dots([...ring(7, 8), ...(g ? [] : ring(4, 4, .5))], 1, INK)),
+  ];
+})();
+const FRUIT_FULL = 30, fruitAt = i => FRUITS[i % FRUITS.length];
+// 지금 채우는 과일: done 다 채운 수, idx 지금 보여 줄 과일 차례, cur 그 과일에 붙은 알, full 다 채운 날부터 다음 알을 받는 날 전까지 (선물 문구), next 이미 다음 과일로 넘어간 알 수
+function fruitState(seq) {
+  const done = Math.floor(seq.length / FRUIT_FULL), next = seq.length % FRUIT_FULL;
+  const full = done > 0 && seq[done * FRUIT_FULL - 1].d === seq[seq.length - 1].d, idx = full ? done - 1 : done;
+  return { done, next, full, idx, cur: seq.slice(idx * FRUIT_FULL, (idx + 1) * FRUIT_FULL) };
+}
+const fruitFell = new Set();
+function drawBasket(r, S) {
+  // 담는 자리: 가운데부터 아래 줄 5, 가운데 줄 4, 위 줄 3. 뒤(위 줄)부터 그려서 앞 과일이 위에 보여요
+  const AT = [[130, 74], [94, 74], [166, 74], [58, 75], [202, 75], [112, 48], [148, 48], [76, 49], [184, 49], [130, 24], [95, 26], [165, 26]];
+  const n = new Map(); for (let i = 0; i < S.done; i++) { const f = i % FRUITS.length; n.set(f, (n.get(f) || 0) + 1); }
+  const BR = 'hsl(30 52% 40%)', DK = 'hsl(28 55% 28%)', LT = 'hsl(34 55% 54%)', key = r + '|' + S.done, drop = S.full && !fruitFell.has(key); if (S.full) fruitFell.add(key);
+  let v = `<path d="M34 88C34 -22 226 -22 226 88" fill="none" stroke="${DK}" stroke-width="9"/><path d="M34 88C34 -22 226 -22 226 88" fill="none" stroke="${LT}" stroke-width="3.5" stroke-dasharray="7 6"/><ellipse cx="130" cy="88" rx="102" ry="9" fill="${DK}"/>`;
+  [...n.keys()].sort((a, b) => b - a).forEach(f => { const [x, y] = AT[f]; v += `<g transform="translate(${x} ${y}) scale(1.22)"><g${drop && f === (S.done - 1) % FRUITS.length ? ' class="fNew"' : ''}>${FRUITS[f].big()}</g></g>`; });
+  v += `<path d="M28 88Q130 104 232 88L216 124Q130 136 44 124z" fill="${BR}"/>` +
+    `<path d="M36 101Q130 116 224 101M41 113Q130 127 219 113" fill="none" stroke="${LT}" stroke-width="4" stroke-dasharray="13 9"/><path d="M28 89Q130 105 232 89" fill="none" stroke="${LT}" stroke-width="7" stroke-linecap="round"/><path d="M28 89Q130 105 232 89" fill="none" stroke="${DK}" stroke-width="2" stroke-dasharray="3 9"/>`;
+  $('fruitSvg').innerHTML = v;
+  const names = [...n].map(([f, k]) => FRUITS[f].n + (k > 1 ? `\u00a0×${k}` : '')).join('\u00a0· ');
+  $('fruitSvg').setAttribute('aria-label', S.done ? `과일 바구니: ${names}` : '빈 과일 바구니');
+  $('fruitNote').innerHTML = S.done ? `<b>과일 바구니 ${S.done}개</b><br>${names}` : '아직 빈 바구니예요. 한 송이를 다 채우면 여기에 담겨요.';
 }
 function drawGrapes() {
   const box = $('grapeCard'), r = String(V.rider || '').trim();
   box.hidden = !r || isRace() || adult(r);
   if (box.hidden) return;
-  const seq = grapesOf(r), total = seq.length, done = Math.floor(total / 30);
-  const full = total > 0 && total % 30 === 0, cur = full ? seq.slice(-30) : seq.slice(done * 30);
+  const S = fruitState(grapesOf(r)), F = fruitAt(S.idx), cur = S.cur;
   const R = 15, gap = 3, cw = 2 * R + gap, W = GRAPE_ROWS[0] * cw + 10;
   let y = 46, svg = `<path d="M${W / 2} 6 q4 12 0 24" stroke="#d5b585" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M${W / 2} 16 q22 -16 40 -4 q-20 14 -40 4z" fill="#399d43"/>`, n = 0;
   GRAPE_ROWS.forEach(c => {
     const x0 = W / 2 - (c * cw - gap) / 2 + R;
     for (let i = 0; i < c; i++, n++) {
       const k = cur[n], cx = x0 + i * cw;
-      svg += k ? `<g class="gr"><circle cx="${cx}" cy="${y}" r="${R}" fill="${k === 'g' ? '#b88b00' : '#5600cc'}"/><circle cx="${cx - 5}" cy="${y - 5}" r="4" fill="rgba(0,0,0,.55)"/></g>`
+      svg += k ? `<g class="gr" data-x="${cx}" data-y="${y}" data-r="${R}"><g transform="translate(${cx} ${y})">${F.one(k.k === 'g')}</g></g>`
         : `<circle cx="${cx}" cy="${y}" r="${R - 1}" fill="none" stroke="#c5c5c5" stroke-width="2" stroke-dasharray="4 3"/>`;
     }
     y += cw - 3;
   });
-  const left = 30 - cur.length;
-  $('grapeTitle').textContent = `${r} 포도송이 ${cur.length}/30알`;
+  const left = FRUIT_FULL - cur.length, N = fruitAt(S.done);
+  $('grapeTitle').textContent = `${r} ${S.idx % FRUITS.length ? F.n : '포도송이'} ${cur.length}/${FRUIT_FULL}${F.u}`;
   $('grapeSvg').setAttribute('viewBox', `0 0 ${W} ${y + 8}`);
+  $('grapeSvg').setAttribute('aria-label', `${F.n} 스티커판 ${cur.length}/${FRUIT_FULL}${F.u}`);
   $('grapeSvg').innerHTML = svg;
-  const gold = cur.filter(k => k === 'g').length;
-  $('grapeNote').innerHTML = full ? `<b>🎁 포도송이 완성! 참 잘했어요.</b> 엄마 아빠한테 선물 말해 보세요 😆`
-    : `${left}알만 더 모으면 선물이에요.${gold ? ` 금포도 ${gold}알은 개인 최고 기록이 나온 날이에요.` : ''}`;
-  $('grapeSub').textContent = `보라 포도: ${GRAPE_RULE} · 금포도: 그날 개인 최고${done ? ` · 지금까지 ${done}송이 완성` : ''}`;
+  const gold = cur.filter(k => k.k === 'g').length;
+  // 선물 문구는 다 채운 날부터 다음 알을 받는 날 전까지 남아요. 하루에 2알을 받아 30을 지나친 날도 나오고, 남은 알은 다음 과일에 담겨요
+  $('grapeNote').innerHTML = S.full ? `<b>🎁 ${F.n} ${FRUIT_FULL}${F.u} 완성! 참 잘했어요.</b> 엄마 아빠한테 선물 말해 보세요 😆<br>다음 과일은 ${N.n}${S.next ? `, 벌써 ${S.next}${N.u} 모았어요.` : '!'}`
+    : `${left}${F.u}만 더 모으면 선물이에요.${gold ? ` 황금 ${F.n} ${gold}${F.u}는 개인 최고 기록이 나온 날이에요.`.replace('알는', '알은') : ''}`;
+  $('grapeSub').textContent = `${F.n} 1${F.u}: ${GRAPE_RULE} · 황금 ${F.n}: 그날 개인 최고`;
+  drawBasket(r, S);
   badgeLink(r);
 }
 // 배지 화면: 주소 끝이 #badges=이니셜 이면 그 아이 배지만 크게 보여요. 뒤로 가기나 ← 보드로 를 누르면 보드로 돌아가요
@@ -2524,12 +2588,12 @@ function eggBook(r) {
     (n < all ? '<span class="hid"><i>❓</i>아직 더<br>숨어 있어요</span>' : '') + '</div>' +   // 못 찾은 칸은 늘 하나만 (몇 개 남았는지 모르게)
     (isAdmin() && n ? `<p class="eggClr"><button type="button" data-eggclear="${esc(r)}">🗑️ ${esc(r)} 숨은 비밀 지우기</button></p>` : '');
 }
-// 포도알을 누르면 한 입씩 베어 먹어요. 세 입이면 다 먹어서 사라졌다가 잠시 뒤 다시 열려요 (진짜 포도는 안 줄어요)
+// 포도알(과일)을 누르면 한 입씩 베어 먹어요. 세 입이면 다 먹어서 사라졌다가 잠시 뒤 다시 열려요 (진짜 포도는 안 줄어요)
 {
   const NS = 'http://www.w3.org/2000/svg', BG = '#e9e2f4';
   $('grapeSvg').addEventListener('click', e => {
     const g = e.target.closest('.gr'); if (!g || g.dataset.gone) return;
-    const c = g.querySelector('circle'), cx = +c.getAttribute('cx'), cy = +c.getAttribute('cy'), R = +c.getAttribute('r');
+    const cx = +g.dataset.x, cy = +g.dataset.y, R = +g.dataset.r;
     const n = (+g.dataset.bite || 0) + 1; g.dataset.bite = n;
     try { navigator.vibrate && navigator.vibrate(15); } catch (err) {}
     if (n < 3) {   // 한 입 베어 문 자국
@@ -2603,6 +2667,7 @@ function secretOpen() {
 const secDemo = (r, mc, mp) => { const pm = ['PMK', 'KKY', 'PSY', 'KTY'].includes(r), up = (m, a) => a.map(x => Math.round(m * x)); return [pm ? '파워미터' : '예상(평로라)'].concat(up(mc, [.97, .93, .84, .76]), pm ? up(mp, [.94, .86, .68, .57]) : ['', '', '', '']); };
 function demoData() {
   const riders = { HGD: 1, KMS: 1.25, LJH: 0.85, PSY: 1.1, CDW: 0.95, KTY: 1.3 }, rows = [];
+  { const k = Object.keys(riders); V.demoFruit = { [k[0]]: 102, [k[1]]: 150, [k[2]]: 372 }; } // 예시 과일 바구니: 3개 담김, 방금 5개째 완성, 12가지 가득 (나머지는 빈 바구니)
   let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   const sat = new Date(); sat.setHours(10, 0, 0, 0); sat.setDate(sat.getDate() - ((sat.getDay() + 1) % 7)); // 지난 토요일
   Object.entries(riders).forEach(([r, f]) => {
