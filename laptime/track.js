@@ -302,8 +302,6 @@ async function openMic(onMsg) {
     }
   };
 }
-const micErrTxt = e => e && e.name === 'NotAllowedError' ? '마이크를 허락하지 않았어요. 주소창 옆 설정에서 허용하고 다시 눌러 주세요.'
-  : e && e.name === 'NoMic' ? e.message : '마이크를 켜지 못했어요: ' + (e && e.message || e && e.name || '');
 
 let mic = null, micDb = -100, rearm = 0;
 const micCfg = () => ({ mode: T.kind === 'slam' ? 'slam' : 'beep', hz: 632, thrDb: T.kind === 'slam' ? -28 : T.thr, jumpDb: 12, hp: true });
@@ -324,7 +322,7 @@ async function micOn() {
     micSet(Object.assign(micCfg(), { arm: true }));
     mic.stream.getAudioTracks().forEach(t => { t.onended = () => { micOff(); $('tMicErr').textContent = '마이크가 꺼졌어요. 다시 켜 주세요.'; }; });
     keepAwake();
-  } catch (e) { $('tMicErr').textContent = micErrTxt(e); micOff(); }
+  } catch (e) { if (e && e.name === 'NoMic') $('tMicErr').textContent = e.message; else DS.camError($('tMicErr'), e, '마이크'); micOff(); }
   $('tMicBtn').disabled = false; drawStart();
 }
 function micOff() {
@@ -411,7 +409,7 @@ async function sigRun() {
   for (let i = 0; i < 4; i++) sigLater(() => { if (sig === g) lights(i + 1); }, outAt(t0 + i * GAPS) - now);
   const goAt = outAt(tg);   // 긴 삐가 스피커에서 나오는 순간 (이 폰 시계)
   sigLater(() => { if (sig !== g) return; sigTxt('출발!', true); fire(goAt, '신호', true); }, goAt - now);
-  sigLater(() => { if (sig === g) sigStop('다음 라이더가 서면 또 눌러요'); }, outAt(tg + LONG) - now + 300);
+  sigLater(() => { if (sig === g) sigStop('다음 아이가 서면 또 눌러요'); }, outAt(tg + LONG) - now + 300);
 }
 
 // ---------- 그리기 ----------
@@ -424,7 +422,7 @@ function drawConn() {
   if (!DS.code()) { msg = '두 폰이 만나려면 팀 코드가 필요해요'; cls = 'bad'; $('tCode').hidden = false; }
   else {
     $('tCode').hidden = true;
-    if (!relays) { msg = linking || link ? '중계 서버에 붙는 중…' : '인터넷이 없어요'; cls = 'bad'; }
+    if (!relays) { msg = linking || link ? '연결하는 중…' : '인터넷이 없어요'; cls = 'bad'; }
     else if (!other.length) { msg = T.role === 'start' ? '결승 폰을 기다려요 · 같은 팀 코드, 같은 방 번호' : '출발 폰을 기다려요 · 같은 팀 코드, 같은 방 번호'; }
     else if (T.role === 'fin') {
       const c = clock();

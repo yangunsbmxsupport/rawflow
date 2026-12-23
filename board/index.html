@@ -374,7 +374,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
  </div>
 </div>
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=75"></script>
+<script src="../daese.js?v=76"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -539,7 +539,7 @@ async function load_(seq) {
   }
   if (!D.code()) {
     message('<p><b>팀 코드를 넣으면 팀 기록이 보여요.</b></p><p><button class="go" id="codeBtn">팀 코드 넣기</button></p>');
-    $('codeBtn').onclick = async () => { await D.pick({ title: '팀 코드와 내 이니셜', skipLabel: '이니셜은 나중에' }); load(); };
+    $('codeBtn').onclick = async () => { await D.pick({ title: '팀 기록 보기', skipLabel: '이니셜은 나중에', codeFirst: true }); load(); };
     return;
   }
   // 대회 기록(races.json)과 기록장 기록을 한꺼번에 받기 시작해요.

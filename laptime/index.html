@@ -268,7 +268,7 @@ body.bmx:not(.r-start):not(.r-fin) .roleOnly{display:none!important}
  </div>
 
  <div id="ctl" class="roadOnly">
-  <button class="go" id="mainBtn" disabled>준비</button>
+  <button id="mainBtn" disabled>카메라를 먼저 켜요</button>
   <button id="stopBtn" hidden>취소</button>
  </div>
 
@@ -278,7 +278,7 @@ body.bmx:not(.r-start):not(.r-fin) .roleOnly{display:none!important}
  </section>
 
  <section class="box" id="riderBox">
-  <h2>다음 라이더<span id="riderNote"></span></h2>
+  <h2>누가 타요?<span id="riderNote"></span></h2>
   <div class="chips" id="riders"><p>명단 불러오는 중…</p></div>
  </section>
 
@@ -318,12 +318,13 @@ body.bmx:not(.r-start):not(.r-fin) .roleOnly{display:none!important}
    <div class="startOnly">
     <label>출발 신호 말소리 <select id="tVoice" style="display:block;margin-top:6px;min-height:42px;font:600 15px 'Noto Sans KR',sans-serif;background:#dddddd;color:#000000;border:1px solid #bbbbbb;border-radius:10px;padding:0 10px"><option value="en">Riders ready. Watch the gate.</option><option value="ko">라이더 준비. 게이트를 보세요.</option><option value="off">말소리 없이 삐 소리만</option></select></label>
     <p class="note">말소리 뒤 0.1~2.7초를 무작위로 기다렸다가 삐 세 번과 긴 삐가 나와요. 한국어 말소리는 아이폰 무음 모드에서 안 날 수 있어요(영어 말소리와 삐는 나요).</p>
-    <label>진짜 게이트 소리 듣기</label>
+    <details class="fold" id="fMic"><summary>진짜 게이트 소리로 출발할 때</summary>
     <div class="tog"><input type="radio" name="tKind" value="beep" id="tKb"><label for="tKb" style="margin:0">마지막 긴 삐</label></div>
     <div class="tog"><input type="radio" name="tKind" value="slam" id="tKs"><label for="tKs" style="margin:0">게이트가 쾅 떨어지는 소리</label></div>
     <label>삐 소리 기준 <small id="tThrLbl"></small><input type="range" id="tThr" min="-70" max="-20" step="1"></label>
     <p class="note">막대가 주황 눈금을 넘으면 들려요. 주변이 시끄러워 저절로 출발이 잡히면 오른쪽으로 올려요.</p>
     <label>게이트 스피커까지 거리 <small id="tDistLbl"></small><input type="range" id="tDist" min="0" max="30" step="1"></label>
+    </details>
    </div>
    <div class="finOnly">
     <label>결승까지 최소 시간 <small id="tMinLbl"></small><input type="range" id="tMin" min="3" max="40" step="1"></label>
@@ -333,23 +334,26 @@ body.bmx:not(.r-start):not(.r-fin) .roleOnly{display:none!important}
 
   <div class="box camSet">
    <h2>결승선 띠</h2>
+   <div class="row" style="margin-top:10px"><button id="dirBtn">띠 방향 바꾸기</button><button id="flipBtn">앞·뒤 카메라 바꾸기</button></div>
+   <details class="fold" id="fCam"><summary>못 잡거나 잘못 잡을 때</summary>
    <label>띠 넓이 <small id="bandLbl"></small><input type="range" id="band" min="2" max="30" step="1"></label>
    <label>민감도 <small id="sensLbl"></small><input type="range" id="sens" min="1" max="20" step="1"></label>
    <p class="note">화면 위 막대가 띠 안의 움직임이에요. 아무도 안 지날 때 주황 눈금보다 한참 아래면 돼요.</p>
    <label>한 바퀴 최소 시간 <small id="minLapLbl"></small><input type="range" id="minLap" min="1" max="60" step="1"></label>
    <p class="note">이 시간 안에 다시 잡힌 움직임은 같은 바퀴로 보고 넘겨요. 라이더 뒤에 따라오는 사람이나 그림자가 바퀴로 잡히지 않게요.</p>
-   <div class="row" style="margin-top:10px"><button id="dirBtn">띠 방향 바꾸기</button><button id="flipBtn">앞·뒤 카메라 바꾸기</button></div>
+   </details>
   </div>
 
   <div class="box camSet">
-   <h2>이 기기 정밀도</h2>
+   <details class="fold" id="fPrec"><summary>이 기기 정밀도 <small>몇 초까지 믿을 수 있는지</small></summary>
    <p class="note" id="precNote">카메라를 켜면 보여요.</p>
+   </details>
   </div>
  </div>
 </div>
 
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=75"></script>
+<script src="../daese.js?v=76"></script>
 <script>
 'use strict';
 const APP = '랩타임';
@@ -723,8 +727,8 @@ function setMode(m, sub) {
   if (m === 'run') { st.className = ck.className = 'run'; st.textContent = sub || '재는 중 · 띠를 지날 때마다 한 바퀴'; }
   if (m === 'off') st.textContent = sub || '';
   mb.disabled = m === 'off';
-  mb.textContent = m === 'run' ? '손으로 한 바퀴' : m === 'wait' ? '손으로 시작' : '준비';
-  mb.className = m === 'run' || m === 'wait' ? 'hand' : 'go';
+  mb.textContent = m === 'run' ? '손으로 한 바퀴' : m === 'wait' ? '손으로 시작' : m === 'off' ? '카메라를 먼저 켜요' : '준비';
+  mb.className = m === 'run' || m === 'wait' ? 'hand' : m === 'off' ? '' : 'go';
   sb.hidden = !(m === 'wait' || m === 'run');
   sb.textContent = m === 'run' ? '끝내기' : '취소';
   showShake();
@@ -832,7 +836,7 @@ function drawRiders() {
   const box = $('riders');
   DS.whoTag($('who'), cur);
   if (!DS.configured) { box.innerHTML = '<p>기록장이 아직 연결되지 않았어요.</p>'; return; }
-  if (!DS.code()) { box.innerHTML = '<button class="small" id="codeBtn">팀 코드 넣기</button>'; $('codeBtn').onclick = addRider; return; }
+  if (!DS.code()) { box.innerHTML = '<p>기록을 남기려면 팀 코드를 한 번 넣어요.</p><button class="small" id="codeBtn">팀 코드 넣기</button>'; $('codeBtn').onclick = addRider; return; }
   const chip = (r, label) => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === cur}"${label ? ' class="small"' : (DS.adA ? DS.adA(r) : '')}>${esc(label || r)}</button>`;
   // 평소엔 이 폰 아이만, '다른 아이'를 누르면 팀 전체 (한 폰으로 여러 아이를 잴 때)
   const L = DS.chipList ? DS.chipList(riderList, cur) : { list: DS.kidsFirst(riderList), more: false };
@@ -869,7 +873,7 @@ async function loadRiders() {
 }
 async function addRider() {
   const before = DS.rider();
-  const r = await DS.pick({ title: '라이더 고르기', note: '팀 코드는 이 기기에서 한 번만 넣으면 돼요. 기록은 이니셜로만 저장돼요.' });
+  const r = await DS.pick({ title: '누가 타요?' });
   if (r) cur = r; else if (before) DS.setRider(before);
   await loadRiders();
 }
@@ -1023,7 +1027,7 @@ let wake = null;
 async function keepAwake() { try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
 async function start() {
   $('startErr').textContent = '';
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('startErr').textContent = '이 브라우저는 카메라를 못 써요. 크롬이나 사파리로 열어 주세요.'; return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { DS.camError($('startErr'), null, '카메라'); return; }
   $('startBtn').disabled = true;
   listenMotion();
   // 소리 장치는 버튼을 누른 순간에 깨워야 아이폰에서 나와요. 말소리와 음악 재생은 쓰지 않아요(아이폰이 카메라 화면을 멈춰요)
@@ -1044,10 +1048,7 @@ async function start() {
     keepAwake();
     setMode('idle');
   } catch (e) {
-    const n = e && e.name;
-    $('startErr').textContent = n === 'NotAllowedError' ? '카메라를 허락하지 않았어요. 주소창 옆 설정에서 허용하고 다시 눌러 주세요.'
-      : n === 'NotFoundError' ? '카메라를 찾지 못했어요.'
-      : '카메라를 켜지 못했어요: ' + (e && e.message || n || '');
+    DS.camError($('startErr'), e, '카메라');
     stopTracks(camStream); camStream = null;
   }
   $('startBtn').disabled = false;
@@ -1106,14 +1107,14 @@ async function setTab(t, first) {
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t)));
   if (t !== 'bmx') { drawRiders(); return; }
   if (!window.Track) {
-    trackLoading = trackLoading || (async () => { if (!window.DaeseLive || !DaeseLive.pair) await loadJs('../live.js?v=3'); await loadJs('track.js?v=9'); })();
+    trackLoading = trackLoading || (async () => { if (!window.DaeseLive || !DaeseLive.pair) await loadJs('../live.js?v=3'); await loadJs('track.js?v=10'); })();
     try { await trackLoading; } catch (e) { trackLoading = null; DS.toast('BMX 트랙을 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요', 'bad'); return; }
   }
   if (TAB === 'bmx') Track.enter();
 }
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (b) setTab(b.dataset.t); });
 
-fillSet();
+DS.folds('laptime'); fillSet();
 drawRiders(); loadRiders();
 drawAll();
 if (runs[0]) { const st = stats(runs[0]); if (st.n) $('clock').textContent = fmt(st.total); }

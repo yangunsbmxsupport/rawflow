@@ -31,6 +31,7 @@ header button{font:700 14px "Noto Sans KR",sans-serif;min-height:38px;padding:0 
 :focus-visible{outline:3px solid var(--cad);outline-offset:2px}
 main{flex:1;display:grid;gap:8px;padding:8px}
 .empty{grid-column:1/-1;align-self:center;justify-self:center;max-width:520px;text-align:center;color:var(--dim);font-size:16px;line-height:1.6}
+.empty u{color:var(--ink);font-weight:700;text-decoration:none}
 .empty b{display:block;color:var(--ink);font:400 24px/1.3 "Black Han Sans","Noto Sans KR",sans-serif;margin-bottom:8px}
 .t{container-type:size;position:relative;background:var(--tile);border:2px solid #d9d9d9;border-radius:16px;padding:clamp(4px,1vh,12px) clamp(9px,1.2vw,18px) clamp(5px,1.2vh,14px);display:flex;flex-direction:column;gap:1cqh;overflow:hidden;transition:border-color .3s,box-shadow .3s}
 .t.go{border-color:#fae3d1}
@@ -116,8 +117,8 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
 <div id="codeBox" hidden>
  <form id="codeForm">
   <h2>팀 코드</h2>
-  <p>아이들 폰과 같은 팀 코드를 쓰는 화면에만 아이들 숫자가 나와요. 코치님께 받은 코드를 넣어 주세요.</p>
-  <input id="codeIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="코치님께 받은 코드">
+  <p id="codeMsg">팀이 같이 쓰는 코드예요. 한 번만 넣으면 돼요.</p>
+  <input id="codeIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="팀 코드">
   <p id="codeErr"></p>
   <div class="row"><button type="button" id="codeCancel">닫기</button><button class="go" id="codeOk">확인</button></div>
  </form>
@@ -141,7 +142,7 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
  </form>
 </div>
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=75"></script>
+<script src="../daese.js?v=76"></script>
 <script src="../live.js?v=3"></script>
 <script src="../power.js?v=1"></script>
 <script src="sensors.js?v=12"></script>
@@ -200,7 +201,7 @@ function layout() {
   const g = $('grid'), n = riders.size;
   if (!n) {
     g.style.gridTemplateColumns = g.style.gridTemplateRows = '';
-    g.innerHTML = `<div class="empty"><b>아이들을 기다리는 중</b>아이들이 자기 폰에서 <b style="display:inline;font:700 16px 'Noto Sans KR'">RAW FLOW 페달</b>을 켜고 페달을 돌리면 여기에 한 명씩 칸이 생겨요. 이 화면과 같은 팀 코드를 쓰는 폰만 나와요. 칸 위쪽 <b style="display:inline;font:700 16px 'Noto Sans KR'">목표</b>를 누르면 아이마다 목표 파워를 정해 지금 몇 %인지 볼 수 있어요.<br>단체 훈련 때는 오른쪽 위 <b style="display:inline;font:700 16px 'Noto Sans KR'">센서 붙이기</b>로 이 기기에 아이들 센서를 바로 붙여도 돼요.</div>`;
+    g.innerHTML = `<div class="empty"><b>아직 아무도 없어요</b>여기 있는 자전거로 탈 때는 오른쪽 위 <u>센서 붙이기</u>를 눌러요.<br>아이가 자기 폰으로 <u>RAW FLOW 페달</u>을 타면 저절로 나와요.</div>`;
     lastN = 0; return;
   }
   const r = g.getBoundingClientRect(), W = r.width - 16, H = r.height - 16, gap = 8;
@@ -265,7 +266,7 @@ function draw() {
   const live = handle ? handle.count() : 0;
   const net = $('net');
   net.className = live || demo ? 'on' : '';
-  net.textContent = demo ? '예시 화면' : live ? `실시간 연결됨 · ${[...riders.values()].filter(x => now - x.at <= LOST).length}명` : '중계 서버에 연결 중…';
+  net.textContent = demo ? '예시 화면' : live ? `연결됨 · ${[...riders.values()].filter(x => now - x.at <= LOST).length}명` : '연결 중…';
 }
 
 // ---------- 시작·종료 (아이들 모두 한꺼번에) ----------
@@ -288,7 +289,7 @@ function drawRun() {
   $('runClock').textContent = clock(run ? run.sec : 0);
   const b = $('runBtn'); b.textContent = run ? '종료' : '시작'; b.className = run ? '' : 'go';
   const i = $('runInfo'); i.className = sen.slow.length ? 'warn' : '';
-  i.textContent = sen.slow.length ? `센서 신호 늦음: ${sen.slow.join(', ')}` : run ? '기록 중' : sen.sleep && sen.sleep.length ? `센서 잠듦: ${sen.sleep.join(', ')} · 크랭크를 돌리면 다시 붙어요` : sen.lanes ? `이 기기 센서 ${sen.on}개 연결됨` : '';
+  i.textContent = sen.slow.length ? `센서 신호 늦음: ${sen.slow.join(', ')}` : run ? '기록 중' : sen.sleep && sen.sleep.length ? `센서 잠듦: ${sen.sleep.join(', ')} · 페달을 돌리면 다시 붙어요` : sen.lanes ? `이 기기 센서 ${sen.on}개 연결됨` : '';
 }
 $('runBtn').onclick = async () => {
   if (frozen || PR.open()) return;
@@ -339,6 +340,7 @@ $('goalForm').onsubmit = e => {
 // ---------- 팀 코드 ----------
 function askCode(msg) {
   $('codeIn').value = D ? D.code() : ''; $('codeErr').textContent = msg || '';
+  if (D && D.team) $('codeMsg').textContent = `팀이 같이 쓰는 코드예요. 모르면 ${D.team.leader}께 물어봐요. 한 번만 넣으면 돼요.`;
   $('codeBox').hidden = false; $('codeIn').focus();
 }
 $('codeBtn').onclick = () => askCode();

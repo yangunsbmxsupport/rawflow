@@ -154,7 +154,7 @@ header{padding-left:8px}
  </div>
 
  <section class="box">
-  <h2>다음 라이더<span id="riderNote"></span></h2>
+  <h2>누가 타요?<span id="riderNote"></span></h2>
   <div class="chips" id="riders"><p>명단 불러오는 중…</p></div>
  </section>
 
@@ -172,48 +172,54 @@ header{padding-left:8px}
 
   <div class="box">
    <h2>출발 소리</h2>
-   <label class="tog"><input type="radio" name="startKind" id="kBeep" value="beep"> 삐 소리: 삐 삐 삐 다음 <b>긴 삐</b>가 시작될 때 (게이트 없어도 돼요)</label>
+   <label class="tog"><input type="radio" name="startKind" id="kBeep" value="beep"> <span>삐 소리: 삐 삐 삐 다음 <b>긴 삐</b>가 시작될 때 (게이트 없어도 돼요)</span></label>
    <label class="tog"><input type="radio" name="startKind" id="kSlam" value="slam"> 게이트 쾅 소리: 게이트가 땅에 닿을 때, 넘어지는 0.31초를 앞당겨요</label>
    <label class="tog"><input type="radio" name="startKind" id="kVoice" value="voice"> 준비, 출발: 사람이 "준비" 하고 "출발"이라고 외친 때 (게이트·스피커 없어도 돼요)</label>
+   <label>게이트에서 이 기기까지 거리 <span style="white-space:nowrap"><input type="number" id="dist" min="0" max="200" step="1" inputmode="decimal"> m</span></label>
+   <p class="note" id="distNote"></p>
+   <label class="tog"><input type="checkbox" id="autoArm"> 기록 뒤 3초 있다가 저절로 다시 준비</label>
+   <details class="fold" id="fSnd"><summary>소리를 못 듣거나 잘못 들을 때</summary>
    <div id="beepBox">
     <label>삐 소리 높이 <input type="number" id="hz" min="300" max="3000" step="1" inputmode="numeric"> Hz <small>규정은 632</small></label>
     <div class="row" style="margin-top:8px"><button id="learnBtn">삐 소리 듣고 높이 찾기</button></div>
     <p class="note" id="learnNote">스피커가 규정과 다른 소리를 내면, 이 버튼을 누르고 출발 신호를 한 번 틀어 주세요.</p>
    </div>
-   <label>게이트에서 이 기기까지 거리 <input type="number" id="dist" min="0" max="200" step="1" inputmode="decimal"> m</label>
-   <p class="note" id="distNote"></p>
    <label>소리 기준 <small id="thrLbl"></small><input type="range" id="thr" min="-60" max="-6" step="1"></label>
    <p class="note" id="thrNote"></p>
    <label class="tog" id="hpRow"><input type="checkbox" id="hp"> 쾅 소리만 듣기 (삐 소리·웅웅 소리 무시)</label>
-   <label class="tog"><input type="checkbox" id="autoArm"> 기록 뒤 3초 있다가 저절로 다시 준비</label>
+   </details>
   </div>
 
   <div class="box">
    <h2>결승선 카메라</h2>
+   <div class="row" style="margin-top:10px"><button id="dirBtn">선 방향 바꾸기</button><button id="flipBtn">앞·뒤 카메라 바꾸기</button></div>
+   <details class="fold" id="fCam"><summary>못 잡거나 잘못 잡을 때</summary>
    <label>민감도 <small id="sensLbl"></small><input type="range" id="sens" min="1" max="20" step="1"></label>
    <p class="note">화면 위 막대가 선 위의 움직임이에요. 아무도 안 지날 때 주황 눈금보다 한참 아래면 돼요.</p>
    <label>출발 뒤 이 시간 전에는 무시 <small id="minLbl"></small><input type="range" id="minRun" min="0.5" max="5" step="0.5"></label>
-   <div class="row" style="margin-top:10px"><button id="dirBtn">선 방향 바꾸기</button><button id="flipBtn">앞·뒤 카메라 바꾸기</button></div>
+   </details>
   </div>
 
   <div class="box">
-   <h2>소리·카메라 맞추기</h2>
+   <details class="fold" id="fCal"><summary>소리·카메라 맞추기 <small>더 정확하게, 안 해도 돼요</small></summary>
    <p class="note">기기마다 마이크와 카메라가 늦는 정도가 달라요. 한 번 맞춰 두면 그 차이를 빼서 다른 기기 기록과도 비교할 수 있어요.</p>
    <p class="note"><b>방법:</b> 선을 가로로 놓고, 탁자나 바닥이 선 바로 아래 보이게 해요. 손바닥으로 선을 지나 탁자를 <b>세게 탁</b> 5번 쳐요. 한 번 칠 때마다 1초쯤 쉬어요.</p>
    <div id="calList"></div>
    <p class="note" id="calNote"></p>
    <div class="row" style="margin-top:8px"><button id="calBtn">맞추기 시작</button><button id="calClear">맞춘 값 지우기</button></div>
+   </details>
   </div>
 
   <div class="box">
-   <h2>이 기기 정밀도</h2>
+   <details class="fold" id="fPrec"><summary>이 기기 정밀도 <small>몇 초까지 믿을 수 있는지</small></summary>
    <p class="note" id="precNote">카메라를 켜면 보여요.</p>
+   </details>
   </div>
  </div>
 </div>
 
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=75"></script>
+<script src="../daese.js?v=76"></script>
 <script src="gate-onset.js"></script>
 <script>
 // 카메라 화면은 아래로 내려도 머리말 바로 밑에 붙어 있어요
@@ -491,6 +497,7 @@ ov.addEventListener('pointerdown', e => {
 // ---------- 측정 흐름 ----------
 // off → idle → armed(소리 기다림) → run(시계 감) → done → (3초 뒤) armed …
 let readyAt = 0, readyTimer = 0;
+const IDLE = () => S.start === 'voice' ? '준비를 누르고 "준비, 출발"을 외쳐요' : '준비를 누르면 출발 소리를 기다려요';
 let mode = 'off', startPerf = 0, startManual = false, startKind = 'beep', rearmTimer = 0, calOn = false, calSounds = [], calCams = [], calPairs = [];
 window.dsBusy = () => mode === 'armed' || mode === 'run';
 function setMode(m, sub) {
@@ -499,15 +506,16 @@ function setMode(m, sub) {
   clearTimeout(rearmTimer);
   const st = $('state'), ck = $('clock');
   st.className = ck.className = '';
-  if (m === 'armed') { st.className = 'armed'; st.textContent = S.start === 'voice' ? '"준비, 출발" 기다리는 중' : '게이트 소리 기다리는 중'; ck.textContent = '0.00'; }
+  if (m === 'armed') { st.className = 'armed'; st.textContent = S.start === 'voice' ? '"준비, 출발" 기다리는 중' : S.start === 'slam' ? '게이트 쾅 소리 기다리는 중' : '긴 삐 기다리는 중'; ck.textContent = '0.00'; }
   if (m === 'run') { st.className = ck.className = 'run'; st.textContent = startManual ? '손으로 출발했어요' : '출발!'; }
   if (m === 'done') { st.className = ck.className = 'done'; st.textContent = '도착'; }
-  if (m === 'idle') { st.textContent = sub || '준비를 누르면 게이트 소리를 기다려요'; }
-  $('clockSub').textContent = m === 'run' || m === 'done' ? $('clockSub').textContent : '';
+  if (m === 'idle') { st.textContent = sub || IDLE(); }
+  $('clockSub').textContent = m === 'run' || m === 'done' ? $('clockSub').textContent : m === 'armed' && S.start === 'beep' ? '신호는 다른 폰의 랜덤게이트로 틀어도 돼요' : '';
   const on = m !== 'off';
   $('armBtn').disabled = !on || calOn;
-  $('armBtn').textContent = m === 'armed' || m === 'run' ? '취소' : '준비';
-  $('armBtn').classList.toggle('go', !(m === 'armed' || m === 'run'));
+  $('armBtn').textContent = m === 'armed' || m === 'run' ? '취소' : on ? '준비' : '카메라를 먼저 켜요';
+  $('armBtn').classList.toggle('go', on && !(m === 'armed' || m === 'run'));
+  $('handBtn').hidden = !on;
   $('handBtn').disabled = !(m === 'armed' || m === 'idle' || m === 'done') || calOn;
   micSet({ arm: m === 'armed' || calOn });
 }
@@ -634,7 +642,7 @@ function drawRiders() {
   const box = $('riders');
   DS.whoTag($('who'), cur);
   if (!DS.configured) { box.innerHTML = '<p>기록장이 아직 연결되지 않았어요.</p>'; return; }
-  if (!DS.code()) { box.innerHTML = '<button class="small" id="codeBtn">팀 코드 넣기</button>'; $('codeBtn').onclick = addRider; return; }
+  if (!DS.code()) { box.innerHTML = '<p>기록을 남기려면 팀 코드를 한 번 넣어요.</p><button class="small" id="codeBtn">팀 코드 넣기</button>'; $('codeBtn').onclick = addRider; return; }
   const chip = (r, label) => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === cur}"${label ? ' class="small"' : (DS.adA ? DS.adA(r) : '')}>${esc(label || r)}</button>`;
   // 평소엔 이 폰 아이만, '다른 아이'를 누르면 팀 전체 (한 폰으로 여러 아이를 잴 때)
   const L = DS.chipList ? DS.chipList(riderList, cur) : { list: DS.kidsFirst(riderList), more: false };
@@ -672,7 +680,7 @@ async function loadRiders() {
 }
 async function addRider() {
   const before = DS.rider();
-  const r = await DS.pick({ title: '라이더 고르기', note: '팀 코드는 이 기기에서 한 번만 넣으면 돼요. 기록은 이니셜로만 저장돼요.' });
+  const r = await DS.pick({ title: '누가 타요?' });
   if (r) { cur = r; } else if (before) DS.setRider(before);
   await loadRiders();
 }
@@ -758,7 +766,7 @@ let wake = null;
 async function keepAwake() { try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
 async function start() {
   $('startErr').textContent = '';
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('startErr').textContent = '이 브라우저는 카메라를 못 써요. 크롬이나 사파리로 열어 주세요.'; return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { DS.camError($('startErr'), null, '카메라'); return; }
   $('startBtn').disabled = true;
   try {
     // 소리 장치는 버튼을 누른 순간에 만들어야 아이폰에서 켜져요
@@ -778,12 +786,8 @@ async function start() {
     setTimeout(() => { $('camTip').textContent = ''; }, 6000);
     keepAwake();
     setMode('idle');
-    if (!S.dist) $('state').textContent = '설정에서 게이트까지 거리를 넣어 주세요';
   } catch (e) {
-    const n = e && e.name;
-    $('startErr').textContent = n === 'NotAllowedError' ? '카메라나 마이크를 허락하지 않았어요. 주소창 옆 설정에서 허용하고 다시 눌러 주세요.'
-      : n === 'NotFoundError' ? '카메라나 마이크를 찾지 못했어요.'
-      : '카메라·마이크를 켜지 못했어요: ' + (e && e.message || n || '');
+    DS.camError($('startErr'), e, '카메라·마이크');
     stopTracks(camStream); camStream = null;
   }
   $('startBtn').disabled = false;
@@ -823,7 +827,7 @@ function fillSet() {
   $('flipBtn').textContent = S.front ? '뒤 카메라로' : '앞 카메라로';
 }
 $('setBtn').addEventListener('click', () => { fillSet(); showPrec(); $('sheet').hidden = false; $('closeSet').focus(); });
-$('closeSet').addEventListener('click', () => { $('sheet').hidden = true; if (mode === 'idle' && S.dist) $('state').textContent = '준비를 누르면 게이트 소리를 기다려요'; });
+$('closeSet').addEventListener('click', () => { $('sheet').hidden = true; if (mode === 'idle') $('state').textContent = IDLE(); });
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('closeSet').click(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden) $('closeSet').click(); });
 $('dist').addEventListener('input', () => { const v = parseFloat($('dist').value); S.dist = isFinite(v) && v > 0 ? Math.min(200, v) : 0; saveS(); fillSet(); });
@@ -853,7 +857,7 @@ $('flipBtn').addEventListener('click', async () => {
   } catch (e) { DS.toast('카메라를 바꾸지 못했어요.', 'bad'); }
 });
 
-drawRuns(); loadRiders(); setMode('off'); requestAnimationFrame(tick);
+DS.folds('hilltime'); drawRuns(); loadRiders(); setMode('off'); requestAnimationFrame(tick);
 </script>
 </body>
 </html>
