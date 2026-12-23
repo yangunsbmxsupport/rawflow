@@ -155,7 +155,7 @@ span.adult{color:var(--adult)}
 span.adult.coach{color:var(--coach)}
 .dayNote{margin:6px 0 0;color:var(--dim);font-size:13px;line-height:1.5}.dayNote button{margin-left:6px;padding:4px 10px;border:1px solid #bbbbbb;border-radius:8px;background:none;color:var(--ink,#0b0b0b);font:700 13px "Noto Sans KR",sans-serif}
 tr.noVal td{color:var(--dim)}
-#secTable{table-layout:fixed}#secTable th:first-child{width:36%}#secTable th,#secTable td{padding:8px 6px}#secTable td:not(.txt){font:700 18px var(--num)}#secTable .secH~.secH th{padding-top:18px}#secTable small{font-weight:400}#secTable .secTop td{border-bottom-color:#bbbbbb}
+#secTable{table-layout:fixed}#secTable th:first-child{width:36%}#secTable th,#secTable td{padding:8px 6px}#secTable td:not(.txt){font:700 18px var(--num)}#secTable .secH~.secH th{padding-top:18px}#secTable small{font-weight:400}#secTable .secTop td{border-bottom-color:#bbbbbb}#secTable .secTop td:not(.txt){font-size:22px}
 .chips button.adult:not([aria-pressed="true"]){color:var(--adult)}
 .chips button.adult[aria-pressed="true"]{color:#7857d5}
 .chips button.coach:not([aria-pressed="true"]){color:var(--coach)}
@@ -1265,7 +1265,7 @@ addEventListener('scroll', () => { if (tipOn) hideTip(); }, { passive: true });
 addEventListener('resize', () => { if (tipOn) hideTip(); });
 
 // ---------- 페달 구간별 최고 (5초 · 10초 · 30초 · 1분) ----------
-// 전체 순위: 아이마다 최고 (날짜를 고르면 그날 최고). 아이를 고르면 탄 기록마다 한 줄, 맨 위 줄은 그 아이 최고
+// 전체 순위: 아이마다 최고 (날짜를 고르면 그날 최고). 아이를 고르면 탄 기록마다 한 줄, 맨 위 줄은 그 아이 최고(흰색)이고 구간마다 가장 좋은 기록 한 칸만 주황이에요(같으면 최근 것)
 const SEC_FROM = '12월 23일 업데이트 뒤에';   // 이때부터 탄 기록에 들어 있어요. 그 전 기록은 초마다 남긴 값이 없어서 다시 계산할 수 없어요
 function drawSecs() {
   const A = app(), dk = curDay();
@@ -1273,12 +1273,18 @@ function drawSecs() {
   if (!A || A.name !== '미터' || V.mode === 'grow' && !V.rider) return;
   const rides = A.recs.filter(o => (!V.rider || o.rider === V.rider) && (!dk || dayKey(o.at) === dk)); if (!rides.length) return;
   const isN = v => typeof v === 'number', cell = (v, c) => `<td class="${c || ''}">${isN(v) ? Math.round(v) : '–'}</td>`;
+  let cut = false;
   const top = (xs, k) => { const n = xs.map(o => o.v[k]).filter(isN); return n.length ? Math.max(...n) : null; };
   const part = (name, ks) => {
     const xs = rides.filter(o => ks.some(k => isN(o.v[k]))); if (!xs.length) return '';
     const head = `<tr class="secH"><th class="txt">${name}</th>${SEC.map(x => `<th>${x}</th>`).join('')}</tr>`;
-    if (V.rider) return head + `<tr class="secTop"><td class="txt">최고</td>${ks.map(k => cell(top(xs, k), 'pb')).join('')}</tr>` +
-      xs.slice(-8).reverse().map(o => `<tr><td class="txt">${esc(when(o.at))}</td>${ks.map(k => cell(o.v[k])).join('')}</tr>`).join('');
+    if (V.rider) {
+      const best = ks.map(k => { const m = top(xs, k); return m == null ? null : xs.filter(o => o.v[k] === m).pop(); });
+      const list = xs.filter((o, i) => i >= xs.length - 8 || best.includes(o)).reverse();   // 최근 8번 + 최고가 나온 기록
+      if (list.length < xs.length) cut = true;
+      return head + `<tr class="secTop"><td class="txt">최고</td>${ks.map(k => cell(top(xs, k))).join('')}</tr>` +
+        list.map(o => `<tr><td class="txt">${esc(when(o.at))}</td>${ks.map((k, i) => cell(o.v[k], o === best[i] ? 'pb' : '')).join('')}</tr>`).join('');
+    }
     const list = [...new Set(xs.map(o => o.rider))].map(r => ({ r, b: ks.map(k => top(xs.filter(o => o.rider === r), k)) })).sort((a, b) => (b.b[0] || 0) - (a.b[0] || 0));
     const mx = ks.map((k, i) => Math.max(...list.map(x => x.b[i] || 0)));
     return head + list.map(x => `<tr class="${x.r === D.rider() ? 'meRow' : ''}"><td class="txt rider">${whoH(x.r)}</td>${x.b.map((v, i) => cell(v, i === 0 && v === mx[0] ? 'pb' : '')).join('')}</tr>`).join('');
@@ -1287,7 +1293,7 @@ function drawSecs() {
   const no = [...new Set(rides.map(o => o.rider))].filter(r => !rides.some(o => o.rider === r && SEC_C.concat(SEC_P).some(k => isN(o.v[k]))));
   $('secTitle').textContent = (V.rider ? V.rider + '의 ' : dk ? dLab(dk) + ' ' : '') + '구간별 최고';
   $('secTable').innerHTML = h; $('secTable').parentNode.hidden = !h;
-  $('secNote').textContent = !h ? `5초·10초·30초·1분 최고는 ${SEC_FROM} 탄 기록부터 나와요. ${dk ? '이날은' : '아직'} 그런 기록이 없어요.` : no.length ? `${no.join(', ')}: ${SEC_FROM} 탄 기록이 아직 없어요.` : '';
+  $('secNote').textContent = !h ? `5초·10초·30초·1분 최고는 ${SEC_FROM} 탄 기록부터 나와요. ${dk ? '이날은' : '아직'} 그런 기록이 없어요.` : no.length ? `${no.join(', ')}: ${SEC_FROM} 탄 기록이 아직 없어요.` : cut ? '최근 8번과 최고가 나온 날만 보여요.' : '';
   $('secNote').hidden = !$('secNote').textContent;
   $('secCard').hidden = false;
 }
