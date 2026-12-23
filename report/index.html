@@ -240,7 +240,7 @@ const D = window.Daese;
 // 도구마다 리포트에 보여 줄 항목. lo: 작을수록 좋은 항목. sum: 한 기간 동안 더해서 보여 줄 항목.
 // 새 도구가 생기면 여기에 한 줄 더해요. 여기 없는 탭도 숫자 항목으로 저절로 보여 줘요.
 const TOOLS = [
-  { app: '미터', label: 'RAW FLOW 페달', short: '페달', icon: 'meter', keys: ['평균 파워(W)', '최대 파워(W)', '최대 케이던스(rpm)', '최고 속도(km/h)'], sum: ['탄 시간(분)', '거리(km)'] },
+  { app: '미터', label: 'RAW FLOW 페달', short: '페달', icon: 'meter', keys: ['최대 케이던스(rpm)', '평균 파워(W)', '최대 파워(W)', '최고 속도(km/h)'], sum: ['탄 시간(분)', '거리(km)'] },
   { app: '힐타임', label: 'RAW FLOW 스타트힐', short: '스타트힐', icon: 'hilltime', keys: ['힐 타임(초)'], lo: ['힐 타임(초)'] },
   { app: '게이트', label: 'RAW FLOW 게이트', short: '게이트', icon: 'gate', keys: ['반응 시간(초)', '손가락 반응(초)'], lo: ['반응 시간(초)', '손가락 반응(초)'] },
   // 일반 트랙은 장소마다 따로 (team-config.js의 roadVenues, 장소가 빈 예전 기록은 roadDefault)
