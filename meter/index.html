@@ -408,37 +408,49 @@ async function link(s) {
   if (s.busy) return;
   s.busy = true; clearTimeout(s.timer);
   s.state = 'connecting'; render();
+  let to = 0;
+  // 다시 붙을 때 받는 곳을 두 번 걸지 않게 전 것을 떼요
+  (s.subs || []).forEach(([ch, fn]) => { try { ch.removeEventListener('characteristicvaluechanged', fn); } catch (e) {} }); s.subs = [];
+  const on = (ch, fn) => { ch.addEventListener('characteristicvaluechanged', fn); s.subs.push([ch, fn]); };
   try {
-    const server = await s.device.gatt.connect();
+    // 한 번 20초 넘게 답이 없으면 끊고 다시 해요 (맥·아이폰은 센서가 깨어날 때까지 기다려 주고, 윈도우·안드로이드는 금방 실패해요)
+    const server = await Promise.race([s.device.gatt.connect(), new Promise((_, no) => { to = setTimeout(() => no(Object.assign(new Error('timeout'), { slow: true })), 20000); })]);
+    clearTimeout(to);
+    if (!s.want) { try { s.device.gatt.disconnect(); } catch (x) {} throw new Error('stop'); }   // 기다리는 사이 취소했으면 붙이지 않아요
     let any = false;
     // 파워미터가 있으면 그 신호 하나로 파워·케이던스를 다 받고, 케이던스 신호는 따로 안 받아요 (블루투스 부담 줄이기)
     try {
       const ch = await (await server.getPrimaryService(CP)).getCharacteristic(CP_MEAS);
-      ch.addEventListener('characteristicvaluechanged', e => { const v = toDV(e.target && e.target.value || ch.value); if (v) onCP(s, v); });
+      on(ch, e => { const v = toDV(e.target && e.target.value || ch.value); if (v) onCP(s, v); });
       await ch.startNotifications(); s.hasCP = true; any = true;
     } catch (e) {}
     // 스마트 로라는 파워미터 신호가 없으면 FTMS로 파워·케이던스를 받아요
     if (!any) try {
       const ch = await (await server.getPrimaryService(FTMS)).getCharacteristic(IBD);
-      ch.addEventListener('characteristicvaluechanged', e => { const v = toDV(e.target && e.target.value || ch.value); if (v) onIBD(s, v); });
+      on(ch, e => { const v = toDV(e.target && e.target.value || ch.value); if (v) onIBD(s, v); });
       await ch.startNotifications(); s.hasCP = s.ftms = true; any = true;
     } catch (e) {}
     if (!any) try {
       const ch = await (await server.getPrimaryService(CSC)).getCharacteristic(CSC_MEAS);
       // 블루파이는 oncharacteristicvaluechanged 속성을 안 불러서, 표준인 addEventListener로 받아요
-      ch.addEventListener('characteristicvaluechanged', e => { const v = toDV(e.target && e.target.value || ch.value); if (v) onCSC(s, v); });
+      on(ch, e => { const v = toDV(e.target && e.target.value || ch.value); if (v) onCSC(s, v); });
       await ch.startNotifications(); s.hasCSC = true; any = true;
     } catch (e) {}
     try {
       const ch = await (await server.getPrimaryService(BAT)).getCharacteristic(BAT_LEVEL);
       const v = await ch.readValue(); s.battery = v.getUint8(0);
-      if (ch.properties.notify) { ch.addEventListener('characteristicvaluechanged', e => { const b = toDV(e.target && e.target.value || ch.value); if (b && b.byteLength) { s.battery = b.getUint8(0); render(); } }); await ch.startNotifications(); }
+      if (ch.properties.notify) { on(ch, e => { const b = toDV(e.target && e.target.value || ch.value); if (b && b.byteLength) { s.battery = b.getUint8(0); render(); } }); await ch.startNotifications(); }
     } catch (e) {}
-    if (!any) { s.state = 'idle'; s.want = false; saveWanted(); s.device.gatt.disconnect(); warn('이 기기에서 파워·케이던스·속도 신호를 찾지 못했어요. 다른 기기를 골라 주세요.'); }
-    else { s.state = s.device.gatt.connected ? 'connected' : 'idle'; if (s.state === 'connected') warn(''); }
+    // 붙은 채로 신호를 못 찾았고 한 번도 붙은 적이 없을 때만 다른 기기라고 봐요 (찾는 사이 끊긴 건 다시 해요)
+    if (!any && s.device.gatt.connected && !s.ever) { s.state = 'idle'; s.want = false; saveWanted(); s.device.gatt.disconnect(); warn('이 기기에서 파워·케이던스·속도 신호를 찾지 못했어요. 다른 기기를 골라 주세요.'); }
+    else if (!any) throw new Error('lost');
+    else { s.state = s.device.gatt.connected ? 'connected' : 'idle'; if (s.state === 'connected') { s.ever = true; s.tries = 0; warn(''); } else throw new Error('lost'); }
   } catch (e) {
+    clearTimeout(to);
+    if (e && e.slow) { try { s.device.gatt.disconnect(); } catch (x) {} }
     s.state = 'idle';
-    if (s.want) { s.state = 'connecting'; s.timer = setTimeout(() => link(s), 3000); }
+    // 잠든 센서는 깨울 때까지 1·2·3·5초 간격으로 계속 다시 붙여요. 화면을 안 보는 동안은 쉬었다가 다시 보면 바로 해요
+    if (s.want) { s.state = 'connecting'; s.tries = (s.tries || 0) + 1; if (document.visibilityState !== 'hidden') s.timer = setTimeout(() => link(s), [1000, 2000, 3000, 5000][Math.min(s.tries - 1, 3)]); }
   }
   s.busy = false; render();
 }
@@ -447,10 +459,16 @@ function onDrop(s) {
   s.bn = 0; s.both = false;
   crankCSC.delete(s.device.id); wheels.delete(s.device.id); pms.delete(s.device.id); s.vc = null;
   s.kind = '';
-  if (s.want) { s.state = 'connecting'; clearTimeout(s.timer); s.timer = setTimeout(() => link(s), 1500); }
+  if (s.busy) { render(); return; }   // 붙이는 중에 끊긴 거면 그 시도가 알아서 다시 해요
+  if (s.want) { s.state = 'connecting'; s.ever = true; s.tries = 0; clearTimeout(s.timer); s.timer = setTimeout(() => link(s), 1500); }
   else s.state = 'idle';
   render();
 }
+// 화면을 다시 켜면(폰 화면 꺼짐, 다른 창) 기다리던 센서를 바로 다시 붙여요
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  sensors.forEach(s => { if (s.want && s.state !== 'connected' && !s.busy) { clearTimeout(s.timer); s.tries = 0; link(s); } });
+});
 
 // 같은 폰에서 단체 화면을 열면 이 화면은 센서를 놓아요 (다시 쓰려면 센서 목록에서 연결)
 function letGo() {
@@ -663,6 +681,7 @@ function render() {
   $('sensors').innerHTML = list.map(s => {
     const parts = [s.kind ? (s.hasCP ? s.kind : s.kind + ' 센서') : '센서'];
     if (s.state === 'connected') parts.push(s.ok ? '연결됨 ✓' : '연결됨 · 페달을 돌려 보세요');
+    else if (s.state === 'connecting' && s.ever) parts.push('잠깐 끊김 · 크랭크를 돌리면 다시 붙어요');
     if (s.battery != null) parts.push('배터리 ' + s.battery + '%');
     const btn = s.state === 'connected' ? '<button data-id="ID">끊기</button>'
       : s.state === 'connecting' ? '<button data-id="ID">연결 중… (취소)</button>'
