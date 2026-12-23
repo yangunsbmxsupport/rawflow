@@ -555,7 +555,7 @@ function drawCal(allP, team) {
     $('cal').innerHTML = '<div class="bars">' + counts.map((c, i) => `<div class="${V.y === now.getFullYear() && i === now.getMonth() ? 'now' : ''}" title="${i + 1}월 ${c}일"><b>${c || ''}</b><s class="${c ? '' : 'zero'}" style="height:${c ? Math.max(6, c / mx * 100) : 2}%"></s><span>${i + 1}월</span></div>`).join('') + '</div>';
     return;
   }
-  $('calTitle').innerHTML = team ? '팀 훈련한 날 <small>숫자는 그날 훈련한 선수 수</small>' : '훈련한 날 <small>흰 날짜가 훈련한 날, 주황 숫자는 기록 수</small>';
+  $('calTitle').innerHTML = team ? '팀 훈련한 날 <small>숫자는 그날 훈련한 선수 수</small>' : '훈련한 날 <small>검은 날짜가 훈련한 날, 주황 숫자는 기록 수</small>';
   const per = new Map();
   if (team) { const who = new Map(); allP.forEach(o => { const d = o.at.getDate(); (who.get(d) || who.set(d, new Set()).get(d)).add(o.rider); }); who.forEach((v, d) => per.set(d, v.size)); }
   else allP.forEach(o => { const d = o.at.getDate(); per.set(d, (per.get(d) || 0) + 1); });
