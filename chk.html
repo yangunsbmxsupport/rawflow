@@ -1,0 +1,15 @@
+<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;font:12px monospace}iframe{border:0;position:absolute;left:0;top:3000px}</style><body><pre id="o">…</pre><script>
+const P=decodeURIComponent(location.hash.slice(1)).split('|'),Ws=[360+0,375,390,430],out=[];
+const S=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{for(const p of P){const [u,c]=p.split('>>');await Promise.all(Ws.map(async W=>{const f=document.createElement('iframe');f.width=W;f.height=800;f.src=u;document.body.append(f);await new Promise(r=>f.onload=r);const d=f.contentDocument,w=f.contentWindow;const st=d.createElement('style');st.textContent='html{scrollbar-width:none}*{animation:none!important}';d.head.append(st);await S(1500);
+for(const s of (c||'').split(';;').filter(Boolean)){const e=d.querySelector(s);e?e.click():out.push('NO '+s+' '+u);await S(500)}
+const V=d.documentElement.clientWidth,bad=new Map();
+if(d.documentElement.scrollWidth>V)out.push(`${u} @${W} PAGE ${d.documentElement.scrollWidth}>${V}`);
+for(const e of d.body.querySelectorAll('*')){if(e.closest('.phone,.scr,svg,canvas,#frames,.ds-fx,[aria-hidden=true]'))continue;const cs=w.getComputedStyle(e);if(cs.visibility=='hidden'||cs.position=='fixed')continue;const r=e.getBoundingClientRect();if(!r.width||!r.height)continue;
+ const tag=e.tagName+(e.id?'#'+e.id:'')+(typeof e.className=='string'&&e.className?'.'+e.className.split(' ').join('.'):'');
+ if(r.right>V+1||r.left<-1)bad.set(tag,`OUT ${Math.round(r.left)}~${Math.round(r.right)} ${e.textContent.trim().slice(0,20)}`);
+ if(/auto|scroll/.test(cs.overflowX)&&e.scrollWidth>e.clientWidth+1)bad.set(tag,`SCROLL ${e.scrollWidth}>${e.clientWidth}`);
+ else if(cs.overflowX=='visible'&&e.scrollWidth>e.clientWidth+2&&/^(BUTTON|A|P|H\d|TD|LABEL|SPAN|B)$/.test(e.tagName)&&e.clientWidth)bad.set(tag,`TEXT ${e.scrollWidth}>${e.clientWidth} ${e.textContent.trim().slice(0,20)}`);}
+let n=0;for(const [k,v] of bad){if(n++<3)out.push(`${p} @${W} ${k} ${v}`)}
+f.remove()}));o.textContent=out.join('\n')+'\n… '+p}o.textContent=out.join('\n')+'\nDONE'})();
+</script>

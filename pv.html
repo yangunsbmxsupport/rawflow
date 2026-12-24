@@ -1,0 +1,9 @@
+<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;background:#666;display:flex;gap:10px;flex-wrap:wrap}iframe{border:0;background:#000}</style><body><script>
+// #폭x높이|저장값(k=v,k=v)|페이지>>누를 것;;누를 것|…
+sessionStorage.clear();
+const a=decodeURIComponent(location.hash.slice(1)).split('|'),[W,H]=a[0].split('x');
+Object.keys(localStorage).filter(k=>k.startsWith('daese')||k.startsWith('meter')).forEach(k=>localStorage.removeItem(k));
+a[1].split(',').filter(Boolean).forEach(x=>{const i=x.indexOf('=');localStorage.setItem(x.slice(0,i),x.slice(i+1))});
+a.slice(2).forEach(p=>{const [u,c]=p.split('>>');const f=document.createElement('iframe');f.width=W;f.height=H;f.src=u;document.body.append(f);
+ f.onload=()=>{let t=900;(c||'').split(';;').filter(Boolean).forEach(s=>{setTimeout(()=>{const d=f.contentDocument;if(s[0]==='@'){const [q,v]=s.slice(1).split('~');const e=d.querySelector(q);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));return}if(s[0]==='!'){d.querySelector(s.slice(1)).hidden=false;return}if(s[0]==='-'){d.querySelector(s.slice(1)).hidden=true;return}if(s[0]==='^'){const e=d.querySelector(s.slice(1));e&&e.scrollIntoView({block:'start'});return}const e=d.querySelector(s);e&&e.click()},t);t+=500})}});
+</script>
