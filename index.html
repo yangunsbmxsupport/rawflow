@@ -23,6 +23,7 @@ h1,h2,h3{font-synthesis:none}
 html,body{margin:0;background:#ffffff;color:var(--ink);font:15px/1.45 "Noto Sans KR",system-ui,-apple-system,sans-serif}
 body{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 main{max-width:720px;margin:0 auto;padding:0 16px 40px}
+@media (max-width:599.9px){main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}}
 /* 아이폰·아이패드 사파리(iOS 26)는 맨 위에 붙어 있는 머리줄이 없으면 상태 막대 밑을 번지게 처리해서 제목이 그림자 진 것처럼 흐려 보여요.
    얇은 띠(#197)로는 안 고쳐져서, 다른 도구 화면처럼 제목 줄을 맨 위에 붙는 머리줄로 만들어요 (터치 기기만, 2026-12-18) */
 .hd{background:#ffffff;padding:calc(22px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left))}
@@ -155,7 +156,7 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
  </footer>
 </main>
 <script src="team-config.js?v=88235"></script>
-<script src="daese.js?v=76"></script>
+<script src="daese.js?v=77"></script>
 <script>try { localStorage.removeItem('daese_vote'); localStorage.removeItem('daese_dev'); } catch (e) {}
 // 팀 이름·로고·저작권 줄은 team-config.js 값으로 채워요 (위 글자는 같은 값이라 우리 화면은 그대로예요)
 {

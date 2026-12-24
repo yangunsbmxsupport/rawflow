@@ -40,6 +40,7 @@ h1 a{color:inherit;text-decoration:none;-webkit-touch-callout:none;-webkit-user-
 header button{background:#ffffff;color:var(--acc);border-color:#ffffff;min-height:38px;padding:0 12px}
 #me{font-family:var(--num);font-size:19px;letter-spacing:.5px}
 main{max-width:860px;margin:0 auto;padding:10px 10px 30px;display:grid;gap:10px}
+@media (max-width:599.9px){main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
 button,select{font:700 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #bbbbbb;background:#d9d9d9;color:var(--ink);cursor:pointer}
 select{padding-right:8px;max-width:100%}
 button.go{background:var(--acc);color:#ffffff;border-color:var(--acc)}
@@ -61,8 +62,7 @@ button.go{background:var(--acc);color:#ffffff;border-color:var(--acc)}
 .sect a,.sect button{display:flex;align-items:center;justify-content:center;min-height:44px;border:0;border-radius:11px;font:400 18px "Black Han Sans","Noto Sans KR",sans-serif;background:none;color:#0b0b0b;text-decoration:none}
 .sect[hidden]{display:none}
 .sect button[aria-pressed=true]{background:#000000;color:#ffffff}
-.uline{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid #cccccc}
-.uline::-webkit-scrollbar{display:none}
+.uline{display:flex;flex-wrap:wrap;gap:2px;border-bottom:1px solid #cccccc}
 .uline.sub{border-bottom:0;margin-top:2px}
 .uline.sub button{min-height:38px;font-size:14px;padding:0 10px}
 /* 랩타임 장소 줄: 앞에 작은 '장소' 글자, 기록이 아직 없는 장소는 흐리게 (못 눌러요) */
@@ -103,15 +103,16 @@ td.rank.pod{color:#0b0b0b}
 #dayPick .sect.mini:last-child{margin-bottom:0}
 #dayTable.dayRank th{white-space:normal;word-break:keep-all;vertical-align:bottom}
 #dayTable.dayRank th,#dayTable.dayRank td{padding:8px 7px}
+@media (max-width:599.9px){#dayTable .yr{display:none}#dayTable th{white-space:normal;word-break:keep-all;vertical-align:bottom}#dayTable td{white-space:normal;word-break:keep-all}#dayTable td:first-child,#dayTable td.txt{white-space:nowrap}#dayTable th,#dayTable td{padding:8px 5px}#dayTable th:first-child,#dayTable td:first-child{padding-left:0}#dayTable th:last-child,#dayTable td:last-child{padding-right:0}}
 #dayTitle small.hint{color:var(--dim);font-weight:400;font-size:13px;white-space:nowrap}
 tr.meRow td.rider{color:var(--me)}
 td.note{white-space:normal;min-width:180px;color:var(--dim);font-size:13px}
 #demoNote{background:#fdf2ea;color:#f26a00;border:1px solid #fae3d1;border-radius:12px;padding:8px 12px;font-size:14px}
 button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:2px}
 .tabs button{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;font-size:17px}
 .chips button{flex:none;min-width:56px;font:800 19px var(--num);letter-spacing:.4px}
+@media (max-width:599.9px){.chips:not([hidden]){display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:5px}.chips button{min-width:0;min-height:40px;padding:0;font-size:17px}.chips button.all{grid-column:span 2;padding:0}}
 .chips button.all{font:700 15px "Noto Sans KR",sans-serif;min-width:0;padding:0 14px}
 .chips button[aria-pressed=true]{background:#000000;color:#ffffff;border-color:#000000}
 .chips button.mine{border-color:var(--me)}
@@ -145,6 +146,7 @@ button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .st small{font-size:13px;color:var(--dim)}
 .st>small{display:block;margin-top:2px}
 .tbl{overflow-x:auto}
+.tbl.wide::before{content:"옆으로 밀면 더 보여요 →";position:sticky;left:0;display:inline-block;color:var(--dim);font-size:13px;padding-bottom:4px}
 table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}
 th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line)}
 th{color:var(--dim);font-weight:700;position:sticky;top:0;background:var(--tile)}
@@ -374,7 +376,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
  </div>
 </div>
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=76"></script>
+<script src="../daese.js?v=77"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -975,6 +977,7 @@ function raceList() {
   }
   return [...m.values()].sort((a, b) => b.date < a.date ? -1 : b.date > a.date ? 1 : (b.name < a.name ? -1 : 1));
 }
+const dotDay = s => { const [y, m, d] = s.split('-'); return `${+y === new Date().getFullYear() ? `<span class="yr">${y}.</span>` : y + '.'}${m}.${d}`; }; // 폰에서는 올해 글자를 숨겨 표가 화면 폭에 들어가요
 const ymd = s => { const [y, m, d] = s.split('-'); return `${y}.${+m}.${+d}`; };
 function drawResults() {
   const list = raceRaw ? raceList() : [], FK = '가장 빠른 기록(초)';
@@ -1381,7 +1384,7 @@ function drawDays() {
     const ss = sessions(all.filter(o => o.rider === V.rider), k);
     if (!ss.length) { $('dayCard').hidden = true; return; }
     $('dayTitle').textContent = `${V.rider}의 ${W()}별 ${bare(k)}`;
-    const rows = ss.map((s, i) => `<tr><td>${dayKey(s.at).replace(/-/g, '.')}</td><td>${esc(fmt(k, s.best.v[k]))}</td><td>${i ? changeHtml(k, change(k, s.best.v[k], ss[i - 1].best.v[k])) : '–'}</td><td>${i ? changeHtml(k, change(k, s.best.v[k], ss[0].best.v[k]), true) : '첫 기록'}</td><td${isRace() ? ' class="txt"' : ''}>${isRace() ? esc(s.best.v['대회'] || '') : s.n}</td></tr>`).reverse().join('');
+    const rows = ss.map((s, i) => `<tr><td>${dotDay(dayKey(s.at))}</td><td>${esc(fmt(k, s.best.v[k]))}</td><td>${i ? changeHtml(k, change(k, s.best.v[k], ss[i - 1].best.v[k])) : '–'}</td><td>${i ? changeHtml(k, change(k, s.best.v[k], ss[0].best.v[k]), true) : '첫 기록'}</td><td${isRace() ? ' class="txt"' : ''}>${isRace() ? esc(s.best.v['대회'] || '') : s.n}</td></tr>`).reverse().join('');
     $('dayTable').innerHTML = `<thead><tr><th>날짜</th><th>그날 최고${esc(u)}</th><th>지난번보다</th><th>처음보다</th><th>${isRace() ? '대회' : '탄 횟수'}</th></tr></thead><tbody>${rows}</tbody>`;
   } else {
     const days = sessions(all, k);
@@ -1392,7 +1395,7 @@ function drawDays() {
       const per = [...new Set(recs.map(o => o.rider))].map(r => bestOf(recs.filter(o => o.rider === r), k).v[k]);
       const avg = per.reduce((a, v) => a + v, 0) / per.length;
       const c = prevAvg == null ? null : change(k, avg, prevAvg); prevAvg = avg;
-      return `<tr${byDay() ? ` class="goDay" data-day="${d.key}"` : ''}><td>${d.key.replace(/-/g, '.')}</td><td>${per.length}</td><td>${esc(fmt(k, avg))}</td><td>${c ? changeHtml(k, c) : '–'}</td><td class="txt">${esc(fmt(k, d.best.v[k]))} <span class="rider">${whoH(d.best.rider)}</span></td></tr>`;
+      return `<tr${byDay() ? ` class="goDay" data-day="${d.key}"` : ''}><td>${dotDay(d.key)}</td><td>${per.length}</td><td>${esc(fmt(k, avg))}</td><td>${c ? changeHtml(k, c) : '–'}</td><td class="txt">${esc(fmt(k, d.best.v[k]))} <span class="rider">${whoH(d.best.rider)}</span></td></tr>`;
     }).reverse().join('');
     $('dayTable').innerHTML = `<thead><tr><th>날짜</th><th>선수</th><th>팀 평균${esc(u)}</th><th>지난번보다</th><th class="txt">그날 최고</th></tr></thead><tbody>${rows}</tbody>`;
   }
@@ -1481,6 +1484,8 @@ $('tblTog').addEventListener('click', () => {
   tblOpen = !tblOpen; try { sessionStorage.setItem(K_TBL, tblOpen ? '1' : '0'); } catch (e) {}
   foldTable();
 });
+// 표가 화면보다 넓으면 옆으로 더 있다고 알려요
+if (window.ResizeObserver) { const ro = new ResizeObserver(es => es.forEach(e => { const b = e.target.closest('.tbl'); b.classList.toggle('wide', e.target.offsetWidth > b.clientWidth + 4); })); for (const t of document.querySelectorAll('.tbl table')) { ro.observe(t); } }
 function drawTable() {
   foldTable();
   if (V.app === RES) return drawAdminBar();

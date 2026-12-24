@@ -31,6 +31,7 @@ header button{flex:none;font:700 14px "Noto Sans KR",sans-serif;min-height:38px;
 @media (max-width:600px){header{flex-wrap:wrap;row-gap:4px}}
 @media (max-width:400px){.home span{display:none}.home{padding:0 9px}}
 main{max-width:860px;margin:0 auto;padding:10px 10px 30px;display:grid;gap:10px}
+@media (max-width:599.9px){main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
 button,select{font:700 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid #bbbbbb;background:#d9d9d9;color:var(--ink);cursor:pointer}
 button:disabled{opacity:.35;cursor:default}
 button.go{background:var(--acc);color:#ffffff;border-color:var(--acc)}
@@ -39,9 +40,9 @@ button.go{background:var(--acc);color:#ffffff;border-color:var(--acc)}
 .card h2{margin:0 0 10px;font:400 18px/1.2 "Black Han Sans","Noto Sans KR",sans-serif}
 .card h2 small{font:400 13px "Noto Sans KR",sans-serif;color:var(--dim);margin-left:6px}
 [hidden]{display:none!important}
-.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:2px}
 .chips button{flex:none;min-width:56px;font:800 19px var(--num);letter-spacing:.4px}
+@media (max-width:599.9px){.chips:not([hidden]){display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:5px}.chips button{min-width:0;min-height:40px;padding:0;font-size:17px}.chips button.all{grid-column:span 2;padding:0}}
 .chips button[aria-pressed=true]{background:#0b0b0b;color:#ffffff;border-color:#0b0b0b}
 .chips button.mine{border-color:var(--me)}
 .row2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
@@ -93,8 +94,7 @@ a.tl:hover,a.tl:focus-visible{background:#e0e0e0;outline:none}
 .sect a,.sect button{display:flex;align-items:center;justify-content:center;min-height:44px;border:0;border-radius:11px;font:400 18px "Black Han Sans","Noto Sans KR",sans-serif;background:none;color:#0b0b0b;text-decoration:none}
 .sect[hidden]{display:none}
 .sect button[aria-pressed=true]{background:#000000;color:#ffffff}
-.uline{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid #cccccc}
-.uline::-webkit-scrollbar{display:none}
+.uline{display:flex;flex-wrap:wrap;gap:2px;border-bottom:1px solid #cccccc}
 .uline button{position:relative;flex:none;min-height:44px;padding:0 12px;border:0;border-radius:0;background:none;color:var(--dim)}
 .uline button[aria-selected=true],.uline button[aria-pressed=true]{background:none;color:#000000}
 .uline button[aria-selected=true]::after,.uline button[aria-pressed=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:#000000}
@@ -230,7 +230,7 @@ header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
  <p class="foot" id="foot"></p>
 </main>
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=76"></script>
+<script src="../daese.js?v=77"></script>
 <script>
 {
 const $ = id => document.getElementById(id);

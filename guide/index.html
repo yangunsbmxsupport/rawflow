@@ -24,23 +24,37 @@ header h1{margin:0;font:400 24px/1 "Black Han Sans","Noto Sans KR",sans-serif}
 header h1 a{color:#ffffff;text-decoration:none}
 a.home{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:0 10px;border-radius:12px;background:#ffffff;color:var(--acc);text-decoration:none;font:700 14px "Noto Sans KR",sans-serif;white-space:nowrap}
 main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
+@media (max-width:599.9px){main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}}
 .lead{margin:0 0 10px;color:var(--dim);font-size:14px}
 .dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #000000;box-shadow:0 0 0 2px var(--acc);background:rgba(242,106,0,.4);vertical-align:-2px;margin:0 2px}
 /* 도구 고르기 */
-.tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.tabs::-webkit-scrollbar{display:none}
-.tabs.more{-webkit-mask-image:linear-gradient(90deg,#ffffff 82%,transparent);mask-image:linear-gradient(90deg,#ffffff 82%,transparent)}
-.tabs .tg,.tabs .tb{display:contents}
-.tabs .gl{flex:none;align-self:center;padding:0 2px 0 10px;border-left:1px solid #cccccc;color:var(--dim);font:700 12px "Noto Sans KR",sans-serif;white-space:nowrap}
-.tabs .tg:first-child .gl{border-left:0;padding-left:2px}
-@media (min-width:600px),(hover:hover) and (pointer:fine){.tabs{padding-bottom:18px;flex-direction:column;gap:10px;overflow:visible}.tabs.more{-webkit-mask-image:none;mask-image:none}.tabs .tg{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:8px}.tabs .tb{display:flex;flex-wrap:wrap;gap:8px}.tabs .gl,.tabs .tg:first-child .gl{width:92px;padding:0;border:0;font-size:13px}}
+.tabs{display:flex;flex-direction:column;gap:10px;padding:2px 2px 18px}
+.tabs .gl{color:var(--dim);font:700 13px "Noto Sans KR",sans-serif;white-space:nowrap}
+.tabs #toolB{display:none}
+@media (min-width:600px){.tabs .tg{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:8px}.tabs .tb{display:flex;flex-wrap:wrap;gap:8px}}
 .tabs button{flex:none;display:flex;align-items:center;gap:7px;min-height:48px;padding:0 14px 0 6px;border-radius:14px;border:2px solid #cccccc;background:var(--tile);color:var(--ink);font:400 16px "Black Han Sans","Noto Sans KR",sans-serif;cursor:pointer}
 .tabs button .ti{width:34px;height:34px;border-radius:10px;background:#cccccc;display:grid;place-items:center;font:800 17px var(--num);color:var(--dim)}
-.tabs button .ti img{width:24px;height:24px;display:block}
-.tabs button[aria-selected=true]{border-color:#0b0b0b}
+.tabs button .ti img{width:24px;height:24px;display:block;filter:brightness(0) invert(.9)}
+.tabs button[aria-selected=true],.tabs #toolB.on{border-color:#0b0b0b}
 .tabs button.seen .ti::after{content:"✓";position:absolute;right:-5px;top:-5px;width:17px;height:17px;border-radius:50%;background:#21b563;color:#ffffff;font:800 11px/17px var(--num);text-align:center}
 .tabs button .ti{position:relative}
-.tabs button[aria-selected=true] .ti{background:#0b0b0b;color:#ffffff}
+.tabs button[aria-selected=true] .ti{background:#0b0b0b;color:#ffffff}.tabs button[aria-selected=true] .ti img{filter:brightness(0)}
+/* 폰: 한 줄에 세 칸(처음 한 번 · 첫날은 이것만 · 도구 고르기)이 화면 폭에 꼭 맞고, 도구는 눌러서 펼쳐요 */
+@media (max-width:599.9px){
+.tabs{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px 6px;padding:2px 0 12px}
+.tabs .tg:first-child,.tabs .tg:first-child .tb{display:contents}
+.tabs .tg:first-child .gl,.tabs .tg:first-child .ti,.tabs .tg.tl{display:none}
+.tabs .tg:first-child button,.tabs #toolB{position:relative;display:flex;justify-content:center;gap:5px;grid-column:span 4;min-width:0;min-height:46px;padding:0 4px;font-size:15px;white-space:nowrap}
+.tabs .tg:first-child button.seen::after{content:"✓";position:absolute;right:-3px;top:-5px;width:17px;height:17px;border-radius:50%;background:#21b563;color:#ffffff;font:800 11px/17px var(--num);text-align:center}
+.tabs #toolB i{font:700 11px/1 "Noto Sans KR",sans-serif;color:var(--dim)}
+.tabs #toolB[aria-expanded=true] i{transform:rotate(180deg)}
+.tabs.all .tg.tl{display:block;grid-column:1/-1}
+.tabs.all .tg.tl.n3{grid-column:span 9}.tabs.all .tg.tl.n1{grid-column:span 3}
+.tl.n3 .tb{grid-template-columns:repeat(3,minmax(0,1fr))!important}.tl.n1 .tb{grid-template-columns:minmax(0,1fr)!important}
+.tabs .tl .tb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:5px}
+.tabs .tl button{flex-direction:column;justify-content:center;gap:3px;min-height:64px;padding:5px 0;font-size:13.5px;letter-spacing:-.3px;white-space:nowrap}
+.tabs .tl button .ti{width:30px;height:30px}
+}
 /* 무대: 폰에서는 할 일 → 그림 → 자세히 순서, 넓은 화면은 왼쪽 그림 · 오른쪽 글 */
 .stage{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"pic head" "pic do" "pic rest";grid-template-rows:auto auto 1fr;column-gap:28px;align-items:start}
 .head{grid-area:head}.do{grid-area:do}.left{grid-area:pic}.rest{grid-area:rest}
@@ -248,7 +262,7 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
  </div>
 </main>
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=76"></script>
+<script src="../daese.js?v=77"></script>
 <script src="videos.js"></script>
 <script>
 {
@@ -883,9 +897,8 @@ function drawPlay(ended) { $('playB').textContent = P.play ? '멈춤' : ended ? 
 function pick(key, keepHash) {
   if (!G[key]) key = 'setup';
   P.key = key; const g = G[key], home = homeOf(key), subs = SUBS[home];
-  $('tabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', b.dataset.k === home));
-  const sel = $('tabs').querySelector(`[data-k="${home}"]`);
-  if (sel && tabsEl.scrollWidth > tabsEl.clientWidth) tabsEl.scrollLeft = sel.offsetLeft - tabsEl.offsetLeft - (tabsEl.clientWidth - sel.offsetWidth) / 2;
+  $('tabs').querySelectorAll('button[data-k]').forEach(b => b.setAttribute('aria-selected', b.dataset.k === home));
+  drawTool(home);
   $('subs').hidden = !subs;
   $('subs').innerHTML = subs ? subs.map(k => `<button role="tab" data-k="${k}" aria-selected="${k === key}">${G[k].sub}</button>`).join('') : '';
   $('gTitle').textContent = g.title; $('gWhat').innerHTML = g.what;
@@ -921,17 +934,23 @@ function setMode(m) {
 }
 
 // ---------- 연결 ----------
-$('tabs').innerHTML = GROUPS.map(([name, ks]) => `<div class="tg" role="presentation"><span class="gl">${name}</span><div class="tb" role="presentation">${ks.map(k => { const g = G[k]; return `<button role="tab" data-k="${k}" aria-selected="false"><span class="ti">${g.ic ? `<img src="../icons/${g.ic}.svg" alt="">` : g.ti}</span>${g.tab}</button>`; }).join('')}</div></div>`).join('');
+$('tabs').innerHTML = GROUPS.map(([name, ks]) => `<div class="tg${name === '처음' ? '' : ` tl n${ks.length}`}" role="presentation"><span class="gl">${name}</span><div class="tb" role="presentation">${ks.map(k => { const g = G[k]; return `<button role="tab" data-k="${k}" aria-selected="false"><span class="ti">${g.ic ? `<img src="../icons/${g.ic}.svg" alt="">` : g.ti}</span>${g.tab}</button>`; }).join('')}</div></div>`).join('');
+$('tabs').firstElementChild.insertAdjacentHTML('afterend', '<button type="button" id="toolB" aria-expanded="false"></button>');
+// 폰에서만 보이는 '도구 고르기' 칸: 고른 도구 이름이 보이고, 누르면 도구가 모두 펼쳐져요
+function openTools(on) { $('tabs').classList.toggle('all', on); $('toolB').setAttribute('aria-expanded', on); }
+function drawTool(home) {
+  const t = !GROUPS[0][1].includes(home) && G[home];
+  $('toolB').innerHTML = `<span>${t ? t.tab : '도구 고르기'}</span><i aria-hidden="true">▼</i>`;
+  $('toolB').classList.toggle('on', !!t); openTools(false);
+}
 drawSeen();
+$('toolB').onclick = () => openTools(!$('tabs').classList.contains('all'));
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) pick(b.dataset.k); });
 $('subs').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) pick(b.dataset.k); });
 // '자세히'를 펴 둔 채로 새로고침해도 그대로 있게
 const K_MORE = 'daese_guide_more', more = $('more');
 try { more.open = sessionStorage.getItem(K_MORE) === '1'; } catch (e) {}
 more.addEventListener('toggle', () => { try { sessionStorage.setItem(K_MORE, more.open ? '1' : '0'); } catch (e) {} });
-// 폰에서 옆으로 더 있으면 오른쪽 끝을 흐리게 해서 밀어 볼 수 있다고 알려요
-const tabsEl = $('tabs'), tabsMore = () => tabsEl.classList.toggle('more', tabsEl.scrollWidth - tabsEl.clientWidth - tabsEl.scrollLeft > 8);
-tabsEl.addEventListener('scroll', tabsMore, { passive: true }); addEventListener('resize', tabsMore); tabsMore();
 // 줄을 누르면 그 줄 장면부터 보여 주고, 그림이 화면 밖이면 데려가요
 $('do').addEventListener('click', e => {
   const b = e.target.closest('button[data-j]'); if (!b) return;

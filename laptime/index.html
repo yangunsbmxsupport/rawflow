@@ -38,6 +38,7 @@ button.hand{background:#cfe9f2;color:var(--me);border-color:var(--me)}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--me);outline-offset:2px}
 main{display:grid;gap:8px;padding:8px;max-width:1100px;margin:0 auto}
+@media (max-width:599.9px){main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
 @media (orientation:landscape) and (min-width:700px){main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}#camBox{grid-row:span 5}}
 #camBox{position:sticky;top:var(--hh,52px);z-index:3;background:#fafafa;border-radius:14px;overflow:hidden;height:min(46vh,62vw);touch-action:none;border:5px solid #d3d3d3;transition:border-color .2s,box-shadow .2s}
 #camBox.shaky{border-color:#d20000;box-shadow:0 0 16px rgba(210,0,0,.6)}
@@ -138,8 +139,7 @@ select{min-height:42px;font:700 15px "Noto Sans KR",sans-serif;background:#ddddd
 /* 일반 트랙 · BMX 트랙 메뉴 탭 (보드·리포트의 작은 탭과 같은 밑줄 모양) */
 header{flex-wrap:wrap;row-gap:4px}
 #tabs{flex:1 1 100%;margin:0 -8px -6px;padding:0 4px;background:#ffffff;border-bottom:1px solid #cccccc}
-.uline{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
-.uline::-webkit-scrollbar{display:none}
+.uline{display:flex;gap:2px}
 .uline button{position:relative;flex:none;min-height:42px;padding:0 14px;border:0;border-radius:0;background:none;color:var(--dim)}
 .uline button[aria-selected=true]{background:none;color:#000000}
 .uline button[aria-selected=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:#000000}
@@ -353,7 +353,7 @@ body.bmx:not(.r-start):not(.r-fin) .roleOnly{display:none!important}
 </div>
 
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=76"></script>
+<script src="../daese.js?v=77"></script>
 <script>
 'use strict';
 const APP = '랩타임';

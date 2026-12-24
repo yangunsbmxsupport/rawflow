@@ -32,6 +32,7 @@ button:disabled{opacity:.45;cursor:default}
 a{color:var(--me)}
 :focus-visible{outline:3px solid var(--me);outline-offset:2px}
 main{display:grid;gap:8px;padding:8px;max-width:1100px;margin:0 auto}
+@media (max-width:599.9px){main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
 @media (orientation:landscape) and (min-width:700px){main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}#camBox{grid-row:span 4}}
 #camBox{position:relative;background:#fafafa;border-radius:14px;overflow:hidden;height:min(46vh,62vw);touch-action:none}
 @media (orientation:landscape) and (min-width:700px){#camBox{height:calc(100vh - 70px);height:calc(100dvh - 70px)}}
@@ -246,7 +247,7 @@ header{padding-left:8px}
 </div>
 
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=76"></script>
+<script src="../daese.js?v=77"></script>
 <script src="../voice/voice.js?v=1"></script>
 <script src="../hilltime/gate-onset.js"></script>
 <script src="move-onset.js"></script>

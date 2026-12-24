@@ -38,6 +38,7 @@ button[aria-pressed=true]{background:var(--me);color:#ffffff;border-color:var(--
 a{color:var(--me)}
 :focus-visible{outline:3px solid var(--me);outline-offset:2px}
 main{display:grid;gap:8px;padding:8px;max-width:1100px;margin:0 auto}
+@media (max-width:599.9px){main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
 @media (orientation:landscape) and (min-width:800px){main{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}#left{position:sticky;top:58px}}
 #left,#right{display:grid;gap:8px}
 #vidBox{position:relative;background:#fafafa;border-radius:14px;overflow:hidden;height:min(56vh,74vw);min-height:340px}
@@ -213,7 +214,7 @@ select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#ddddd
 </main>
 
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=76"></script>
+<script src="../daese.js?v=77"></script>
 <script src="motion.js?v=20"></script>
 <script src="auto.js?v=20"></script>
 <script src="mp4audio.js?v=20"></script>

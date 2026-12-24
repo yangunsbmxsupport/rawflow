@@ -32,6 +32,7 @@ button.go{background:var(--acc);color:#ffffff;border-color:var(--acc)}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--me);outline-offset:2px}
 main{display:grid;gap:8px;padding:8px;max-width:720px;margin:0 auto}
+@media (max-width:599.9px){main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
 #clock{position:relative;overflow:hidden;background:var(--tile);border-radius:18px;padding:14px 14px 16px;text-align:center;user-select:none;-webkit-user-select:none;transition:background-color .25s}
 #ph{font:400 clamp(24px,7vw,38px)/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:var(--dim)}
 #clock{--n:clamp(110px,42vw,230px)}
@@ -73,8 +74,7 @@ fieldset:disabled{opacity:.5}
 /* 셔틀런 · 인터벌 메뉴 탭 (랩타임과 같은 밑줄 탭) */
 header{flex-wrap:wrap;row-gap:4px}
 #tabs{flex:1 1 100%;margin:0 -14px -6px -8px;padding:0 4px;background:#ffffff;border-bottom:1px solid #cccccc}
-.uline{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
-.uline::-webkit-scrollbar{display:none}
+.uline{display:flex;gap:2px}
 .uline button{position:relative;flex:none;min-height:42px;padding:0 14px;border:0;border-radius:0;background:none;color:var(--dim)}
 .uline button[aria-selected=true]{background:none;color:#000000}
 .uline button[aria-selected=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:#000000}
@@ -205,7 +205,7 @@ body.tab-iv #shMain,body:not(.tab-iv) #ivMain{display:none!important}
 </main>
 
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=76"></script>
+<script src="../daese.js?v=77"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
