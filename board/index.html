@@ -104,7 +104,7 @@ td.rank.pod{color:#0b0b0b}
 #dayTable.dayRank th{white-space:normal;word-break:keep-all;vertical-align:bottom}
 #dayTable.dayRank th,#dayTable.dayRank td{padding:8px 7px}
 @media (max-width:599.9px){#dayTable .yr{display:none}#dayTable th{white-space:normal;word-break:keep-all;vertical-align:bottom}#dayTable td{white-space:normal;word-break:keep-all}#dayTable td:first-child,#dayTable td.txt{white-space:nowrap}#dayTable th,#dayTable td{padding:8px 5px}#dayTable th:first-child,#dayTable td:first-child{padding-left:0}#dayTable th:last-child,#dayTable td:last-child{padding-right:0}}
-#dayTitle small.hint{color:var(--dim);font-weight:400;font-size:13px;white-space:nowrap}
+#dayTitle small.hint,#secTitle small.hint{color:var(--dim);font-weight:400;font-size:13px;white-space:nowrap}
 tr.meRow td.rider{color:var(--me)}
 td.note{white-space:normal;min-width:180px;color:var(--dim);font-size:13px}
 #demoNote{background:#fdf2ea;color:#f26a00;border:1px solid #fae3d1;border-radius:12px;padding:8px 12px;font-size:14px}
@@ -158,6 +158,10 @@ span.adult.coach{color:var(--coach)}
 .dayNote{margin:6px 0 0;color:var(--dim);font-size:13px;line-height:1.5}.dayNote button{margin-left:6px;padding:4px 10px;border:1px solid #bbbbbb;border-radius:8px;background:none;color:var(--ink,#0b0b0b);font:700 13px "Noto Sans KR",sans-serif}
 tr.noVal td{color:var(--dim)}
 #secTable{table-layout:fixed}#secTable th:first-child{width:36%}#secTable th,#secTable td{padding:8px 6px}#secTable td:not(.txt){font:700 18px var(--num)}#secTable .secH~.secH th{padding-top:18px}#secTable small{font-weight:400}#secTable .secTop td{border-bottom-color:#bbbbbb}#secTable .secTop td:not(.txt){font-size:22px}
+/* 칸 제목을 누르면 그 기록 순서로: 고른 칸은 흰 글자 + ▾ */
+#secTable th.go{padding:0}#secTable .secH~.secH th.go{padding-top:10px}
+#secTable th.go button{display:block;width:100%;min-height:40px;padding:8px 6px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:right;white-space:nowrap;cursor:pointer}#secTable th.go button:focus-visible{outline-offset:-3px}
+#secTable th.go.on button{color:var(--ink)}#secTable th.go.on button::before{content:"▾ ";color:var(--ink)}
 .chips button.adult:not([aria-pressed="true"]){color:var(--adult)}
 .chips button.adult[aria-pressed="true"]{color:#7857d5}
 .chips button.coach:not([aria-pressed="true"]){color:var(--coach)}
@@ -1111,7 +1115,7 @@ function drawRanking(A, k, recs, low, dk) {
     cx.fillStyle = INK; cx.textAlign = 'left'; const vt = fmt(k, o.v[k]) + (unit(k) ? ' ' + unit(k) : ''); cx.fillText(vt, left + bw + 8, y + rowH / 2);
     if (showWhen) { const vw = cx.measureText(vt).width; cx.fillStyle = DIM; cx.font = '600 12px "Noto Sans KR",sans-serif'; cx.fillText(dLab(dayKey(o.at)), left + bw + 8 + vw + 6, y + rowH / 2 + 1); } // 전체: 그 기록을 세운 날
     cx.fillStyle = DIM; cx.font = '700 12px "Noto Sans KR",sans-serif'; cx.textAlign = 'right';
-    cx.fillText(`${i + 1}위`, rankX, y + rowH / 2);
+    cx.fillText(`${list.findIndex(x => x.v[k] === o.v[k]) + 1}위`, rankX, y + rowH / 2);   // 같은 기록이면 같은 순위
     marks.push({ x0: 0, x1: w, y0: y - gap / 2, y1: y + rowH + gap / 2, tx: left + bw / 2, ty: y, by: y + rowH, lx: left, html: `<b>${esc(o.rider)} ${esc(fmt(k, o.v[k]))} ${esc(unit(k))}</b>${when(o.at)}${isRace() ? ' ' + esc(o.v['대회'] || '') : ' 기록'} · ${dk ? '그날 ' + rides(recs.filter(r => r.rider === o.rider).length) : '모두 ' + rides(A.recs.filter(r => r.rider === o.rider).length)}` });
   });
   $('legend').innerHTML = '';   // 순위 막대엔 '1위'가 적혀 있어 색 설명은 안 붙여요
@@ -1276,6 +1280,7 @@ addEventListener('resize', () => { if (tipOn) hideTip(); });
 
 // ---------- 페달 구간별 최고 (5초 · 10초 · 30초 · 1분) ----------
 // 전체 순위: 아이마다 최고 (날짜를 고르면 그날 최고). 아이를 고르면 탄 기록마다 한 줄, 맨 위 줄은 그 아이 최고(흰색)이고 구간마다 가장 좋은 기록 한 칸만 주황이에요(같으면 최근 것)
+// 전체 순위에서는 구간마다 가장 좋은 기록이 주황이에요(같으면 모두). 칸 제목을 누르면 그 항목으로 바뀌어서 그래프와 표가 그 순서로 서요
 const SEC_FROM = '12월 23일 업데이트 뒤에';   // 이때부터 탄 기록에 들어 있어요. 그 전 기록은 초마다 남긴 값이 없어서 다시 계산할 수 없어요
 function drawSecs() {
   const A = app(), dk = curDay();
@@ -1283,25 +1288,29 @@ function drawSecs() {
   if (!A || A.name !== '미터' || V.mode === 'grow' && !V.rider) return;
   const rides = A.recs.filter(o => (!V.rider || o.rider === V.rider) && (!dk || dayKey(o.at) === dk)); if (!rides.length) return;
   const isN = v => typeof v === 'number', cell = (v, c) => `<td class="${c || ''}">${isN(v) ? Math.round(v) : '–'}</td>`;
-  let cut = false;
+  let cut = false, many = false;
+  const by = Math.max(0, SEC_C.concat(SEC_P).indexOf(V.metric) % SEC.length);   // 줄 세우는 칸: 고른 항목이 구간별 최고면 그 칸, 아니면 5초
   const top = (xs, k) => { const n = xs.map(o => o.v[k]).filter(isN); return n.length ? Math.max(...n) : null; };
   const part = (name, ks) => {
     const xs = rides.filter(o => ks.some(k => isN(o.v[k]))); if (!xs.length) return '';
-    const head = `<tr class="secH"><th class="txt">${name}</th>${SEC.map(x => `<th>${x}</th>`).join('')}</tr>`;
+    const headOf = th => `<tr class="secH"><th class="txt">${name}</th>${SEC.map(th).join('')}</tr>`;
     if (V.rider) {
+      const head = headOf(x => `<th>${x}</th>`);
       const best = ks.map(k => { const m = top(xs, k); return m == null ? null : xs.filter(o => o.v[k] === m).pop(); });
       const list = xs.filter((o, i) => i >= xs.length - 8 || best.includes(o)).reverse();   // 최근 8번 + 최고가 나온 기록
       if (list.length < xs.length) cut = true;
       return head + `<tr class="secTop"><td class="txt">최고</td>${ks.map(k => cell(top(xs, k))).join('')}</tr>` +
         list.map(o => `<tr><td class="txt">${esc(when(o.at))}</td>${ks.map((k, i) => cell(o.v[k], o === best[i] ? 'pb' : '')).join('')}</tr>`).join('');
     }
-    const list = [...new Set(xs.map(o => o.rider))].map(r => ({ r, b: ks.map(k => top(xs.filter(o => o.rider === r), k)) })).sort((a, b) => (b.b[0] || 0) - (a.b[0] || 0));
+    const list = [...new Set(xs.map(o => o.rider))].map(r => ({ r, b: ks.map(k => top(xs.filter(o => o.rider === r), k)) })).sort((a, b) => (b.b[by] || 0) - (a.b[by] || 0) || (b.b[0] || 0) - (a.b[0] || 0));
     const mx = ks.map((k, i) => Math.max(...list.map(x => x.b[i] || 0)));
-    return head + list.map(x => `<tr class="${x.r === D.rider() ? 'meRow' : ''}"><td class="txt rider">${whoH(x.r)}</td>${x.b.map((v, i) => cell(v, i === 0 && v === mx[0] ? 'pb' : '')).join('')}</tr>`).join('');
+    if (list.length > 1) many = true;
+    // 기록이 하나도 없는 칸과 한 명뿐인 표는 줄 세울 게 없어서 못 눌러요
+    return headOf((x, i) => list.length > 1 && mx[i] ? `<th class="go${i === by ? ' on' : ''}"${i === by ? ' aria-sort="descending"' : ''}><button type="button" data-m="${esc(ks[i])}">${x}</button></th>` : `<th>${x}</th>`) + list.map(x => `<tr class="${x.r === D.rider() ? 'meRow' : ''}"><td class="txt rider">${whoH(x.r)}</td>${x.b.map((v, i) => cell(v, isN(v) && Math.round(v) === Math.round(mx[i]) ? 'pb' : '')).join('')}</tr>`).join('');
   };
   const h = part('케이던스 <small>rpm</small>', SEC_C) + part('파워 <small>W</small>', SEC_P);
   const no = [...new Set(rides.map(o => o.rider))].filter(r => !rides.some(o => o.rider === r && SEC_C.concat(SEC_P).some(k => isN(o.v[k]))));
-  $('secTitle').textContent = (V.rider ? V.rider + '의 ' : dk ? dLab(dk) + ' ' : '') + '구간별 최고';
+  $('secTitle').innerHTML = esc((V.rider ? V.rider + '의 ' : dk ? dLab(dk) + ' ' : '') + '구간별 최고') + (many ? ' <small class="hint">칸 제목을 누르면 그 순서로</small>' : '');
   $('secTable').innerHTML = h; $('secTable').parentNode.hidden = !h;
   $('secNote').textContent = !h ? `5초·10초·30초·1분 최고는 ${SEC_FROM} 탄 기록부터 나와요. ${dk ? '이날은' : '아직'} 그런 기록이 없어요.` : no.length ? `${no.join(', ')}: ${SEC_FROM} 탄 기록이 아직 없어요.` : cut ? '최근 8번과 최고가 나온 날만 보여요.' : '';
   $('secNote').hidden = !$('secNote').textContent;
@@ -1360,6 +1369,7 @@ function drawDays() {
   const all = A.recs.filter(o => typeof o.v[k] === 'number');
   if (!k || !all.length) { $('dayCard').hidden = true; return; }
   const u = unit(k) ? ` (${unit(k)})` : '', dk = curDay();
+  if (dk && A.name === '미터' && !$('secCard').hidden && !$('secTable').parentNode.hidden) { $('dayCard').hidden = true; return; }   // 위의 '구간별 최고' 표와 겹쳐서 순위 표는 빼요 (그 표가 없는 예전 날에는 나와요)
   if (dk) { // 고른 날의 순위 표: 그날 가장 좋은 기록, 1위와 차이, (랩타임이면) 그날 탄 바퀴
     const recs = all.filter(o => dayKey(o.at) === dk), low = lowBetter(A.name, k), mine = D.rider();
     const rodeR = [...new Set(A.recs.filter(o => dayKey(o.at) === dk && rodeOn(A, k, o)).map(o => o.rider))];
@@ -1810,6 +1820,13 @@ function rankDance() {
 }
 onTap($('riders'), 'button[data-r]', b => { if (!b.dataset.r) rankDance(); V.rider = b.dataset.r; V.wantRider = ''; V.shown = 30; drawAll(); if (V.rider) ensureHist(V.rider); else if (loadedAt) $('foot').textContent = '불러온 시각 ' + hm(loadedAt); });
 $('legend').addEventListener('click', e => { const b = e.target.closest('button[data-main]'); if (!b) return; V.metric = b.dataset.main; $('metric').value = V.metric; drawChart(); drawRing(); drawSecs(); drawStats(); drawDays(); drawTable(); keepPlace(); });
+onTap($('secTable'), 'button[data-m]', b => {   // 구간별 최고 칸 제목: 보던 날은 그대로 두고 항목만 바꿔요. 위쪽 그래프 높이가 달라져도 누른 자리가 안 움직이게 해요
+  const k = b.dataset.m, d = curDay(), y = b.getBoundingClientRect().top;
+  V.metric = k; if (curDay() !== d) V.day = d; $('metric').value = k;
+  drawChart(); drawRing(); drawSecs(); drawStats(); drawDays(); drawTable(); keepPlace();
+  const n = [...$('secTable').querySelectorAll('button[data-m]')].find(x => x.dataset.m === k);
+  if (n) { window.scrollBy(0, n.getBoundingClientRect().top - y); n.focus({ preventScroll: true }); }
+});
 $('metric').addEventListener('change', () => { V.metric = $('metric').value; V.day = ''; drawChart(); drawRing(); drawSecs(); drawStats(); drawDays(); drawTable(); keepPlace(); });
 onTap($('modeSeg'), 'button[data-m]', b => { V.mode = b.dataset.m; V.shown = 30; drawChart(); drawSecs(); drawStats(); drawDays(); drawTable(); keepPlace(); });
 $('more').addEventListener('click', () => { V.shown += 50; drawTable(); });
@@ -1932,7 +1949,8 @@ async function makeShot() {
       rr(g2, PAD, y, Wd - PAD * 2, ROW - 10, 16); g2.fill();
       if (r.team) { g2.strokeStyle = '#b88d00'; g2.lineWidth = 3; rr(g2, PAD, y, Wd - PAD * 2, ROW - 10, 16); g2.stroke(); }
       const cy = y + (ROW - 10) / 2 + 13;
-      g2.fillStyle = i === 0 ? '#f26a00' : '#595959'; g2.font = `800 38px ${NUM}`; g2.fillText(r.v == null ? '–' : String(i + 1), PAD + 26, cy);
+      const rk = g.rows.findIndex(x => x.v === r.v);   // 같은 기록이면 같은 순위
+      g2.fillStyle = rk === 0 ? '#f26a00' : '#595959'; g2.font = `800 38px ${NUM}`; g2.fillText(r.v == null ? '–' : String(rk + 1), PAD + 26, cy);
       const ad = adult(r.rider);   // 어른: 이니셜만 연보라 (화면과 같아요, '어른' 글씨는 없어요)
       g2.fillStyle = coach(r.rider) ? COACH : ad ? ADULT : '#0b0b0b'; g2.font = `800 44px ${NUM}`; g2.fillText(r.rider, PAD + 88, cy + 2);
       const nx = PAD + 88 + g2.measureText(r.rider).width + 18;
