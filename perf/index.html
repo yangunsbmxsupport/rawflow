@@ -20,6 +20,7 @@ header{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:10px;
 h1{margin:0;font:800 19px/1.1 system-ui,sans-serif}
 .home{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:0 10px;border-radius:12px;background:#ffffff;color:var(--acc);text-decoration:none;font:700 14px system-ui,sans-serif}
 main{display:grid;gap:10px;padding:10px;max-width:720px;margin:0 auto}
+@media (max-width:599.9px){main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
 .card{background:var(--tile);border-radius:14px;padding:14px}
 .dim{color:var(--dim);font-size:13px}
 button{font:700 15px system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #bbbbbb;background:#d9d9d9;color:var(--ink);cursor:pointer;touch-action:manipulation}

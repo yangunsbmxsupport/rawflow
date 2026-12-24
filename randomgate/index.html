@@ -34,6 +34,7 @@ button.go{background:var(--acc);color:#ffffff;border-color:var(--acc)}
 a{color:var(--me)}
 :focus-visible{outline:3px solid var(--me);outline-offset:2px}
 main{display:grid;gap:8px;padding:8px;max-width:720px;margin:0 auto}
+@media (max-width:599.9px){main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
 #clockBox{background:var(--tile);border-radius:14px;padding:16px 14px 18px;text-align:center;user-select:none;-webkit-user-select:none}
 #lights{display:flex;justify-content:center;gap:clamp(10px,4vw,24px);margin:4px 0 12px}
 #lights i{width:clamp(44px,16vw,84px);aspect-ratio:1;border-radius:50%;background:#d5d5d5;border:2px solid #cccccc;transition:background .04s}
@@ -88,7 +89,7 @@ input[type=number]{width:5.5em}
 </main>
 
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=76"></script>
+<script src="../daese.js?v=77"></script>
 <script src="../voice/voice.js?v=1"></script>
 <script>
 'use strict';

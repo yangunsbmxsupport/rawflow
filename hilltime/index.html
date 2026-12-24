@@ -31,6 +31,7 @@ button.go{background:var(--acc);color:#ffffff;border-color:var(--acc)}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--me);outline-offset:2px}
 main{display:grid;gap:8px;padding:8px;max-width:1100px;margin:0 auto}
+@media (max-width:599.9px){main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}}
 @media (orientation:landscape) and (min-width:700px){main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}#camBox{grid-row:span 4}}
 #camBox{position:relative;background:#fafafa;border-radius:14px;overflow:hidden;height:min(48vh,62vw);touch-action:none}
 @media (orientation:landscape) and (min-width:700px){#camBox{height:calc(100vh - 70px);height:calc(100dvh - 70px)}}
@@ -219,7 +220,7 @@ header{padding-left:8px}
 </div>
 
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=76"></script>
+<script src="../daese.js?v=77"></script>
 <script src="gate-onset.js"></script>
 <script>
 // 카메라 화면은 아래로 내려도 머리말 바로 밑에 붙어 있어요
