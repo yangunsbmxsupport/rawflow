@@ -189,7 +189,7 @@ details table{margin-top:6px}
    </div>
    <p class="note">크랭크 길이와 키를 넣으면 다리 길이를 mm로 바꿔서, 맞는 크랭크 길이도 알려 줘요. 이니셜마다 이 기기에 기억해요.</p>
    <label>그때 RAW FLOW 페달 케이던스 <small>(있으면, 배율을 맞춰요)</small><br><input type="number" id="meterRpm" inputmode="decimal" min="20" max="300" placeholder="rpm"></label>
-   <label>찾는 정밀도<br><select id="quality"><option value="lite">빠르게</option><option value="full" selected>보통</option><option value="heavy">정밀 (오래 걸려요)</option></select></label>
+   <label>찾는 정밀도<br><select id="quality"><option value="lite">빠르게</option><option value="full" selected>보통</option><option value="heavy">정밀 (조금 더 걸려요)</option></select></label>
   </div>
 
   <div class="box" id="riderBox" hidden>
@@ -202,6 +202,7 @@ details table{margin-top:6px}
    <button class="go" id="goBtn">분석하기</button>
    <div id="prog" hidden><div id="progFill"></div></div>
    <p id="progText"></p>
+   <p class="note" id="progNote" hidden>화면을 켜 둔 채 기다려 주세요. 다른 앱에 다녀오면 멈췄다가 이어서 봐요.</p>
   </div>
 
   <div class="box" id="verdict" hidden>
@@ -243,7 +244,8 @@ details table{margin-top:6px}
 
 <script src="../team-config.js?v=88235"></script>
 <script src="../daese.js?v=77"></script>
-<script src="analysis.js?v=f5"></script>
+<script src="analysis.js?v=f6"></script>
+<script src="frames.js?v=f6"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -268,13 +270,14 @@ const MP_BASES = [`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER
 const MODEL_VER = '1';
 const MODEL = q => `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${q}/float16/${MODEL_VER}/pose_landmarker_${q}.task`;
 const QNAME = { lite: '빠르게', full: '보통', heavy: '정밀' };
-const FORM_VER = 'f5';   // 분석 버전: 바뀌면 화면에 보이는 숫자도 바뀌어요
-const MAX_FRAMES = 900;
+const FORM_VER = 'f6';   // 분석 버전: 바뀌면 화면에 보이는 숫자도 바뀌어요
+const MAX_FRAMES = 350; // 이보다 많으면 골고루 이만큼만 골라 봐요. 1,400장을 다 봐도 값이 거의 같고 시간만 오래 걸려요
+const CHECK = 100;      // 이만큼 보고 발을 잘 찾는지 한 번 확인해요
 const LIMIT = 10;      // 실제 시간으로 이만큼까지만 분석해요 (초)
 const FILE_MAX = 180;  // 파일이 이보다 길면 받지 않아요 (초)
 
 const vid = $('vid'), ov = $('ov'), octx = ov.getContext('2d');
-const V = { url: '', name: '', fileFps: 0, dur: 0, a: 0, b: 0, bb: null, bbMode: false, id: '', frames: [], res: null, busy: false, stop: false };
+const V = { url: '', name: '', fileFps: 0, dur: 0, a: 0, b: 0, bb: null, bbMode: false, id: '', frames: [], stride: 1, mp4: null, part: false, auto: false, wantHeavy: false, res: null, busy: false, stop: false };
 
 // ---------- 영상 열기 ----------
 $('file').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) openVideo(f); e.target.value = ''; });
@@ -283,8 +286,9 @@ $('newBtn').addEventListener('click', () => $('file').click());
 async function openVideo(file) {
   if (V.busy) { DS.toast('분석이 끝나거나 멈춘 뒤에 다른 영상을 골라 주세요.'); return; }
   if (V.url) URL.revokeObjectURL(V.url);
-  Object.assign(V, { url: URL.createObjectURL(file), name: file.name || '영상', fileFps: 0, bb: null, bbMode: false, frames: [], res: null, ran: false, why0: '', id: DS.newId() });
-  bbLabel(); $('goBtn').textContent = '분석하기'; $('prog').hidden = true; $('progText').textContent = '';
+  Object.assign(V, { url: URL.createObjectURL(file), name: file.name || '영상', fileFps: 0, bb: null, bbMode: false, frames: [], stride: 1, mp4: null, part: false, res: null, ran: false, why0: '', id: DS.newId() });
+  V.auto = V.wantHeavy = false; $('quality').value = S.quality;   // 저절로 정밀로 바꿨던 건 그 영상에서만
+  bbLabel(); $('goBtn').textContent = '분석하기'; $('prog').hidden = true; $('progText').textContent = ''; $('progNote').hidden = true;
   showResults(null);
   $('prec').textContent = '영상 여는 중…';
   if (DS.fileId) V.id = await DS.fileId(file, APP);   // 같은 영상이면 같은 줄을 고쳐 써요
@@ -295,6 +299,7 @@ async function openVideo(file) {
   V.dur = vid.duration || 0;
   if (V.dur > FILE_MAX) { vid.removeAttribute('src'); vid.load(); URL.revokeObjectURL(V.url); V.url = null; $('prec').textContent = '영상 없음'; DS.toast(`영상이 너무 길어요 (${Math.round(V.dur)}초). 사진 앱에서 실제 ${LIMIT}초 안쪽으로 잘라서 올려 주세요.`, 'bad'); return; }
   $('start').hidden = true; $('scrub').hidden = false; $('setup').hidden = false; $('riderBox').hidden = false; $('runBox').hidden = false; $('newBtn').hidden = false;
+  V.mp4 = await DaeseFrames.open(file);   // 장면을 바로 꺼낼 수 있는 파일이면 그렇게 봐요 (훨씬 빨라요)
   V.fileFps = await fileFps(file);
   // 파일이 초당 100장 넘게 저장돼 있으면 실제 속도로 저장된 슬로모션이에요. 찍은 장수를 그대로 맞춰요
   if (V.fileFps >= 100) { $('capFps').value = V.fileFps >= 180 ? '240' : '120'; S.cap = $('capFps').value; store(K_SET, S); }
@@ -421,7 +426,8 @@ function updateInfo() {
     : `영상이 실제보다 ${f}배 느리게 저장돼 있어요. 파일 ${f}초가 실제 1초예요. 페달 구간 무늬는 배율과 상관없고, 케이던스 숫자만 배율로 바뀌어요.`;
 }
 ['capFps', 'factor', 'quality'].forEach(id => $(id).addEventListener('change', () => {
-  S.cap = $('capFps').value; S.quality = $('quality').value; store(K_SET, S);
+  S.cap = $('capFps').value; if (id === 'quality') { S.quality = $('quality').value; V.auto = false; } store(K_SET, S);
+  if (id === 'quality' && V.wantHeavy && !V.busy) { V.wantHeavy = false; $('goBtn').textContent = '다시 분석하기'; }
   if (V.url) { updateInfo(); drawRange(); }
   if (V.res && id !== 'quality') rerun();
 }));
@@ -466,7 +472,7 @@ function drawRange() {
   if (!V.busy) $('goBtn').disabled = over;
   if (over) { $('rangeNote').textContent = `고른 부분이 실제 ${real.toFixed(1)}초예요. ${LIMIT}초 안쪽만 분석해요. 여기부터·여기까지로 줄여 주세요.`; return; }
   const whole = V.a <= 0.01 && V.b >= V.dur - 0.01;
-  $('rangeNote').textContent = `${whole ? '영상 전체' : `${V.a.toFixed(2)}초~${V.b.toFixed(2)}초`}를 봐요 (${n}장${n > MAX_FRAMES ? `, 너무 많아서 ${Math.ceil(n / MAX_FRAMES)}장에 1장씩` : ''}).`
+  $('rangeNote').textContent = `${whole ? '영상 전체' : `${V.a.toFixed(2)}초~${V.b.toFixed(2)}초`}를 봐요 (${n}장${n > MAX_FRAMES ? `, ${MAX_FRAMES}장을 골고루 골라서` : ''}).`
     + (V.bb ? ' 크랭크 가운데를 직접 찍었어요.' : '');
 }
 $('bbBtn').addEventListener('click', () => {
@@ -502,16 +508,19 @@ function nearestFrame(t) {
   let lo = 0, hi = a.length - 1;
   while (lo < hi) { const m = (lo + hi) >> 1; if (a[m].t < t) lo = m + 1; else hi = m; }
   const c = [a[lo], a[lo - 1]].filter(Boolean).sort((x, y) => Math.abs(x.t - t) - Math.abs(y.t - t))[0];
-  return c && Math.abs(c.t - t) <= 1.5 / (V.fileFps || 30) ? c : null;
+  return c && Math.abs(c.t - t) <= (V.stride > 1 ? V.stride / 2 + 1 : 1.5) / (V.fileFps || 30) ? c : null;
 }
-function drawOverlay() {
+/** live = 분석하는 동안 지금 본 장면 { f: 점, pic: 그림 } */
+function drawOverlay(live) {
+  live = live && live.f ? live : null;   // 눌러서 부르면 누름 정보가 와요
   const b = ov.getBoundingClientRect();
   octx.clearRect(0, 0, b.width, b.height);
   if (!vid.videoWidth) return;
   const R = contentRect(), W = vid.videoWidth, H = vid.videoHeight;
   const px = p => ({ x: R.x + p.x * R.w, y: R.y + p.y * R.h });
   const ppx = p => ({ x: R.x + p.x / W * R.w, y: R.y + p.y / H * R.h });
-  const res = V.res, f = nearestFrame(vid.currentTime);
+  const res = live ? null : V.res, f = live ? live.f : nearestFrame(vid.currentTime);
+  if (live && live.pic) octx.drawImage(live.pic, R.x, R.y, R.w, R.h);
   // 크랭크 원
   if (res && res.crank) {
     const c = ppx(res.crank.circle), r = res.crank.circle.r / W * R.w;
@@ -560,10 +569,13 @@ async function landmarker(q) {
   marks[q] = m;
   return m;
 }
+/** 자세 프로그램은 시각을 보고 점을 부드럽게 다듬어요. 초당 240장짜리 파일은 간격이 너무 짧아서 발이 끌리듯 늦게 따라와요.
+ *  그래서 느리게 저장된 파일(초당 30장)과 똑같은 간격으로 알려 줘요. 같은 장면이면 저장 방식이 달라도 비슷한 값이 나와요 */
+const slowK = () => Math.max(1, (V.fileFps || 30) / 30);
 /** 앞 분석에서 따라가던 몸 위치를 잊게 해요. 안 잊으면 같은 영상도 두 번째부터 점이 조금씩 달라져요 */
 async function freshStart(lm) {
   try { await lm.setOptions({ runningMode: 'VIDEO' }); } catch (e) {}
-  lm._base = lm._ts + 1000 - Math.round(V.a * 1000);
+  lm._base = lm._ts + 1000 - Math.round(V.a * 1000 * slowK());
 }
 function dropLandmarker(q) { const m = marks[q]; delete marks[q]; try { m && m.close(); } catch (e) {} }
 
@@ -572,8 +584,10 @@ function dropLandmarker(q) { const m = marks[q]; delete marks[q]; try { m && m.c
 // 영상을 바로 주면 프로그램이 누운 그림이나 빈 그림을 받을 수 있어요. 그림판에 그리면 보이는 그대로 들어가요.
 const DET_MAX = 720;
 const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
-function grab(rot) {
-  const W = vid.videoWidth, H = vid.videoHeight, s = Math.min(1, DET_MAX / Math.max(W, H));
+/** src = 영상 창(vid) 또는 파일에서 꺼낸 장면. turn = 파일에 적힌 돌림 각도 */
+function grab(rot, src = vid, turn = 0) {
+  rot = (rot + turn) % 360;
+  const W = src === vid ? vid.videoWidth : src.displayWidth, H = src === vid ? vid.videoHeight : src.displayHeight, s = Math.min(1, DET_MAX / Math.max(W, H));
   const w = Math.max(1, Math.round(W * s)), h = Math.max(1, Math.round(H * s));
   const sw = rot % 180 ? h : w, sh = rot % 180 ? w : h;
   if (cv.width !== sw || cv.height !== sh) { cv.width = sw; cv.height = sh; }
@@ -581,7 +595,7 @@ function grab(rot) {
   if (rot === 90) cx.setTransform(0, 1, -1, 0, sw, 0);
   else if (rot === 270) cx.setTransform(0, -1, 1, 0, 0, sh);
   else if (rot === 180) cx.setTransform(-1, 0, 0, -1, sw, sh);
-  cx.drawImage(vid, 0, 0, w, h);
+  cx.drawImage(src, 0, 0, w, h);
   cx.setTransform(1, 0, 0, 1, 0, 0);
   return cv;
 }
@@ -605,107 +619,229 @@ function unrot(o, rot) {
 }
 /** 한 장면 찾기. 시간표는 이 프로그램이 켜진 뒤로 계속 커지게 해요 */
 function detectOnce(lm, src, mt) {
-  const ts = Math.max(lm._ts + 1, lm._base + Math.round(mt * 1000));
+  const ts = Math.max(lm._ts + 1, lm._base + Math.round(mt * 1000 * slowK()));
   lm._ts = ts;
   const r = lm.detectForVideo(src, ts);
   return r && r.landmarks && r.landmarks[0] || null;
 }
 
-$('goBtn').addEventListener('click', () => { if (V.busy) { V.stop = true; return; } run(); });
+// ---------- 장면을 차례로 주는 곳 ----------
+let hid = false;        // 분석하는 동안 화면이 꺼졌거나 다른 앱에 다녀왔는지
+let wake = null;
+async function keepAwake() { try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
+function letSleep() { try { if (wake) wake.release(); } catch (e) {} wake = null; }
+document.addEventListener('visibilitychange', () => { if (!V.busy) return; if (document.hidden) hid = true; else keepAwake(); });
+const visible = () => new Promise(ok => { const go = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', go); ok(); } }; document.addEventListener('visibilitychange', go); go(); });
+/** 화면이 그려지고 '멈추기'가 눌리게 잠깐 쉬어요 (setTimeout은 다른 탭에 가 있으면 1초씩 늦어져요) */
+const breathe = () => new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); ok(); }; c.port2.postMessage(0); });
+class Again extends Error { constructor(why, to) { super(why); this.slow = to === 'slow'; this.heavy = to === 'heavy'; } }   // 처음부터 다시 봐야 할 때
+
+/** 파일에서 앞에서부터 쭉 풀면서 필요한 장면만 줘요 */
+function fromFile(times) {
+  let r = V.mp4.reader(times), last = -Infinity, fail = 0;
+  return {
+    count: r.count,
+    async next() {
+      for (;;) {
+        try {
+          const f = await r.next(); if (!f) return null;
+          if (f.t <= last) { f.frame.close(); continue; }
+          last = f.t; return { t: f.t, src: f.frame, turn: V.mp4.rot, done: () => f.frame.close() };
+        } catch (e) { // 화면이 꺼지면 폰이 영상 푸는 걸 멈춰요. 돌아오면 멈춘 데부터 이어서 풀어요
+          r.close();
+          if (document.hidden) { hid = true; await visible(); }
+          if (++fail > (hid ? 20 : 2)) throw new Again('영상 풀기가 막혔어요', 'slow');
+          r = V.mp4.reader(times.filter(t => t > last));
+        }
+      }
+    },
+    close() { r.close(); }
+  };
+}
+/** 영상 창에서 한 장면씩 찾아가요 (파일을 바로 못 푸는 기기나 형식일 때만) */
+function fromVideo(times) {
+  let k = 0, last = -1, stuck = 0;
+  return {
+    count: times.length,
+    async next() {
+      while (k < times.length) {
+        const t = times[k++], sk = await seekFrame(t);
+        stuck = sk.mt == null && !sk.seeked ? stuck + 1 : 0;
+        if (stuck >= 4) throw new Error('이 폰에서 이 영상의 장면을 넘기지 못했어요. 페이지를 새로 고치거나, 사진 앱에서 한 번 편집해 저장한 영상으로 해 보세요.');
+        const mt = sk.mt != null ? sk.mt : Math.max(0, t - 0.25 / V.fileFps);   // 장면 시각을 못 받았으면 찾아간 자리로 봐요
+        if (mt <= last + 1e-6) continue; // 같은 장면
+        last = mt; return { t: mt, src: vid, turn: 0, done() {} };
+      }
+      return null;
+    },
+    close() {}
+  };
+}
+/** 아이폰은 한 번도 튼 적 없는 영상의 장면을 늦게 주거나 안 줘요. 소리 없이 잠깐 틀었다 멈춰요 */
+async function prime() {
+  if (V.primed === V.url) return; V.primed = V.url;
+  try {
+    vid.muted = true;
+    await Promise.race([vid.play(), new Promise(ok => setTimeout(ok, 1500))]);
+    await new Promise(ok => setTimeout(ok, 150));
+  } catch (e) {}
+  vid.pause();
+}
+/** 파일에서 꺼낸 장면이 영상 창에 보이는 것과 같은 그림인지 (방향·모양) 한 번 봐요 */
+async function sameLook() {
+  const m = V.mp4, W = vid.videoWidth, H = vid.videoHeight, thumb = () => {
+    const c = document.createElement('canvas'), n = 24; c.width = c.height = n;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(cv, 0, 0, n, n);
+    const d = x.getImageData(0, 0, n, n).data, g = []; for (let i = 0; i < d.length; i += 4) g.push(0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]);
+    const a = g.reduce((s, v) => s + v, 0) / g.length; return g.map(v => v - a);
+  };
+  const r = m.reader([vid.currentTime]);
+  let f = null;
+  try {
+    f = await r.next(); if (!f) return false;
+    const w = f.frame.displayWidth, h = f.frame.displayHeight, side = m.rot % 180;
+    if (Math.abs((side ? h : w) - W) > 2 || Math.abs((side ? w : h) - H) > 2) return false;
+    grab(0, f.frame, m.rot); if (blankCanvas()) return false;
+    const a = thumb(); grab(0); if (blankCanvas()) return true;   // 영상 창이 아직 비어 있으면 견줄 게 없어요
+    const b = thumb(); let ab = 0, aa = 0, bb = 0; a.forEach((v, i) => { ab += v * b[i]; aa += v * v; bb += b[i] * b[i]; });
+    return ab / Math.sqrt(aa * bb || 1) > 0.6;
+  } catch (e) { return false; }
+  finally { if (f) f.frame.close(); r.close(); }
+}
+
+$('goBtn').addEventListener('click', () => {
+  if (V.busy) { V.stop = true; $('goBtn').textContent = '멈추는 중…'; return; }
+  if (V.wantHeavy) { $('quality').value = 'heavy'; V.auto = true; }
+  run();
+});
 
 async function run() {
-  if (!V.url) return;
+  if (!V.url || !V.fileFps) return;   // 아직 영상을 여는 중
   if (overLimit()) { drawRange(); DS.toast(`실제 ${LIMIT}초 안쪽만 분석해요. 여기부터·여기까지로 줄여 주세요.`, 'bad'); return; }
-  V.busy = true; V.stop = false; V.ran = false; V.why0 = ''; vid.pause();
-  $('goBtn').textContent = '멈추기'; $('prog').hidden = false; $('progFill').style.width = '0';
-  const q = $('quality').value;
-  $('progText').textContent = `자세 찾는 프로그램 받는 중 (${QNAME[q]})…`;
-  let lm;
-  try { lm = await landmarker(q); }
-  catch (e) { $('progText').textContent = (e.message || '자세 찾는 프로그램을 켜지 못했어요.') + ` · 분석 버전 ${FORM_VER}`; endRun(); return; }
+  V.busy = true; V.stop = false; V.ran = false; V.why0 = ''; V.part = false; V.wantHeavy = false; vid.pause();
+  hid = false; keepAwake();
+  $('goBtn').textContent = '멈추기'; $('prog').hidden = false; $('progFill').style.width = '0'; $('progNote').hidden = false;
+  let q = $('quality').value;
+  $('progText').textContent = '영상 살펴보는 중…';
+  let done = false, msg = '';
+  try {
+    let fast = !!V.mp4;
+    if (fast && !await sameLook()) fast = false;
+    for (let go = 0; go < 5 && !done; go++) {
+      try { done = await look(q, fast); }
+      catch (e) { if (!(e instanceof Again)) throw e; if (e.slow) fast = false;
+        if (e.heavy) { q = $('quality').value = 'heavy'; V.auto = true; }
+        if (document.hidden) await visible(); hid = false; }
+    }
+    if (!done) msg = '분석을 끝내지 못했어요. 페이지를 새로 고친 뒤 다시 해 주세요.';
+  } catch (e) { msg = (e && e.message) || '자세 찾는 프로그램을 켜지 못했어요.'; }
+  if (msg) $('progText').textContent = `${msg} · 분석 버전 ${FORM_VER}`;
+  endRun(); drawOverlay();
+  if (!done) return;
+  V.ran = true;
+  rerun();
+}
+
+/** 처음부터 끝까지 한 번 보기. 다시 봐야 하면 Again을 던져요 */
+async function look(q, fast) {
+  if (!marks[q]) $('progText').textContent = `자세 찾는 프로그램 받는 중 (${QNAME[q]})…`;
+  let lm = await landmarker(q);
   await freshStart(lm);
+  if (!fast) await prime();
+  const open = fast ? fromFile : fromVideo;
 
   // 먼저 몇 장면으로 어떻게 줘야 사람이 보이는지 알아봐요 (그대로, 돌려서, 그림판 없이)
   $('progText').textContent = '사람이 어디 있는지 먼저 살펴보는 중…';
   const probeT = [0.2, 0.5, 0.8].map(k => V.a + (V.b - V.a) * k);
   let mode = { src: 'canvas', rot: 0 }, blank = 0, errs = 0, lastErr = '';
   const tryMode = async (md) => {
-    let hit = 0;
-    for (const t of probeT) {
-      if (V.stop) break;
-      const mt = await seek(t);
-      let src = vid;
-      if (md.src === 'canvas') { src = grab(md.rot); if (md.rot === 0 && blankCanvas()) blank++; }
-      try { if (detectOnce(lm, src, mt)) hit++; } catch (e) { errs++; lastErr = (e && e.message) || String(e); }
-    }
+    let hit = 0; const S = open(probeT);
+    try {
+      for (let s; !V.stop && (s = await S.next());) {
+        let src = s.src;
+        if (md.src === 'canvas') { src = grab(md.rot, s.src, s.turn); if (md.rot === 0 && blankCanvas()) blank++; }
+        try { if (detectOnce(lm, src, s.t)) hit++; } catch (e) { errs++; lastErr = (e && e.message) || String(e); }
+        s.done(); await breathe();
+      }
+    } finally { S.close(); }
     return hit;
   };
-  const modes = [{ src: 'canvas', rot: 0 }, { src: 'canvas', rot: 90 }, { src: 'canvas', rot: 270 }, { src: 'video', rot: 0 }, { src: 'canvas', rot: 180 }];
+  const modes = [{ src: 'canvas', rot: 0 }, { src: 'canvas', rot: 90 }, { src: 'canvas', rot: 270 }, { src: 'video', rot: 0 }, { src: 'canvas', rot: 180 }].filter(md => !fast || md.src === 'canvas');
   let best = -1;
   for (const md of modes) {
     const hit = await tryMode(md);
     if (hit > best) { best = hit; mode = md; }
-    if (hit >= 2) break;
+    if (hit >= 2 || V.stop) break;
     if (errs >= 3 && best === 0) { // 프로그램이 고장 났으면 새로 켜서 다시 봐요
       dropLandmarker(q); errs = 0;
-      try { lm = await landmarker(q); lm._base = 1000 - Math.round(V.a * 1000); } catch (e) { break; }
+      try { lm = await landmarker(q); lm._base = 1000 - Math.round(V.a * 1000 * slowK()); } catch (e) { break; }
       const again = await tryMode(md);
       if (again > best) { best = again; mode = md; }
       if (again >= 2) break;
     }
   }
+  if (fast && best <= 0 && blank >= 2) throw new Again('빈 화면', 'slow');
   if (best <= 0) mode = blank >= 2 ? { src: 'video', rot: 0 } : { src: 'canvas', rot: 0 };
   const how = mode.src === 'video' ? '영상 그대로' : mode.rot ? `${mode.rot}° 돌려서` : '보이는 그대로';
 
-  const total = Math.max(1, Math.round((V.b - V.a) * V.fileFps));
-  const stride = Math.max(1, Math.ceil(total / MAX_FRAMES));
-  const dt = stride / V.fileFps;
-  const frames = []; let lastMt = -1, n = 0, found = 0, runErr = 0;
+  // 볼 장면: 너무 많으면 골고루 골라요. 시각은 파일의 시간표로만 정해서 할 때마다 같아요
+  const total = Math.max(1, Math.floor((V.b - V.a) * V.fileFps + 1e-6) + 1), use = Math.min(total, MAX_FRAMES);
+  const times = Array.from({ length: use }, (_, k) => V.a + (Math.floor(k * total / use) + 0.25) / V.fileFps).filter(t => t < V.b + 0.5 / V.fileFps);
+  const stride = total / use, frames = [];
+  let n = 0, found = 0, runErr = 0, lost = 0;
   await freshStart(lm);
-  const count = Math.floor((V.b - V.a) / dt) + 1;
-  for (let k = 0; k < count && !V.stop; k++) {
-    const sk = await seekFrame(V.a + k * dt + 0.25 / V.fileFps);
-    // 장면 시각을 못 받았으면 앞 장면에서 한 칸 뒤로 봐요
-    const mt = sk.mt != null ? sk.mt : lastMt >= 0 ? lastMt + dt : V.a;
-    n++;
-    if (mt <= lastMt + 1e-6) continue; // 같은 장면
-    lastMt = mt;
-    let p = null;
-    try { p = detectOnce(lm, mode.src === 'canvas' ? grab(mode.rot) : vid, mt); }
-    catch (e) {
-      runErr++; lastErr = (e && e.message) || String(e);
-      if (runErr === 5 && !found) { dropLandmarker(q); try { lm = await landmarker(q); lm._base = 1000 - Math.round(V.a * 1000); } catch (e2) { break; } }
+  const S = open(times), count = S.count, t0 = performance.now();
+  let drawn = 0, shown = 0;
+  const say = now => {
+    shown = now;
+    const left = n >= 8 ? (now - t0) / n * (count - n) / 1000 : 0, r5 = Math.max(5, Math.ceil(left / 5) * 5);
+    $('progFill').style.width = Math.min(100, n / count * 100) + '%';
+    $('progText').textContent = `${n} / ${count}장 보는 중` + (n < 8 ? '' : ` · 약 ${r5 < 60 ? `${r5}초` : `${Math.floor(r5 / 60)}분${r5 % 60 ? ` ${r5 % 60}초` : ''}`} 남음`);
+  };
+  try {
+    for (let s; !V.stop && (s = await S.next());) {
+      n++;
+      let p = null, bad = false;
+      try { p = detectOnce(lm, mode.src === 'canvas' ? grab(mode.rot, s.src, s.turn) : s.src, s.t); }
+      catch (e) {
+        runErr++; bad = true; lastErr = (e && e.message) || String(e);
+        if (runErr === 5 && !found) { dropLandmarker(q); try { lm = await landmarker(q); lm._base = 1000 - Math.round(V.a * 1000 * slowK()); } catch (e2) { s.done(); break; } }
+      }
+      s.done();
+      if (p) {
+        found++; lost = 0;
+        frames.push({ t: s.t, lm: p.map(o => { const u = mode.src === 'canvas' ? unrot(o, mode.rot) : o; return { x: u.x, y: u.y, visibility: o.visibility == null ? 1 : o.visibility }; }) });
+      } else if (hid && found > 5 && (++lost >= 8 || bad)) { // 화면이 꺼진 사이 폰이 자세 프로그램을 치워 버렸어요
+        dropLandmarker(q); $('progText').textContent = '화면이 꺼져서 처음부터 다시 보는 중…'; throw new Again('화면 꺼짐');
+      }
+      // 처음 100장에서 발을 자주 놓치면 끝까지 볼 필요 없이 바로 '정밀'로 바꿔요 (같은 영상이면 늘 똑같이 바꿔요)
+      if (found === CHECK && p && q !== 'heavy' && count > CHECK) {
+        const c = F.analyze(frames, { W: vid.videoWidth, H: vid.videoHeight, factor: factor(), bb: V.bb, stride }).crank;
+        if (c && c.slip > 0.25) { $('progText').textContent = "발을 자주 놓쳐서 '정밀'로 바꿔 보는 중…"; throw new Again('발 놓침', 'heavy'); }
+      }
+      const now = performance.now();
+      if (now - shown > 250) say(now);
+      if (p && now - drawn > 200) { drawn = now; drawOverlay({ f: frames[frames.length - 1], pic: s.src !== vid && mode.rot === 0 ? cv : null }); }
+      await breathe();
     }
-    if (p) {
-      found++;
-      frames.push({ t: mt, lm: p.map(o => { const u = mode.src === 'canvas' ? unrot(o, mode.rot) : o; return { x: u.x, y: u.y, visibility: o.visibility == null ? 1 : o.visibility }; }) });
-    }
-    if (n % 3 === 0) {
-      $('progFill').style.width = Math.min(100, n / count * 100) + '%';
-      $('progText').textContent = `${n} / ${count}장 보는 중 · 사람 찾은 장면 ${found}장`;
-      V.frames = frames; drawOverlay();
-      await new Promise(r => setTimeout(r, 0));
-    }
-  }
-  V.frames = frames;
+  } finally { S.close(); }
+  V.frames = frames; V.stride = stride; V.part = V.stop && n < count;
   if (!found) {
-    V.why0 = runErr && runErr >= n / 2 ? `자세 찾는 프로그램이 장면을 읽다가 멈췄어요 (${lastErr.slice(0, 80) || '알 수 없는 오류'}). 페이지를 새로 고친 뒤 다시 분석해 보세요.`
+    V.why0 = V.part ? '사람을 찾기 전에 멈췄어요.' : runErr && runErr >= n / 2 ? `자세 찾는 프로그램이 장면을 읽다가 멈췄어요 (${lastErr.slice(0, 80) || '알 수 없는 오류'}). 페이지를 새로 고친 뒤 다시 분석해 보세요.`
       : blank >= 2 ? '이 기기에서 영상 그림을 꺼내지 못했어요 (빈 화면으로 읽혀요). 카메라 설정에서 HDR 비디오를 끄고 찍은 영상이나, 사진 앱에서 한 번 편집해 저장한 영상으로 해 보세요.'
       : '영상에서 사람을 한 장면도 찾지 못했어요. 옆에서 몸 전체(머리부터 발까지)가 보이게 찍었는지 봐 주세요.';
   }
-  $('progFill').style.width = '100%';
-  $('progText').textContent = (V.stop ? `멈췄어요. 본 데까지 (${found}장) 분석해요.` : `다 봤어요. 사람 찾은 장면 ${found}장 / ${n}장.`) + ` (${how}) · 분석 버전 ${FORM_VER}`;
-  endRun();
-  V.ran = true;
-  rerun();
+  if (!V.part) $('progFill').style.width = '100%';
+  $('progText').textContent = (V.part ? `멈췄어요. 본 데까지 (${found}장)만 분석했어요.` : `다 봤어요. 사람 찾은 장면 ${found}장 / ${n}장.`) + ` (${how}) · 분석 버전 ${FORM_VER}`;
+  return true;
 }
-function endRun() { V.busy = false; V.stop = false; $('goBtn').textContent = '다시 분석하기'; }
+function endRun() { V.busy = false; V.stop = false; letSleep(); $('progNote').hidden = true; $('goBtn').textContent = '다시 분석하기'; }
 
 /** 받아 둔 자세 점으로 다시 계산 (배율·크랭크 가운데를 바꿨을 때) */
 function rerun() {
   if (!V.frames.length && !V.ran) return;
   let f = factor();
-  const opt = { W: vid.videoWidth, H: vid.videoHeight, factor: f, bb: V.bb, crankMm: +$('crankMm').value || 0, heightCm: +$('heightCm').value || 0 };
+  const opt = { W: vid.videoWidth, H: vid.videoHeight, factor: f, stride: V.stride, bb: V.bb, crankMm: +$('crankMm').value || 0, heightCm: +$('heightCm').value || 0 };
   let res = F.analyze(V.frames, opt);
   if (!res.ok && V.why0) res.why = V.why0;
   // 배율이 "자동"인데 케이던스가 말이 안 되게 빠르면, 보통 속도 영상을 슬로모션으로 잘못 본 거예요
@@ -748,6 +884,11 @@ function showResults(r) {
   $('relBadge').innerHTML = `<span class="badge ${rel.level}">믿을 만한 정도 ${LEVEL[rel.level]} ${Math.round(rel.phase * 100)}%</span>`;
   $('vTitle').textContent = r.verdict.title;
   const lines = r.verdict.lines.slice();
+  // 발을 자주 놓쳤으면: 더 꼼꼼한 '정밀'로 한 번에 다시 볼 수 있게
+  V.wantHeavy = !!r.missFoot && $('quality').value !== 'heavy';
+  if (!V.busy && V.ran) $('goBtn').textContent = V.wantHeavy ? '정밀로 다시 분석하기' : '다시 분석하기';
+  if (V.auto) lines.push("발을 자주 놓쳐서 '정밀'로 바꿔 분석했어요.");
+  if (r.missFoot) lines.push(V.wantHeavy ? "위의 '정밀로 다시 분석하기'를 눌러 보세요. 조금 더 걸리지만 발을 훨씬 잘 찾아요." : '바지와 색이 다른 신발을 신고, 발과 페달이 크게 보이게 밝은 곳에서 다시 찍어 주세요.');
   const weak = weakSpot(r);
   $('bigNum').innerHTML = Number.isFinite(r.smooth)
     ? `<b>${Math.round(r.smooth)}%</b> 360도 힘 고르기 <small style="display:inline">오차 ±${Math.max(1, Math.round(r.evenErr))}</small><small>100%면 한 바퀴 내내 크랭크가 같은 속도로 돌아요 (힘이 고르게 들어가요)${weak ? ` · 힘 빠지는 곳 <b>${weak}</b>` : ''}</small>`
@@ -877,6 +1018,7 @@ async function saveResult() {
   const r = V.res, note = $('saveNote');
   note.className = '';
   if (!r) { note.textContent = ''; return; }
+  if (V.part) { note.textContent = '중간에 멈춰서 보드에 저장하지 않았어요. 끝까지 분석하면 저장해요.'; return; }
   if (!r.ok) { note.textContent = `보드에 저장하지 않았어요. ${r.why || '분석이 되지 않았어요.'}`; note.className = 'err'; return; }
   if (!cur || cur === '-') { note.textContent = cur === '-' ? '연습이라 저장하지 않아요.' : '누구 영상인지 고르면 보드에 저장해요.'; return; }
   if (!DS.configured) { note.textContent = '기록장 연결 전이라 저장하지 않았어요.'; return; }
