@@ -619,6 +619,7 @@ document.addEventListener('visibilitychange', () => {
   if (!document.body.classList.contains('bmx')) return;
   if (T.role === 'fin') { for (const p of pend) if (Date.now() - p.got >= T.minRun * 1000) p.away = true; saveRuns2(); drawFin(); }
   if (mic && mic.stream.getAudioTracks().some(t => t.readyState === 'ended')) { micOff(); $('tMicErr').textContent = '다른 앱에 다녀오면 마이크가 꺼져요. 다시 켜 주세요.'; }
+  else if (mic && ctx) { const m = mic; DS.sound.revive(ctx).then(ok => { if (!ok && mic === m) { micOff(); $('tMicErr').textContent = '마이크가 멈췄어요. 다시 켜 주세요.'; } }); }
   if (!link) connect();
   hello();
 });

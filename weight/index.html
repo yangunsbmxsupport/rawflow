@@ -71,7 +71,7 @@ main{display:grid;gap:8px;padding:8px 8px 96px;max-width:720px;margin:0 auto}
 <main id="list"></main>
 <div class="bar"><div><button id="clear">비우기</button><button class="go" id="save" disabled>보드에 저장</button></div></div>
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=77"></script>
+<script src="../daese.js?v=78"></script>
 <script>
 'use strict';
 const APP = '웨이트';
@@ -141,8 +141,9 @@ let ac = null;
 function beep(len, hz) {
   try {
     if (DS && DS.sound) DS.sound.on('playback');
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    if (ac.state === 'suspended') ac.resume();
+    if (ac && DS && DS.sound.bad(ac)) { try { ac.close(); } catch (e) {} ac = null; }   // 다른 앱에 다녀온 뒤에는 새로 만들어요
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); if (DS) DS.sound.watch(ac); }
+    if (ac.state !== 'running') ac.resume().catch(() => {});
     const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
     o.frequency.value = hz || 880; g.gain.setValueAtTime(0.5, t); g.gain.setValueAtTime(0, t + len);
     o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + len + 0.02);
@@ -182,6 +183,13 @@ function toggleMinute(i, btn) {
   };
   tick(); refresh();
 }
+
+// 재는 중에 다른 앱에 다녀오면 끝 소리가 안 날 수 있어요. 저절로 살려 보고, 안 되면 버튼 하나로 켜요
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !run || !ac) return;
+  const r = run; DS.sound.on('playback');
+  DS.sound.revive(ac).then(ok => { if (!ok && run === r) DS.toast('소리가 꺼졌어요', 'bad', { label: '소리 켜기', ms: 8000, run: () => beep(0.15) }); });
+});
 
 // 신기록이면 폭죽: 종목마다 보고, 팀 신기록이 하나라도 있으면 팀 연출로 한 번만 터뜨려요
 async function cheer(rider, id, values) {

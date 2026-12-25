@@ -548,7 +548,50 @@
   // 아이폰이 이 페이지를 "음악 재생"으로 보고 무음 모드에서도 소리를 내요. 마이크를 쓰는 동안은 필요 없어요.
   const SILENT = 'data:audio/wav;base64,UklGRsQPAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAPAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
   let keepEl = null;
+  // 다른 앱·홈에 다녀오거나 전화가 오거나 스피커(블루투스)가 바뀌면, 아이폰은 소리 장치가 '켜짐'이라고 하면서 시계가 서 버려요.
+  // 이때 resume()은 아무 일도 안 해요. 버튼을 누른 순간 새로 만들거나(bad), 껐다 켜야(revive) 다시 나요.
+  let soundGen = 0;               // 소리가 끊겼을 만한 일이 있을 때마다 올라가요
+  const ctxInfo = new WeakMap();
+  const cut = () => { soundGen++; };
+  const nap = ms => new Promise(r => setTimeout(r, ms));
+  const within = (p, ms) => Promise.race([Promise.resolve(p).catch(() => {}), nap(ms)]);
+  const infoOf = ctx => { let r = ctxInfo.get(ctx); if (!r) { r = { gen: soundGen, c: -1, p: 0, sc: -1, sp: 0, s0: 0, tried: false, busy: null }; ctxInfo.set(ctx, r); } return r; };
+  async function moves(ctx, ms) { const c = ctx.currentTime, t = performance.now(); do { await nap(40); if (ctx.state === 'running' && ctx.currentTime > c) return true; } while (performance.now() - t < ms); return false; }
   const sound = {
+    /** 소리가 끊겼을 만한 일이 몇 번 있었는지 */
+    gen: () => soundGen,
+    /** 새로 만든 소리 장치는 여기에 알려 줘요 */
+    watch(ctx) { const r = infoOf(ctx); try { ctx.addEventListener('statechange', () => { if (ctx.state === 'interrupted') r.gen = -1; }); } catch (e) {} return ctx; },
+    /** 버튼을 누른 순간에 물어요. true면 이 소리 장치는 닫고 새로 만들어야 소리가 나요 */
+    bad(ctx) {
+      if (!ctx) return false;
+      const r = infoOf(ctx), p = performance.now(), run = ctx.state === 'running', c = ctx.currentTime;
+      const stood = run && r.c === c && c > 0 && p - r.p > 300;
+      r.c = run ? c : -1; r.p = p;
+      return r.gen !== soundGen || stood || ctx.state === 'interrupted' || ctx.state === 'closed';
+    },
+    /** 버튼 없이 살려 봐요 (껐다 켜기). 시계가 다시 가면 true */
+    revive(ctx) {
+      if (!ctx || ctx.state === 'closed') return Promise.resolve(false);
+      const r = infoOf(ctx);
+      return r.busy || (r.busy = (async () => {
+        try {
+          if (ctx.state === 'running' && await moves(ctx, 300)) return true;
+          await within(ctx.suspend(), 600); if (ctx.state === 'closed') return false;
+          await within(ctx.resume(), 900);
+          const ok = await moves(ctx, 600); if (!ok) r.gen = -1; return ok;
+        } catch (e) { return false; } finally { r.busy = null; }
+      })());
+    },
+    /** 재는 동안 자주 불러요. 소리 장치가 서면 한 번 살려 보고, 2초 넘게 서 있으면 true */
+    stuck(ctx) {
+      const r = infoOf(ctx), p = performance.now(), c = ctx.currentTime;
+      if (c !== r.sc || p - r.sp > 700) { r.sc = c; r.s0 = p; r.tried = false; }
+      r.sp = p;
+      if (p - r.s0 > 700 && !r.tried) { r.tried = true; sound.revive(ctx); }
+      if (p - r.s0 <= 2400) return false;
+      r.gen = -1; return true;   // 못 살렸으니 다음에 버튼을 누르면 새로 만들어요
+    },
     /** 버튼을 누른 순간에 불러요. type: 'playback'(소리만) 또는 'play-and-record'(마이크도) */
     on(type) {
       type = type || 'playback';
@@ -569,15 +612,20 @@
       ms = ms || 1500;
       const t0 = performance.now();
       try { if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, ms))]); } catch (e) {}
-      const c0 = ctx.currentTime;
+      const c0 = ctx.currentTime, t1 = performance.now(); let tried = false;
       while (performance.now() - t0 < ms + 300) {
-        await new Promise(r => setTimeout(r, 50));
+        await nap(50);
         if (ctx.state === 'running' && ctx.currentTime > c0) return true;
+        if (!tried && performance.now() - t1 > 500) { tried = true; sound.revive(ctx); }
       }
+      infoOf(ctx).gen = -1;   // 다음에 버튼을 누르면 새로 만들어요
       return false;
     }
   };
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') sound.off(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') { cut(); sound.off(); } });
+  addEventListener('pageshow', e => { if (e.persisted) cut(); });
+  try { navigator.audioSession.addEventListener('statechange', () => { if (navigator.audioSession.state === 'interrupted') cut(); }); } catch (e) {}   // 전화·알람·다른 앱 음악
+  try { navigator.mediaDevices.addEventListener('devicechange', cut); } catch (e) {}   // 블루투스 스피커·이어폰
 
   // ---------- 신기록 ----------
   // 저장할 때 그 아이 지난 기록, 팀 전체 기록과 견줘요. 기록장(보드와 같은 최근 기록)을 2분에 한 번만 받아 와요.
@@ -1486,7 +1534,7 @@ header:not(.hd) h1{cursor:pointer}
 .ds-row .ds-go{background:#f26a00;color:#ffffff;border-color:#f26a00}
 .ds-row .ds-skip{margin-right:auto;background:none;border:0;color:#595959;text-decoration:underline;font-weight:400;font-size:14px;padding:0 4px}
 .ds-err{color:#a32e00!important;min-height:1.2em}
-.ds-toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;gap:10px;align-items:center;max-width:calc(100% - 24px);background:#dddddd;color:#000000;border:1px solid #bbbbbb;border-radius:12px;padding:10px 14px;font:700 15px "Noto Sans KR",sans-serif;box-shadow:0 6px 24px #ffffff}
+.ds-toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;display:flex;gap:10px;align-items:center;box-sizing:border-box;width:max-content;max-width:calc(100% - 24px);word-break:keep-all;background:#dddddd;color:#000000;border:1px solid #bbbbbb;border-radius:12px;padding:10px 14px;font:700 15px "Noto Sans KR",sans-serif;box-shadow:0 6px 24px #ffffff}
 .ds-toast.ok{border-color:#f26a00}.ds-toast.bad{border-color:#d63d00}
 h1,h2,h3,h4,th,summary,button,label,.sect,.uline,a.tool,a.rc,.wx,.bh{-webkit-user-select:none;user-select:none}
 input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text}
@@ -1564,7 +1612,7 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 .ds-box .ds-pf input,.ds-box .ds-pf select{min-height:42px;font-size:17px}
 .ds-box .ds-pf select{display:block;width:100%;margin-top:6px;background:#dddddd;color:#000000;border:1px solid #bbbbbb;border-radius:10px;padding:0 8px;font:700 15px "Noto Sans KR",sans-serif;box-sizing:border-box}
 .ds-pfw{grid-column:1/-1}
-.ds-toast button{font:700 14px "Noto Sans KR",sans-serif;min-height:36px;padding:0 12px;border-radius:10px;border:0;background:#f26a00;color:#ffffff;cursor:pointer}
+.ds-toast button{font:700 14px "Noto Sans KR",sans-serif;min-height:36px;flex:none;white-space:nowrap;padding:0 12px;border-radius:10px;border:0;background:#f26a00;color:#ffffff;cursor:pointer}
 `;
   let styled = false;
   const style = () => { if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); };
@@ -1584,7 +1632,7 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
       toastEl.appendChild(b);
     }
     document.body.appendChild(toastEl);
-    if (!action) toastTimer = setTimeout(() => { if (toastEl) { toastEl.remove(); toastEl = null; } }, 3500);
+    if (!action || action.ms) toastTimer = setTimeout(() => { if (toastEl) { toastEl.remove(); toastEl = null; } }, (action && action.ms) || 3500);
   }
 
   /**

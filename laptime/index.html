@@ -353,7 +353,7 @@ body.bmx:not(.r-start):not(.r-fin) .roleOnly{display:none!important}
 </div>
 
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=77"></script>
+<script src="../daese.js?v=78"></script>
 <script>
 'use strict';
 const APP = '랩타임';
@@ -398,12 +398,12 @@ let ctxStale = false, hidAt = 0, hidP = 0;
 function ensureCtx(fresh) {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
-  if (ctx && fresh && (ctxStale || ctx.state === 'interrupted' || ctx.state === 'closed')) {
+  if (ctx && fresh && (ctxStale || (window.Daese && Daese.sound.bad(ctx)) || ctx.state === 'interrupted' || ctx.state === 'closed')) {
     hush(); try { ctx.close(); } catch (e) {}
     ctx = null; master = null;
   }
   if (fresh) ctxStale = false;
-  if (!ctx) { ctx = new AC({ latencyHint: 'interactive' }); master = ctx.createGain(); master.gain.value = 0.8; master.connect(ctx.destination); clockWin.length = 0; clockK = null; }
+  if (!ctx) { ctx = new AC({ latencyHint: 'interactive' }); if (window.Daese) Daese.sound.watch(ctx); master = ctx.createGain(); master.gain.value = 0.8; master.connect(ctx.destination); clockWin.length = 0; clockK = null; }
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
   return ctx;
 }
@@ -1064,7 +1064,7 @@ document.addEventListener('visibilitychange', () => {
     stopTracks(camStream); camStream = null;
     $('start').hidden = false; setMode('off', '카메라가 꺼졌어요. 다시 켜 주세요');
   } else {
-    if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+    if (ctx && camStream) DS.sound.revive(ctx);   // 바퀴마다 나는 삐가 다시 나게
     if (camStream) keepAwake();
     // 나가 있는 동안 지나간 바퀴는 못 봐요. 다음 바퀴가 두 바퀴 시간으로 남지 않게 여기까지로 끝내요
     if (mode === 'run' && live && hidAt && hidP - lastEv + Date.now() - hidAt >= S.minLap * 1000) finishLive('다른 화면에 다녀와서 여기까지 저장했어요. 준비를 누르면 다시 재요');
@@ -1111,7 +1111,7 @@ async function setTab(t, first) {
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t)));
   if (t !== 'bmx') { drawRiders(); return; }
   if (!window.Track) {
-    trackLoading = trackLoading || (async () => { if (!window.DaeseLive || !DaeseLive.pair) await loadJs('../live.js?v=3'); await loadJs('track.js?v=11'); })();
+    trackLoading = trackLoading || (async () => { if (!window.DaeseLive || !DaeseLive.pair) await loadJs('../live.js?v=3'); await loadJs('track.js?v=12'); })();
     try { await trackLoading; } catch (e) { trackLoading = null; DS.toast('BMX 트랙을 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요', 'bad'); return; }
   }
   if (TAB === 'bmx') Track.enter();

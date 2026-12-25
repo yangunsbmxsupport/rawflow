@@ -46,8 +46,10 @@
     for (const k of ['play', 'pause', 'stop', 'seekbackward', 'seekforward', 'seekto', 'previoustrack', 'nexttrack']) { try { MS.setActionHandler(k, (h && h[k]) || null); } catch (e) {} }
   }
   function state(s) { try { if (MS) MS.playbackState = s; } catch (e) {} }
+  let cur = null;   // 지금 위쪽에 이름을 띄운 테이프
   function clear() { keys(null); state('none'); try { if (MS) MS.metadata = null; } catch (e) {} }
   const session = () => { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} };
+  const gen = () => { const d = window.Daese && window.Daese.sound; return d && d.gen ? d.gen() : 0; };
   function drop(el) { try { el.pause(); const u = el.src; el.removeAttribute('src'); el.load(); if (u) URL.revokeObjectURL(u); } catch (e) {} }
 
   // ---------- 훈련 소리 테이프 ----------
@@ -55,13 +57,19 @@
     /** o: { beeps, total 초, title, sub, onStop() 폰이 소리를 멈춤, onGo() 다시 틀어짐, onPause() 위쪽 버튼으로 멈춤, onPlay() } */
     constructor(o) {
       this.o = o; this.base = 0; this.end = 0; this.want = false; this.dead = false; this.ap = 0; this.a = null;
-      const el = this.el = new Audio();
-      el.preload = 'auto'; el.setAttribute('playsinline', ''); el.setAttribute('x-webkit-airplay', 'deny');
-      el.addEventListener('pause', () => { if (this.dead || !this.want || el.ended || this.swap) return; this.want = false; state('paused'); if (o.onStop) o.onStop(); });
-      el.addEventListener('play', () => { if (this.dead || this.want) return; if (o.onGo) { this.want = true; o.onGo(); } });
-      el.addEventListener('ended', () => { if (this.dead || this.end >= o.total - 0.01) return; this.load(this.end); this.go(); });
-      this.load(0);
+      this.make(); this.load(0);
     }
+    /** 소리 틀개를 새로 만들어요 */
+    make() {
+      const el = this.el = new Audio(), mine = () => this.el === el && !this.dead;
+      this.gen = gen();
+      el.preload = 'auto'; el.setAttribute('playsinline', ''); el.setAttribute('x-webkit-airplay', 'deny');
+      el.addEventListener('pause', () => { if (!mine() || !this.want || el.ended || this.swap) return; this.want = false; state('paused'); if (this.o.onStop) this.o.onStop(); });
+      el.addEventListener('play', () => { if (!mine() || this.want) return; if (this.o.onGo) { this.want = true; this.o.onGo(); } });
+      el.addEventListener('ended', () => { if (!mine() || this.end >= this.o.total - 0.01) return; this.load(this.end); this.go(); });
+    }
+    /** 다른 앱·전화·스피커 바꾸기 뒤에는 틀어지고 있다고 하면서 소리가 안 날 수 있어요. 버튼을 누른 순간 새 틀개로 그 자리부터 이어요 */
+    renew() { const t = this.base + this.el.currentTime, old = this.el; this.make(); drop(old); this.load(Math.min(t, this.o.total - 0.05)); }
     load(from) {
       const o = this.o; let to = Math.min(o.total, from + CHUNK);
       // 긴 훈련은 20분씩 나눠 만들어요. 삐 소리 한가운데서는 안 잘라요
@@ -80,12 +88,14 @@
     /** 처음 틀기 전에 이 자리(초)부터 틀게 해요 */
     seek(t) { this.load(Math.max(0, Math.min(this.o.total - 0.5, t))); }
     /** 버튼을 누른 순간에 불러요. 소리가 정말 흐르면 true */
-    async play() {
-      session(); this.a = null;
+    async play(fresh) {
+      session(); this.a = null; cur = this;
+      if (this.live && document.visibilityState === 'visible' && (fresh || this.gen !== gen())) this.renew();
+      const el = this.el;
       label(this.o.title, this.o.sub);
       keys({ play: () => this.o.onPlay && this.o.onPlay(), pause: () => this.o.onPause && this.o.onPause() });
-      const c0 = this.el.currentTime; this.go(); state('playing');
-      for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 50)); if (this.dead) return false; if (this.el.currentTime > c0 + 0.01) { this.live = true; return true; } }
+      const c0 = el.currentTime; this.go(); state('playing');
+      for (let i = 0; i < 40; i++) { await new Promise(r => setTimeout(r, 50)); if (this.dead) return false; if (this.el !== el) return true; if (el.currentTime > c0 + 0.01) { this.live = true; return true; } }
       return false;
     }
     pause() { this.want = false; this.el.pause(); state('paused'); }
@@ -98,9 +108,11 @@
       this.a = Math.abs(d) > 0.2 ? r : est + d * 0.05; this.ap = p;
       return this.a;
     }
+    /** 훈련을 끝내면서 끝 소리만 틀어요. 다 나오면 stop()을 불러요 */
+    outro(beeps, total) { this.o = Object.assign({}, this.o, { beeps, total, onStop: null, onGo: null }); this.load(0); this.go(); }
     get playing() { return !this.el.paused && !this.dead; }
     say(sub) { if (sub !== this.sub) { this.sub = sub; label(this.o.title, sub); } }
-    stop() { if (this.dead) return; this.dead = true; this.want = false; drop(this.el); clear(); }
+    stop() { if (this.dead) return; this.dead = true; this.want = false; drop(this.el); if (cur === this) { cur = null; clear(); } }
   }
 
   // ---------- 안드로이드가 페이지를 얼리지 않게 ----------

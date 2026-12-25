@@ -42,6 +42,7 @@ td.slow{color:var(--acc);font-weight:700}
 .res.ok b{color:#15803d}
 .res.no b{color:#b89900}
 .res span{color:var(--dim);font-size:13px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .sw{display:flex;align-items:center;gap:12px;font-weight:700}
 .sw input{width:26px;height:26px;accent-color:#15803d}
 </style>
@@ -67,14 +68,21 @@ td.slow{color:var(--acc);font-weight:700}
   <button id="t2">작은 창 시험 시작</button>
   <div class="res" id="r2" hidden></div>
  </div>
+ <div class="card">
+  <h2>3. 돌아온 뒤 소리 시험</h2>
+  <p>누르면 2초마다 삐 소리가 나요. 홈으로 나가서 10초쯤 있다가 돌아오면, 소리가 들리는지 물어봐요.</p>
+  <button class="go" id="t3">돌아온 뒤 소리 시험 시작</button>
+  <div id="ask" hidden><p id="askQ" style="margin:12px 0 10px;font-weight:700"></p><button class="go" id="askGo" hidden></button><div class="two" id="askYN"><button id="askY">들려요</button><button id="askN">안 들려요</button></div></div>
+  <div class="res" id="r3" hidden></div>
+ </div>
  <div class="card" id="card3" hidden>
   <label class="sw"><input type="checkbox" id="sw"> 이 폰에서 작은 창 쓰기</label>
   <p class="dim" style="margin:8px 0 0">켜면 페달과 엔진에서 재는 동안 '작은 창' 버튼이 나와요. 이 브라우저에만 저장돼요.</p>
  </div>
 </main>
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=77"></script>
-<script src="../away.js?v=1"></script>
+<script src="../daese.js?v=78"></script>
+<script src="../away.js?v=2"></script>
 <script>
 'use strict';
 {
@@ -88,37 +96,76 @@ let saved = {}; try { saved = JSON.parse(sessionStorage.getItem(KEY)) || {}; } c
 const keep = () => { try { sessionStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {} };
 const say = (id, cls, big, small) => { const r = $(id); r.hidden = false; r.className = 'res ' + cls; r.innerHTML = '<b></b><span></span>'; r.firstChild.textContent = big; r.lastChild.textContent = small || ''; if (cls) { saved[id] = [cls, big, small]; delete saved.on; keep(); } };
 const was = saved.on;   // 시험하다 꺼졌으면 여기 남아 있어요
-for (const id of ['r1', 'r2']) if (saved[id]) say(id, ...saved[id]);
+for (const id of ['r1', 'r2', 'r3']) if (saved[id]) say(id, ...saved[id]);
 if (was) { say(was, 'no', '폰이 이 화면을 닫았어요', '나가 있는 동안 폰이 페이지를 껐어요. 한 번 더 해 봐 주세요.'); }
 
 let test = null, out = null, beats = 0, timer = 0;
 function beat() { beats++; if (test && test.n === 2) W.paint(); }
+const lock = on => { $('t1').disabled = on; $('t2').disabled = on || !W.can; };
 function begin(n) { beats = 0; clearInterval(timer); timer = setInterval(beat, 1000); test = { n, t: Date.now() }; saved.on = 'r' + n; keep(); }
 function end() {
   clearInterval(timer);
   const T = test; test = null; out = null;
   if (T && T.tape) T.tape.stop();
   if (T && T.n === 2) { W.hide(); A.release(); }
-  $('t1').textContent = '소리 시험 시작'; $('t2').textContent = '작은 창 시험 시작'; $('t1').disabled = false; $('t2').disabled = !W.can;
+  $('t1').textContent = '소리 시험 시작'; $('t2').textContent = '작은 창 시험 시작'; $('t3').textContent = '돌아온 뒤 소리 시험 시작'; $('t3').disabled = false; $('ask').hidden = true; lock(false);
   delete saved.on; keep();
 }
 $('t1').addEventListener('click', async () => {
   if (test) { end(); say('r1', '', '그만했어요'); return; }
   const beeps = []; for (let t = 3; t < 598; t += 10) beeps.push({ t, f: 1047, d: 0.25 });
   const tape = new A.Tape({ beeps, total: 600, title: '소리 시험', sub: '10초마다 삐', onStop: () => { if (test) test.cut = true; }, onGo: () => {}, onPause: () => tape.pause(), onPlay: () => tape.play() });
-  $('t2').disabled = true; $('t1').textContent = '시험 그만하기';
+  $('t2').disabled = $('t3').disabled = true; $('t1').textContent = '시험 그만하기';
   begin(1); test.tape = tape;
   if (!await tape.play()) { end(); say('r1', 'no', '소리를 못 틀었어요', '음량을 올리고 한 번 더 눌러 주세요.'); return; }
   say('r1', '', '지금 홈으로 나가세요', '1분 30초 뒤에 돌아와요.');
 });
 $('t2').addEventListener('click', async () => {
   if (test) { end(); say('r2', '', '그만했어요'); return; }
-  $('t1').disabled = true; $('t2').textContent = '시험 그만하기';
+  $('t1').disabled = $('t3').disabled = true; $('t2').textContent = '시험 그만하기';
   begin(2); const t0 = Date.now();
   A.hold('작은 창 시험', '숫자가 계속 올라가야 해요');
   const ok = await W.show();
   if (!ok) { end(); say('r2', 'no', '작은 창이 안 열려요', `이 폰의 이 브라우저에서는 안 돼요 (${W.err || '이유 모름'}).`); return; }
   test.t0 = t0; say('r2', '', '지금 홈으로 나가세요', '작은 창의 숫자를 보고 1분 30초 뒤에 돌아와요.');
+});
+// 돌아온 뒤 소리: 이어지는 소리(엔진) → 안 들리면 다시 켜기 → 누르면 나는 소리(랜덤게이트·웨이트·게임)
+let ac = null;
+function blips() {
+  const S = window.Daese.sound; S.on('playback');
+  if (ac && S.bad(ac)) { try { ac.close(); } catch (e) {} ac = null; }
+  if (!ac) ac = S.watch(new (window.AudioContext || window.webkitAudioContext)());
+  if (ac.state !== 'running') ac.resume().catch(() => {});
+  const g = ac.createGain(); g.gain.value = 0.4; g.connect(ac.destination);
+  for (let i = 0; i < 3; i++) { const o = ac.createOscillator(), t = ac.currentTime + 0.15 + i * 0.3; o.type = 'square'; o.frequency.value = 1047; o.connect(g); o.start(t); o.stop(t + 0.15); }
+}
+function ask(q, go, yn) {
+  $('ask').hidden = false; $('askQ').textContent = q;
+  $('askGo').hidden = !go; $('askYN').hidden = !yn;
+  if (go) { $('askGo').textContent = go[0]; $('askGo').onclick = go[1]; }
+  if (yn) { $('askY').onclick = () => yn(true); $('askN').onclick = () => yn(false); }
+}
+function back3() {
+  const T = test, w = [];
+  $('r3').hidden = true;
+  const fin = () => {
+    end(); window.Daese.sound.off();
+    const bad = w.filter(x => !x[1]);
+    say('r3', bad.length ? 'no' : 'ok', bad.length ? '안 들린 소리가 있어요' : '돌아와도 소리가 잘 나요', w.map(x => `${x[0]}: ${x[1] ? '들려요' : '안 들려요'}`).join(' · ') + (T.cut ? ' · 나가 있는 동안 폰이 소리를 멈췄어요' : ''));
+  };
+  const part2 = () => { T.tape.stop(); ask('이번에는 아래 버튼을 눌러요. 삐가 세 번 나야 해요.', ['삐 세 번 내기', () => { blips(); ask('삐 세 번이 들렸어요?', null, y => { w.push(['누르면 나는 소리', y]); fin(); }); }]); };
+  const again = () => ask('소리를 다시 켜 봐요.', ['소리 다시 켜기', () => { T.tape.play(true); ask('지금은 2초마다 삐가 들려요?', null, y => { w.push(['다시 켠 소리', y]); part2(); }); }]);
+  if (T.cut) { again(); return; }
+  ask('지금 2초마다 삐가 들려요?', null, y => { w.push(['이어지는 소리', y]); if (y) part2(); else again(); });
+}
+$('t3').addEventListener('click', async () => {
+  if (test) { end(); say('r3', '', '그만했어요'); return; }
+  const beeps = []; for (let t = 1; t < 598; t += 2) beeps.push({ t, f: 1047, d: 0.2 });
+  const tape = new A.Tape({ beeps, total: 600, title: '돌아온 뒤 소리 시험', sub: '2초마다 삐', onStop: () => { if (test) test.cut = true; }, onGo: () => {}, onPause: () => tape.pause(), onPlay: () => tape.play() });
+  lock(true); $('t3').textContent = '시험 그만하기';
+  begin(3); test.tape = tape; blips();
+  if (!await tape.play()) { end(); say('r3', 'no', '소리를 못 틀었어요', '음량을 올리고 한 번 더 눌러 주세요.'); return; }
+  say('r3', '', '지금 홈으로 나가세요', '10초쯤 있다가 돌아와요.');
 });
 const secs = () => String(test && test.t0 ? Math.floor((Date.now() - test.t0) / 1000) : 0);
 if (W.can) W.prep((g, w, h) => W.card(g, w, h, { top: '작은 창 시험', num: secs(), sub: '초 · 계속 올라가면 돼요' }));
@@ -130,6 +177,7 @@ document.addEventListener('visibilitychange', () => {
   if (!test) return;
   if (document.visibilityState !== 'visible') { out = { w: Date.now(), b: beats, a: test.tape ? test.tape.pos() : 0 }; return; }
   if (!out) return;
+  if (test.n === 3) { const s = Math.round((Date.now() - out.w) / 1000); out = null; if (s >= 5) back3(); else say('r3', '', `${s}초 만에 돌아왔어요`, '10초쯤 나가 있어야 알 수 있어요. 다시 홈으로 나가 주세요.'); return; }
   const T = test, o = out, sec = Math.round((Date.now() - o.w) / 1000); out = null;
   const ran = beats - o.b, snd = T.tape ? Math.round(T.tape.pos() - o.a) : 0;
   if (sec < WANT) { say('r' + T.n, '', `${sec}초 만에 돌아왔어요`, '1분 30초쯤 나가 있어야 알 수 있어요. 다시 홈으로 나가 주세요.'); return; }

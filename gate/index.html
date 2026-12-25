@@ -247,7 +247,7 @@ header{padding-left:8px}
 </div>
 
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=77"></script>
+<script src="../daese.js?v=78"></script>
 <script src="../voice/voice.js?v=1"></script>
 <script src="../hilltime/gate-onset.js"></script>
 <script src="move-onset.js"></script>
@@ -306,13 +306,13 @@ let ctxStale = false;
 function ensureCtx(fresh) {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
-  if (ctx && fresh && (ctxStale || ctx.state === 'interrupted' || ctx.state === 'closed') && !micStream) {
+  if (ctx && fresh && (ctxStale || (window.Daese && Daese.sound.bad(ctx)) || ctx.state === 'interrupted' || ctx.state === 'closed') && !micStream) {
     hush(); try { ctx.close(); } catch (e) {}
     ctx = null; master = null; startMic.loaded = null;
   }
   if (fresh) ctxStale = false;
   if (!ctx) {
-    ctx = new AC({ latencyHint: 'interactive' });
+    ctx = new AC({ latencyHint: 'interactive' }); if (window.Daese) Daese.sound.watch(ctx);
     master = ctx.createGain(); master.gain.value = S.vol; master.connect(ctx.destination);
     clockWin.length = 0; clockK = null;
   }
@@ -779,7 +779,7 @@ async function loopCal() {
   if (loopOn || busy()) return;
   const note = $('loopNote');
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { note.textContent = '이 브라우저는 마이크를 못 써요.'; return; }
-  ensureCtx();
+  ensureCtx(true);
   loopOn = true; loopHits = []; $('loopBtn').disabled = true; setMode(mode === 'off' ? 'off' : 'idle', '스피커 맞추는 중');
   note.textContent = '마이크를 켜는 중…';
   const hadMic = !!micStream;
@@ -975,7 +975,7 @@ async function start() {
   try {
     // 소리 장치는 버튼을 누른 순간에 만들어야 아이폰에서 켜져요
     DS.sound.on(needMic ? 'play-and-record' : 'playback');
-    ensureCtx();
+    ensureCtx(true);
     if (usePlay() && S.voice === 'en' && window.DaeseVoice) DaeseVoice.load().catch(() => {});
     if (usePlay() && 'speechSynthesis' in window) { try { speechSynthesis.getVoices(); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} }
     if (needCam || needMic) {
@@ -1021,7 +1021,8 @@ document.addEventListener('visibilitychange', () => {
     if (ctx) { ctx.close().catch(() => {}); ctx = null; startMic.loaded = null; }
     stopAll('카메라나 마이크가 꺼졌어요. 다시 켜 주세요');
   } else {
-    if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+    // 마이크로 듣는 중이면 소리 장치가 다시 가야 출발 소리를 들어요
+    if (ctx && micStream) { const s = micStream; DS.sound.revive(ctx).then(ok => { if (!ok && micStream === s) { stopAll('마이크가 멈췄어요. 다시 켜 주세요'); try { ctx.close(); } catch (e) {} ctx = null; startMic.loaded = null; } }); }
     if (mode !== 'off') keepAwake();
   }
 });
