@@ -247,7 +247,8 @@ const TOOLS = [
   (k => ({ app: '랩타임', label: 'RAW FLOW 랩타임', short: '랩타임', icon: 'laptime', keys: k, lo: k.slice(), sum: ['랩 수(바퀴)'], derive: window.Daese.tidyLap }))(window.Daese.team.roadVenues.map(window.Daese.lapKey)),
   // 경기장 이름은 team-config.js의 trackVenues
   (k => ({ app: 'BMX 트랙', label: 'RAW FLOW BMX 트랙', short: 'BMX 트랙', icon: 'laptime', keys: k, lo: k.slice() }))(window.Daese.team.trackVenues.map(v => v + ' 기록(초)')),
-  { app: '폼', label: 'RAW FLOW 자세', short: '자세', icon: 'form', keys: ['360도 힘 고르기(%)', '케이던스(rpm)'], rename: { '페달 고르기(%)': '360도 힘 고르기(%)' } },
+  { app: '폼', label: 'RAW FLOW 자세', short: '자세', icon: 'form', keys: ['360도 힘 고르기(%)', '케이던스(rpm)'], rename: { '페달 고르기(%)': '360도 힘 고르기(%)' },
+    derive: v => { if (typeof v['360도 힘 고르기(%)'] === 'number' && v['360도 힘 고르기(%)'] <= 0) delete v['360도 힘 고르기(%)']; } },   // 0 아래는 옛 분석이 잘못 낸 값
   { app: '웨이트', label: 'RAW FLOW 웨이트', short: '웨이트', icon: 'weight', keys: ['제자리 멀리뛰기(cm)', '점프 스쿼트(회)', '푸시업(회)', '플랭크(초)', '윗몸일으키기(회)', '벽 앉기(초)', '1분 버피(회)'], hi: ['플랭크(초)', '벽 앉기(초)'] },
   // 엔진 도구의 셔틀런: 많이 왕복할수록 좋아요 (20m·15m 따로)
   { app: '셔틀런', label: 'RAW FLOW 셔틀런', short: '셔틀런', icon: 'interval', keys: ['20m 왕복(회)', '15m 왕복(회)'] },

@@ -20,7 +20,8 @@
     swingSmall: 1.5,  // 위·아래에서 느려지는 정도(%)가 이보다 작으면 '조금'
     swingBig: 4,      // 이보다 크면 '많이'
     snr: 3,           // 신호가 오차의 3배는 넘어야 무늬가 있다고 봐요
-    precise: 0.8      // 흔들림 오차(±%)가 이보다 작으면 '고르다'고 말할 수 있어요
+    precise: 0.8,     // 흔들림 오차(±%)가 이보다 작으면 '고르다'고 말할 수 있어요
+    evenErr: 15       // 페달 고르기 숫자의 오차가 이보다 크면 숫자를 보여 주지도 저장하지도 않아요
   };
 
   // 로드 피팅에서 흔히 쓰는 범위 (참고만. BMX는 안장이 낮고 서서 타요)
@@ -121,37 +122,100 @@
     return { x: cx, y: cy, r, rms, rel: rms / r, cover: bins.size / 12 };
   }
 
+  /** 발이 도는 빠르기(파일 1초에 몇 바퀴)와 방향. 방향은 화면에서 시계 방향이면 +1.
+   *  발을 몇 장면 잘못 짚어도 전체에서 가장 뚜렷한 돌림을 골라서 흔들리지 않아요. */
+  function spin(pts) {
+    const n = pts.length, T = pts[n - 1].t - pts[0].t; if (!(T > 0)) return null;
+    // 천천히 흐르는 카메라 움직임(직선)은 빼고 봐요
+    const mt = mean(pts.map(p => p.t)), mx = mean(pts.map(p => p.x)), my = mean(pts.map(p => p.y));
+    let tt = 0, tx = 0, ty = 0; for (const p of pts) { const d = p.t - mt; tt += d * d; tx += d * (p.x - mx); ty += d * (p.y - my); }
+    const q = pts.map(p => { const d = p.t - mt; return { d, x: p.x - mx - tx / tt * d, y: p.y - my - ty / tt * d }; });
+    const power = f => { let re = 0, im = 0; for (const p of q) { const c = Math.cos(TAU * f * p.d), s = Math.sin(TAU * f * p.d); re += p.x * c + p.y * s; im += p.y * c - p.x * s; } return re * re + im * im; };
+    const fMax = Math.min(0.4 * n / T, 6), df = 0.2 / T;
+    let best = null;
+    for (let f = Math.max(0.8 / T, 0.05); f <= fMax; f += df) for (const dir of [1, -1]) { const w = power(dir * f); if (!best || w > best.w) best = { f, dir, w }; }
+    if (!best) return null;
+    for (let h = df / 2; h > df / 40; h /= 2) for (const g of [best.f - h, best.f + h]) { const w = power(best.dir * g); if (w > best.w) best = { f: g, dir: best.dir, w }; }
+    return best;
+  }
+
+  /** 장면마다 앞뒤 한 바퀴 남짓을 보고 크랭크 가운데와 돌아간 정도를 구해요.
+   *  손에 든 카메라가 조금씩 움직여도 가운데가 따라가고, 발을 잘못 짚은 장면은 티가 나요. */
+  function follow(pts, sp, fixed) {
+    const n = pts.length, half = 1.1 / sp.f, w = TAU * sp.f * sp.dir, out = [];
+    let lo = 0, hi = 0;
+    for (let i = 0; i < n; i++) {
+      const t0 = pts[i].t;
+      const from = Math.min(Math.max(t0 - half, pts[0].t), Math.max(pts[0].t, pts[n - 1].t - 2 * half)), to = from + 2 * half;
+      while (lo < n && pts[lo].t < from - 1e-9) lo++;
+      while (hi < n && pts[hi].t <= to + 1e-9) hi++;
+      // x·y를 (가운데 + 흐름) + 도는 원으로 맞춰요. 원은 x와 y가 90° 어긋난 같은 크기
+      const fx = fixed ? fixed.x : 0, fy = fixed ? fixed.y : 0;
+      let m = 0, sd = 0, dd = 0, sc = 0, ss = 0, dc = 0, ds = 0, bx = 0, bxd = 0, by = 0, byd = 0, bu = 0, bv = 0;
+      for (let k = lo; k < hi; k++) {
+        const p = pts[k]; if (p.bad) continue;
+        const d = (p.t - t0) / half, c = Math.cos(w * half * d), s = Math.sin(w * half * d), x = p.x - fx, y = p.y - fy;
+        m++; sd += d; dd += d * d; sc += c; ss += s; dc += d * c; ds += d * s;
+        bx += x; bxd += d * x; by += y; byd += d * y; bu += c * x + s * y; bv += c * y - s * x;
+      }
+      if (m < 6) return null;
+      // 모르는 값: 가운데 x·흐름, 가운데 y·흐름, 원(u, v)
+      const z = fixed ? [0, 0, 0, 0, bu / m, bv / m] : solve([
+        [m, sd, 0, 0, sc, -ss], [sd, dd, 0, 0, dc, -ds],
+        [0, 0, m, sd, ss, sc], [0, 0, sd, dd, ds, dc],
+        [sc, dc, ss, ds, m, 0], [-ss, -ds, sc, dc, 0, m]], [bx, bxd, by, byd, bu, bv]);
+      if (!z) return null;
+      out.push({ x: fixed ? fixed.x : z[0], y: fixed ? fixed.y : z[2], r: Math.hypot(z[4], z[5]), a: Math.atan2(z[5], z[4]) });
+    }
+    return out;
+  }
+
+  const wrap = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
+  const SLIP = 60 / DEG;   // 도는 흐름에서 이만큼(60°) 넘게 벗어난 발은 잘못 짚은 거예요 (반대쪽 발이면 180°)
+
   /** 크랭크 각도 줄. 0 = 12시(보이는 다리 페달이 맨 위), 앞으로 돌수록 커져요. */
   function crank(frames, side, o) {
     const tries = [];
-    for (const kind of ['ball', 'ankle']) {
+    // 크랭크 가운데를 직접 찍었어도 카메라가 움직였으면 따라가는 쪽이 정확해요. 둘 다 해 보고 원이 더 깔끔한 쪽을 써요
+    for (const kind of ['ball', 'ankle']) for (const fixed of o.bb ? [null, o.bb] : [null]) {
       const pts = [];
       for (const f of frames) { const p = pedalPoint(f, side, o, kind); if (p) pts.push(Object.assign({ t: f.t }, p)); }
       if (pts.length < 0.5 * frames.length || pts.length < 20) continue;
-      const c = fitCircle(pts, o.bb);
-      if (c && c.cover >= 0.75) tries.push({ kind, pts, c });
+      const sp = spin(pts); if (!sp) continue;
+      let tr = null;
+      for (let pass = 0; pass < 3; pass++) { // 잘못 짚은 장면을 빼고 다시 맞춰요
+        tr = follow(pts, sp, fixed); if (!tr) break;
+        const r = median(tr.map(q => q.r));
+        pts.forEach((p, i) => {
+          const X = p.x - tr[i].x, Y = p.y - tr[i].y;
+          p.off = wrap(Math.atan2(Y, X) - tr[i].a);
+          p.rad = Math.hypot(X, Y);
+          p.bad = Math.abs(p.off) > SLIP || Math.abs(p.rad - r) > 0.45 * r;
+        });
+      }
+      if (!tr) continue;
+      const good = pts.map((p, i) => ({ p, q: tr[i] })).filter(g => !g.p.bad);
+      if (good.length < 20 || good.length < 0.4 * frames.length) continue;
+      const r = mean(good.map(g => g.p.rad)), rms = Math.sqrt(mean(good.map(g => (g.p.rad - r) ** 2)));
+      const bins = new Set(good.map(g => Math.floor(((g.q.a + g.p.off + 2 * TAU) % TAU) / TAU * 12) % 12));
+      const c = { x: median(good.map(g => g.q.x)), y: median(good.map(g => g.q.y)), r, rms, rel: rms / r, cover: bins.size / 12 };
+      if (c.cover < 0.75) continue;
+      const one = { kind, pts, tr, c, dir: sp.dir, slip: 1 - good.length / pts.length }, k = tries.findIndex(x => x.kind === kind);
+      if (k < 0) tries.push(one); else if (c.rel < tries[k].c.rel) tries[k] = one;
     }
     if (!tries.length) return null;
-    tries.sort((a, b) => a.c.rel - b.c.rel);
-    const best = tries[0];
-    // 원에서 너무 벗어난 점(잘못 찾은 발)은 빼요
-    best.pts = best.pts.filter(p => Math.abs(Math.hypot(p.x - best.c.x, p.y - best.c.y) - best.c.r) <= 0.35 * best.c.r);
-    let fwd = facing(frames, side, o);
-    const build = fw => {
-      const out = []; let prev = null, k = 0;
-      for (const p of best.pts) {
-        // 앞쪽을 +x, 위를 +y로 돌려놓고 12시부터 시계 방향(앞으로 페달질) 각도
-        const X = (p.x - best.c.x) * fw, Y = -(p.y - best.c.y);
-        let a = Math.atan2(X, Y); if (a < 0) a += TAU;
-        if (prev != null) { const d = a - prev; if (d < -Math.PI) k++; else if (d > Math.PI) k--; }
-        prev = a;
-        out.push({ t: p.t, th: a + k * TAU, x: p.x, y: p.y, v: p.v });
-      }
-      return out;
-    };
-    let ser = build(fwd);
-    if (ser.length > 1 && ser[ser.length - 1].th < ser[0].th) { fwd = -fwd; ser = build(fwd); } // 거꾸로 돌면 앞쪽을 잘못 본 거예요
-    return { kind: best.kind, circle: best.c, fwd, ser };
+    // 발 앞꿈치를 먼저 쓰고, 발목이 훨씬 깔끔할 때만 발목으로 (비슷하면 바뀌지 않게)
+    const best = tries.length > 1 && tries[1].c.rel < 0.7 * tries[0].c.rel ? tries[1] : tries[0];
+    // 페달은 앞으로 돌려요: 화면에서 시계 방향으로 돌면 앞쪽이 오른쪽
+    const fwd = best.dir > 0 ? 1 : -1, ser = [];
+    let prev = null, th = 0;
+    best.pts.forEach((p, i) => {
+      // 12시부터 앞으로 도는 각도. 흐름(tr)을 따라 이어서 세니까 발을 잘못 짚어도 바퀴 수가 늘거나 줄지 않아요
+      const a = fwd * (best.tr[i].a + Math.PI / 2);
+      th = prev == null ? ((a % TAU) + TAU) % TAU : th + wrap(a - prev); prev = a;
+      if (!p.bad) ser.push({ t: p.t, th: th + fwd * p.off, x: p.x, y: p.y, v: p.v });
+    });
+    return { kind: best.kind, circle: best.c, fwd, ser, slip: best.slip };
   }
 
   // ---------- 최소제곱 ----------
@@ -207,6 +271,20 @@
     for (const m of use) { const a = fit.beta[4 + 2 * (m - 1)], b = fit.beta[5 + 2 * (m - 1)]; d += m * (-a * Math.sin(m * th) + b * Math.cos(m * th)); }
     return fit.slope / (fit.slope + d);
   }
+  /** 페달 고르기(%)의 오차: 무늬마다의 오차가 고르기 숫자를 얼마나 흔드나 */
+  function evenError(fit, use) {
+    if (!fit.cov) return NaN;
+    const val = beta => {
+      let lo = Infinity, hi = -Infinity;
+      for (let i = 0; i < 72; i++) { const s = speedAt({ beta, slope: fit.slope }, i / 72 * TAU, use); if (s < lo) lo = s; if (s > hi) hi = s; }
+      return lo / hi * 100;
+    };
+    const ks = []; for (const m of use) ks.push(4 + 2 * (m - 1), 5 + 2 * (m - 1));
+    const h = Math.abs(fit.slope) * 0.002;
+    const g = ks.map(k => { const u = fit.beta.slice(), v = fit.beta.slice(); u[k] += h; v[k] -= h; return (val(u) - val(v)) / (2 * h); });
+    let q = 0; ks.forEach((a, i) => ks.forEach((b, j) => { q += g[i] * g[j] * fit.cov[a][b]; }));
+    return Math.sqrt(Math.max(0, q));
+  }
   /** m번째 무늬의 속도 크기(평균 대비, %)와 그 오차 */
   function harmonic(fit, m) {
     const i = 4 + 2 * (m - 1), a = fit.beta[i], b = fit.beta[i + 1];
@@ -256,7 +334,7 @@
     let cyc = null;
     if (ck) {
       const ser = ck.ser.map(s => Object.assign({ tr: real(s.t) }, s));
-      out.crank = { kind: ck.kind, circle: ck.circle, ser };
+      out.crank = { kind: ck.kind, circle: ck.circle, ser, slip: ck.slip };
       const revs = (ser[ser.length - 1].th - ser[0].th) / TAU;
       out.revs = revs;
       out.framesPerRev = ser.length / Math.max(revs, 1e-9);
@@ -287,8 +365,13 @@
         const prof = []; for (let i = 0; i < N; i++) { const th = i / N * TAU; prof.push({ th, s: speedAt(fit, th, use) }); }
         out.profile = prof;
         const smax = Math.max(...prof.map(p => p.s)), smin = Math.min(...prof.map(p => p.s));
-        out.smooth = smin / smax * 100;                 // 페달 고르기(%)
         out.swing = (smax - smin) * 100;                // 속도 흔들림(%) (위아래 차이)
+        // 페달 고르기(%)와 그 오차. 크랭크가 거꾸로 돌았다는 계산(0 아래)이 나오거나 오차가 크면 숫자를 내지 않아요
+        const raw = smin / smax * 100;
+        out.evenErr = evenError(fit, use);
+        out.even = raw;
+        out.evenOk = smin > 0 && raw > 0 && raw <= 100 && out.evenErr <= TH.evenErr;
+        out.smooth = out.evenOk ? raw : NaN;
         // 힘(가속) 무늬: α ∝ s·ds/dθ
         out.push = prof.map((p, i) => { const a = prof[(i + 1) % N].s, b = prof[(i + N - 1) % N].s; return p.s * (a - b) / (2 * TAU / N); });
         // 2번째 무늬로 '어디서 힘이 빠지나'
@@ -400,9 +483,8 @@
     if (Number.isFinite(r.cadCv)) add('cad', lerp(r.cadCv, 0.15, 0.04, 0.2, 1), r.cadCv <= 0.06, `케이던스 ${r.cadCv <= 0.06 ? '일정해요' : '바퀴마다 달라요'} (±${(r.cadCv * 100).toFixed(0)}%)`);
     if (r.h) {
       const h2 = r.h[1];
-      const sig = h2.snr >= TH.snr || h2.se * 2 <= TH.precise;
-      add('noise', h2.snr >= TH.snr ? lerp(h2.snr, TH.snr, 6, 0.5, 1) : lerp(h2.se * 2, TH.precise * 2, TH.precise, 0.1, 0.8), sig,
-        `속도 무늬 오차 ±${(h2.se * 2).toFixed(1)}% (무늬 크기 ${(h2.amp * 2).toFixed(1)}%)`);
+      add('noise', r.evenOk ? lerp(r.evenErr, TH.evenErr, 4, 0.4, 1) : 0.1, r.evenOk && r.evenErr <= 10,
+        r.evenOk ? `힘 고르기 숫자의 오차가 ${r.evenErr <= 10 ? '작아요' : '조금 있어요'}` : '힘 고르기 숫자의 오차가 너무 커서 숫자를 내지 않았어요');
       if (r.halves) {
         const same = r.halves.phaseDiff <= 30 || h2.amp * 2 < TH.swingSmall;
         add('halves', same ? 1 : lerp(r.halves.phaseDiff, 60, 30, 0.1, 0.8), same, `앞쪽 절반과 뒤쪽 절반이 ${same ? '같은 무늬예요' : '다른 무늬예요'}`);
@@ -492,6 +574,11 @@
     const v = { front, key: 'unknown', title: '', lines: [] };
     if (!r.h) { v.title = '360도 힘 지도는 그리지 못했어요'; v.lines.push('크랭크가 도는 모습이 충분히 안 잡혔어요. 옆에서 발과 페달이 잘 보이게, 6바퀴 넘게 슬로모션으로 찍어 주세요.'); return v; }
     const h2 = r.h[1], swing = r.swing;
+    if (!r.evenOk) {
+      v.key = 'weak'; v.title = '이 영상으로는 360도 힘을 재기 어려워요';
+      v.lines.push('발이 흐리게 찍혔거나 바퀴 수가 적어서 오차가 커요. 틀린 숫자 대신 비워 뒀어요.', '슬로모션(초당 240장)으로, 폰을 세워 두고, 발과 페달이 크게 보이게 6바퀴 넘게 찍으면 나와요.');
+      return v;
+    }
     const lowRel = r.reliability.level === 'low';
     if (h2.snr < TH.snr) {
       if (h2.se * 2 <= TH.precise && !lowRel) {
@@ -500,8 +587,8 @@
         v.lines.push(`12시·6시 근처에서도 크랭크가 거의 느려지지 않아요 (흔들림 ${swing.toFixed(1)}%).`);
       } else {
         v.key = 'unknown';
-        v.title = '차이가 작아서 판단하기 어려워요';
-        v.lines.push('흔들림이 측정 오차보다 작아요. 더 밝은 곳에서, 더 가까이, 더 많은 바퀴를 찍으면 나아져요.');
+        v.title = '어디서 힘이 빠지는지는 뚜렷하지 않아요';
+        v.lines.push('한 바퀴 안의 차이가 작아서 몇 시에서 빠지는지는 짚지 않았어요. 슬로모션으로 더 가까이, 더 많은 바퀴를 찍으면 나아져요.');
       }
       return v;
     }
@@ -527,7 +614,7 @@
     return v;
   }
 
-  const api = { analyze, grade, STD, FIT, crankFit, fitCircle, timingFit, speedAt, harmonic, clockHour, poseAngles, pickSide, facing, pedalPoint, crank, ang, TH, REF, J, TAU };
+  const api = { analyze, evenError, grade, STD, FIT, crankFit, fitCircle, timingFit, speedAt, harmonic, clockHour, poseAngles, pickSide, facing, pedalPoint, crank, ang, TH, REF, J, TAU };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.DaeseForm = api;
 })(typeof window !== 'undefined' ? window : globalThis);
