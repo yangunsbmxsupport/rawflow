@@ -394,7 +394,7 @@ let ctx = null, master = null;
 const clockWin = []; let clockK = null;
 // 다른 앱에 다녀오면 아이폰은 소리 장치를 멈춰요. 돌아와서 그대로 다시 켜면 '켜짐'으로 보여도 소리가 안 날 때가 있어서,
 // 다녀온 뒤 처음 버튼을 누를 때(fresh) 소리 장치를 새로 만들어요
-let ctxStale = false;
+let ctxStale = false, hidAt = 0, hidP = 0;
 function ensureCtx(fresh) {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
@@ -1055,7 +1055,8 @@ async function start() {
 }
 $('startBtn').addEventListener('click', start);
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') { ctxStale = true; return; }
+  if (document.visibilityState !== 'visible') { ctxStale = true; hidAt = Date.now(); hidP = performance.now(); return; }
+  if (camStream) resetDetect();   // 나가기 전 화면과 견주지 않게 (돌아오자마자 지나간 걸로 안 쳐요)
   if (camStream && camStream.getVideoTracks().some(t => t.readyState === 'ended')) {
     // 다른 앱에 다녀오면 아이폰은 카메라를 꺼요. 재던 기록은 거기까지로 끝내요
     if (live) finishLive();
@@ -1065,7 +1066,10 @@ document.addEventListener('visibilitychange', () => {
   } else {
     if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
     if (camStream) keepAwake();
+    // 나가 있는 동안 지나간 바퀴는 못 봐요. 다음 바퀴가 두 바퀴 시간으로 남지 않게 여기까지로 끝내요
+    if (mode === 'run' && live && hidAt && hidP - lastEv + Date.now() - hidAt >= S.minLap * 1000) finishLive('다른 화면에 다녀와서 여기까지 저장했어요. 준비를 누르면 다시 재요');
   }
+  hidAt = 0;
 });
 
 // ---------- 설정 창 ----------
@@ -1107,7 +1111,7 @@ async function setTab(t, first) {
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t)));
   if (t !== 'bmx') { drawRiders(); return; }
   if (!window.Track) {
-    trackLoading = trackLoading || (async () => { if (!window.DaeseLive || !DaeseLive.pair) await loadJs('../live.js?v=3'); await loadJs('track.js?v=10'); })();
+    trackLoading = trackLoading || (async () => { if (!window.DaeseLive || !DaeseLive.pair) await loadJs('../live.js?v=3'); await loadJs('track.js?v=11'); })();
     try { await trackLoading; } catch (e) { trackLoading = null; DS.toast('BMX 트랙을 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요', 'bad'); return; }
   }
   if (TAB === 'bmx') Track.enter();

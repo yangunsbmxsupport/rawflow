@@ -497,7 +497,7 @@ ov.addEventListener('pointerdown', e => {
 
 // ---------- 측정 흐름 ----------
 // off → idle → armed(소리 기다림) → run(시계 감) → done → (3초 뒤) armed …
-let readyAt = 0, readyTimer = 0;
+let readyAt = 0, readyTimer = 0, wasRun = 0;   // wasRun: 나갈 때 재고 있던 출발 순간 (벽시계)
 const IDLE = () => S.start === 'voice' ? '준비를 누르고 "준비, 출발"을 외쳐요' : '준비를 누르면 출발 소리를 기다려요';
 let mode = 'off', startPerf = 0, startManual = false, startKind = 'beep', rearmTimer = 0, calOn = false, calSounds = [], calCams = [], calPairs = [];
 window.dsBusy = () => mode === 'armed' || mode === 'run';
@@ -795,7 +795,8 @@ async function start() {
 }
 $('startBtn').addEventListener('click', start);
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') return;
+  if (document.visibilityState !== 'visible') { wasRun = mode === 'run' ? Date.now() + startPerf - performance.now() : 0; return; }
+  if (camStream) resetDetect();
   if (camStream && camStream.getVideoTracks().some(t => t.readyState === 'ended')) {
     // 다른 앱에 다녀오면 아이폰은 카메라를 꺼요. 다시 켜 주세요.
     stopTracks(camStream); camStream = null;
@@ -805,7 +806,10 @@ document.addEventListener('visibilitychange', () => {
   } else {
     if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
     if (camStream) keepAwake();
+    // 나가 있는 동안 지나갔는지 몰라요. 틀린 시간이 저장되지 않게 이번 건 안 재요
+    if (wasRun && mode === 'run' && Date.now() - wasRun >= S.minRun * 1000) setMode('idle', '다른 화면에 다녀와서 이번 건 안 재요. 준비를 다시 눌러요');
   }
+  wasRun = 0;
 });
 
 // ---------- 설정 창 ----------

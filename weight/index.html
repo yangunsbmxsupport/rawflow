@@ -149,7 +149,7 @@ function beep(len, hz) {
   } catch (e) {}
 }
 
-// 초 재기 (플랭크·벽 앉기). 한 번에 하나만 돌아가요
+// 초 재기 (플랭크·벽 앉기). 한 번에 하나만 돌아가요. 벽시계(Date)로 재서 폰이 잠들었다 깨도 시간이 맞아요
 let run = null; // { i, kind, t0, raf, btn }
 function stopRun(save) {
   if (!run) return;
@@ -160,22 +160,22 @@ function stopRun(save) {
   refresh();
 }
 function toggleWatch(i, btn) {
-  if (run && run.i === i) { const s = (performance.now() - run.t0) / 1000; inp(i).value = (Math.floor(s * 10) / 10).toFixed(1); beep(0.25, 660); stopRun(true); return; }
+  if (run && run.i === i) { const s = (Date.now() - run.t0) / 1000; inp(i).value = (Math.floor(s * 10) / 10).toFixed(1); beep(0.25, 660); stopRun(true); return; }
   stopRun(false);
-  run = { i, kind: 'tm', t0: performance.now(), btn };
+  run = { i, kind: 'tm', t0: Date.now(), btn };
   btn.textContent = '■ 멈추기'; btn.classList.add('run'); beep(0.15);
-  const tick = () => { if (!run || run.i !== i) return; inp(i).value = ((performance.now() - run.t0) / 1000).toFixed(1); run.raf = requestAnimationFrame(tick); };
+  const tick = () => { if (!run || run.i !== i) return; inp(i).value = ((Date.now() - run.t0) / 1000).toFixed(1); run.raf = requestAnimationFrame(tick); };
   tick(); refresh();
 }
 function toggleMinute(i, btn) {
   if (run && run.i === i) { stopRun(false); return; }
   stopRun(false);
   inp(i).value = 0;
-  run = { i, kind: 'm1', t0: performance.now(), btn };
+  run = { i, kind: 'm1', t0: Date.now(), btn };
   btn.textContent = '■ 그만'; btn.classList.add('run'); beep(0.15);
   const tick = () => {
     if (!run || run.i !== i) return;
-    const left = 60 - (performance.now() - run.t0) / 1000;
+    const left = 60 - (Date.now() - run.t0) / 1000;
     if (left <= 0) { beep(0.6, 660); stopRun(true); return; }
     $('cd' + i).textContent = Math.ceil(left) + '초';
     run.raf = requestAnimationFrame(tick);

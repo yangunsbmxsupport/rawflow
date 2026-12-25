@@ -197,8 +197,9 @@ function cross(t) {
 function handFinish(t) { if (T.role !== 'fin') return; if (!pend.length) { DS.toast('기다리는 출발이 없어요'); return; } crosses.push({ t, used: false, hand: true }); match(true); }
 function match(hand) {
   let changed = false;
-  for (const p of pend.slice()) {
-    const s = startHere(p); if (!s) continue;
+  // 다른 화면에 다녀온 동안 들어왔을 수 있는 출발(away)은 카메라로 안 맞춰요. 손으로 결승은 새 출발부터 찾아요
+  for (const p of pend.slice().sort((a, b) => !!a.away - !!b.away)) {
+    const s = startHere(p); if (!s || (p.away && !hand)) continue;
     const c = crosses.find(x => !x.used && x.t - s.at >= (hand && x.hand ? 0 : T.minRun * 1000) && x.t - s.at <= 300e3);
     if (!c) continue;
     c.used = true; lastUsed = c.t; changed = true;
@@ -487,7 +488,7 @@ function tickT() {
   if (T.role === 'fin') {
     const p = pend[0], s = p && startHere(p), last = lastRes && performance.now() < lastRes.until && truns.find(r => r.id === lastRes.id);
     const big = $('tBig'), sub = $('tBigSub');
-    if (p && s && !last) { putT(big, clockTxt(performance.now() - s.at)); putC(big, 'run'); putT(sub, `${p.r && p.r !== '-' ? p.r : '누구?'} 달리는 중${pend.length > 1 ? ` · 기다리는 출발 ${pend.length}개` : ''}`); }
+    if (p && s && !last) { putT(big, clockTxt(performance.now() - s.at)); putC(big, 'run'); putT(sub, `${p.r && p.r !== '-' ? p.r : '누구?'} ${p.away ? '들어오면 손으로 결승을 눌러요' : '달리는 중'}${pend.length > 1 ? ` · 기다리는 출발 ${pend.length}개` : ''}`); }
     else if (p && !s) { putT(big, '…'); putC(big, ''); putT(sub, '출발을 받았어요 · 시계 맞추는 중'); }
     else if (last) { putT(big, clockTxt(last.s * 1000)); putC(big, 'res'); putT(sub, `${last.rider && last.rider !== '-' ? last.rider : '누구?'} 들어왔어요`); }
     else { const r = truns[0]; putT(big, r ? clockTxt(r.s * 1000) : '0.00'); putC(big, r ? 'done' : ''); putT(sub, r ? '방금 기록' : '출발 폰에서 출발하면 시계가 가요'); }
@@ -616,6 +617,7 @@ function leave() {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') { if (sig) sigStop('다른 화면에 다녀와서 멈췄어요'); return; }
   if (!document.body.classList.contains('bmx')) return;
+  if (T.role === 'fin') { for (const p of pend) if (Date.now() - p.got >= T.minRun * 1000) p.away = true; saveRuns2(); drawFin(); }
   if (mic && mic.stream.getAudioTracks().some(t => t.readyState === 'ended')) { micOff(); $('tMicErr').textContent = '다른 앱에 다녀오면 마이크가 꺼져요. 다시 켜 주세요.'; }
   if (!link) connect();
   hello();

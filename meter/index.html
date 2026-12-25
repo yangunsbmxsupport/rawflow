@@ -159,6 +159,8 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
 /* 아이 화면: 라이더 그림을 누르면 그림이 크게, 숫자는 작게 (다시 누르면 원래대로, 이 기기에 기억) */
 #stage{cursor:pointer;-webkit-tap-highlight-color:transparent}
 main.kid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:11fr 89fr auto;grid-template-areas:"cad pow" "stage stage" "rec rec"}
+#winBtn{position:absolute;right:8px;bottom:8px;z-index:3;min-height:44px}
+#winBtn:not([hidden])~#demoBox{right:96px}
 main.kid #stats,main.kid #graphBox{display:none}
 main.kid .tile{padding:3px 10px;border-radius:10px}
 main.kid .tile b{font-size:clamp(10px,min(22cqh,8cqw),13px)}
@@ -177,6 +179,7 @@ main.kid .tile b{font-size:clamp(10px,min(22cqh,8cqw),13px)}
   <div id="pace">멈춤</div>
   <div id="tr"><span id="liveTag" class="off" hidden></span><span id="bal" hidden></span><div id="src"></div></div>
   <div id="hint"></div>
+  <button type="button" id="winBtn" hidden>작은 창</button>
   <div id="first" hidden><p id="firstMsg">페달을 한 번 돌려 센서를 깨우고 눌러요</p><div><button class="go" id="firstAdd">센서 연결</button><button id="firstDemo">센서 없이 해 보기</button></div></div>
   <div id="demoBox" hidden>
    <label for="demoRpm" id="demoLbl">체험 60</label>
@@ -244,6 +247,7 @@ main.kid .tile b{font-size:clamp(10px,min(22cqh,8cqw),13px)}
 <script src="../daese.js?v=77"></script>
 <script src="../power.js?v=1"></script>
 <script src="fun.js?v=8"></script>
+<script src="../away.js?v=1"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -564,6 +568,21 @@ async function keepAwake() {
 }
 document.addEventListener('visibilitychange', () => { if (wantWake && document.visibilityState === 'visible') keepAwake(); });
 
+// 떠 있는 작은 창 (시험 페이지 away/에서 켠 폰에서만 버튼이 보여요). 떠 있는 동안만 폰이 페이지를 안 재우게 해요
+const WIN = window.DaeseAway && DaeseAway.Win;
+function winShow() {
+  if (!WIN || !WIN.on) return;
+  $('winBtn').hidden = !S.rec || WIN.open;
+  if (S.rec) WIN.prep((g, w, h) => WIN.card(g, w, h, { top: `${$('riderBtn').textContent.trim()} · ${clock(S.elapsed)}`, num: S.power != null ? S.power : '--', sub: `W · ${S.cadLive ? Math.round(S.cadence) : '--'} rpm`, subC: '#0099bf' }), () => { DaeseAway.release(); show(); });
+  else if (WIN.open) { WIN.hide(); DaeseAway.release(); }
+}
+$('winBtn').addEventListener('click', async e => {
+  e.stopPropagation();
+  DaeseAway.hold('페달', '기록 중');
+  if (!await WIN.show()) { DaeseAway.release(); DS.toast('작은 창을 못 열었어요', 'bad'); }
+  winShow();
+});
+
 // ---------- 0.25초마다 값 정리 ----------
 const fresh = (m, t) => { let best = null; for (const c of m.values()) if (t - c.lastSeen < 4 && (!best || c.lastSeen > best.lastSeen)) best = c; return best; };
 const isDuo = s => /assioma/i.test(s.device.name || '') && /[LR]$/i.test((s.device.name || '').trim());
@@ -662,6 +681,7 @@ function show() {
   $('bal').hidden = S.bal == null;
   if (S.bal != null) $('bal').textContent = `좌 ${S.bal} : 우 ${100 - S.bal}`;
   $('clock').textContent = clock(S.elapsed);
+  winShow();
   $('recstate').textContent = S.rec ? '기록 중' : S.elapsed > 0 ? '일시정지' : '기록 전';
   const rb = $('recBtn'); rb.textContent = S.rec ? '일시정지' : S.elapsed > 0 ? '이어서' : '시작'; const none = noSensor(); rb.className = S.rec || none ? '' : 'go';   // 센서가 없을 땐 주황은 '센서 연결' 하나만
   $('endBtn').disabled = !(S.elapsed > 0);
