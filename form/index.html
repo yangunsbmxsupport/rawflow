@@ -228,7 +228,7 @@ details table{margin-top:6px}
    <ul id="why"></ul>
    <p><b>무엇으로 추정했나요?</b> 페달 앞꿈치가 그리는 원에서 크랭크 각도를 재고, 각도마다 크랭크가 얼마나 빨리 도는지 봐요. 힘이 많이 들어가는 곳에서는 빨라지고, 힘이 빠지는 곳에서는 느려져요. 여러 바퀴를 겹쳐서 평균을 내요.</p>
    <p><b>알 수 없는 것:</b> 두 다리가 같이 크랭크를 돌려서 한쪽 다리 힘만 따로 볼 수 없고, 힘의 크기(N, W)도 알 수 없어요. 어디서 <b>더</b> 들어가고 <b>덜</b> 들어가는지만 알아요. 파워미터(Assioma)의 페달 구간 정보는 ANT+로만 나와서 브라우저가 못 읽어요. 그래서 이 값은 영상으로 한 추정이에요.</p>
-   <p><b>비교하는 법:</b> 로라나 기어가 무거우면 크랭크가 덜 흔들려서 숫자가 좋게 나와요. 같은 로라, 같은 기어로 찍은 영상끼리 비교해 주세요. 한 바퀴에 한 번 생기는 무늬는 발 각도 때문에 틀어지기 쉬워서 빼고 봐요. 그래서 왼쪽·오른쪽 다리 차이는 말하지 않아요.</p>
+   <p><b>비교하는 법:</b> 로라나 기어가 무거우면 크랭크가 덜 흔들려서 숫자가 좋게 나와요. 같은 로라, 같은 기어로 찍은 영상끼리, 분석 정밀도(빠르게·보통·정밀)도 같은 걸로 비교해 주세요. 오차(±)보다 작은 차이는 같다고 보면 돼요. 한 바퀴에 한 번 생기는 무늬는 발 각도 때문에 틀어지기 쉬워서 빼고 봐요. 그래서 왼쪽·오른쪽 다리 차이는 말하지 않아요.</p>
    <p class="note" id="thNote"></p>
   </details>
 
@@ -243,7 +243,7 @@ details table{margin-top:6px}
 
 <script src="../team-config.js?v=88235"></script>
 <script src="../daese.js?v=77"></script>
-<script src="analysis.js?v=f4"></script>
+<script src="analysis.js?v=f5"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -268,7 +268,7 @@ const MP_BASES = [`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER
 const MODEL_VER = '1';
 const MODEL = q => `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${q}/float16/${MODEL_VER}/pose_landmarker_${q}.task`;
 const QNAME = { lite: '빠르게', full: '보통', heavy: '정밀' };
-const FORM_VER = 'f4';   // 분석 버전: 바뀌면 화면에 보이는 숫자도 바뀌어요
+const FORM_VER = 'f5';   // 분석 버전: 바뀌면 화면에 보이는 숫자도 바뀌어요
 const MAX_FRAMES = 900;
 const LIMIT = 10;      // 실제 시간으로 이만큼까지만 분석해요 (초)
 const FILE_MAX = 180;  // 파일이 이보다 길면 받지 않아요 (초)
@@ -295,7 +295,7 @@ async function openVideo(file) {
   V.dur = vid.duration || 0;
   if (V.dur > FILE_MAX) { vid.removeAttribute('src'); vid.load(); URL.revokeObjectURL(V.url); V.url = null; $('prec').textContent = '영상 없음'; DS.toast(`영상이 너무 길어요 (${Math.round(V.dur)}초). 사진 앱에서 실제 ${LIMIT}초 안쪽으로 잘라서 올려 주세요.`, 'bad'); return; }
   $('start').hidden = true; $('scrub').hidden = false; $('setup').hidden = false; $('riderBox').hidden = false; $('runBox').hidden = false; $('newBtn').hidden = false;
-  V.fileFps = await measureFps();
+  V.fileFps = await fileFps(file);
   // 파일이 초당 100장 넘게 저장돼 있으면 실제 속도로 저장된 슬로모션이에요. 찍은 장수를 그대로 맞춰요
   if (V.fileFps >= 100) { $('capFps').value = V.fileFps >= 180 ? '240' : '120'; S.cap = $('capFps').value; store(K_SET, S); }
   V.a = 0; V.b = V.dur;
@@ -308,16 +308,60 @@ async function openVideo(file) {
   $('prec').textContent = `${vid.videoWidth}×${vid.videoHeight} · 초당 ${Math.round(V.fileFps)}장`;
 }
 
-/** 파일의 초당 장수: 잠깐 소리 없이 틀어서 장면이 바뀌는 간격을 재요 */
+// 같은 영상이면 늘 같은 값이 나와야 해요. 그래서 초당 장수는 파일에 적힌 시간표에서 그대로 읽어요.
+// (틀어 보며 재면 폰이 바쁠 때 장면을 건너뛰어서 60장을 30장으로 잘못 보는 일이 있었어요)
+const FPS_STD = [24, 25, 30, 48, 50, 60, 90, 100, 120, 240];
+async function fileFps(file) {
+  try { const f = await containerFps(file); if (f > 0) return f; } catch (e) {}
+  return measureFps();
+}
+/** MP4·MOV 안에 적힌 장면 시간표(stts)에서 초당 장수를 읽어요. 다른 형식이면 0 */
+async function containerFps(file) {
+  const read = async (a, n) => new DataView(await file.slice(a, a + n).arrayBuffer());
+  const name = (v, o) => String.fromCharCode(v.getUint8(o), v.getUint8(o + 1), v.getUint8(o + 2), v.getUint8(o + 3));
+  // 맨 바깥 상자를 건너뛰며 moov를 찾아요
+  let at = 0, moov = null;
+  for (let k = 0; k < 200 && at + 8 <= file.size; k++) {
+    const h = await read(at, 16); if (h.byteLength < 8) break;
+    let n = h.getUint32(0), head = 8; const t = name(h, 4);
+    if (k === 0 && !/^(ftyp|wide|mdat|moov|free|skip)$/.test(t)) return 0;
+    if (n === 1 && h.byteLength >= 16) { n = h.getUint32(8) * 4294967296 + h.getUint32(12); head = 16; } else if (n === 0) n = file.size - at;
+    if (n < head) break;
+    if (t === 'moov') { if (n > 64e6) return 0; moov = await read(at + head, n - head); break; }
+    at += n;
+  }
+  if (!moov) return 0;
+  const kids = (a, b) => { const L = []; while (a + 8 <= b) { let n = moov.getUint32(a), h = 8; if (n === 1) { n = moov.getUint32(a + 8) * 4294967296 + moov.getUint32(a + 12); h = 16; } else if (n === 0) n = b - a; if (n < h || a + n > b) break; L.push({ t: name(moov, a + 4), a: a + h, b: a + n }); a += n; } return L; };
+  const pick = (box, t) => box && kids(box.a, box.b).find(x => x.t === t);
+  for (const trak of kids(0, moov.byteLength).filter(x => x.t === 'trak')) {
+    const mdia = pick(trak, 'mdia'), hdlr = pick(mdia, 'hdlr'), mdhd = pick(mdia, 'mdhd');
+    if (!hdlr || !mdhd || name(moov, hdlr.a + 8) !== 'vide') continue;
+    const scale = moov.getUint32(mdhd.a + (moov.getUint8(mdhd.a) === 1 ? 20 : 12)), stts = pick(pick(pick(mdia, 'minf'), 'stbl'), 'stts');
+    if (!stts || !scale) continue;
+    const L = [], m = moov.getUint32(stts.a + 4);
+    for (let i = 0; i < m && stts.a + 16 + i * 8 <= stts.b; i++) { const c = moov.getUint32(stts.a + 8 + i * 8), d = moov.getUint32(stts.a + 12 + i * 8); if (c && d) L.push([d, c]); }
+    // 가장 오래 이어지는 장면 간격을 골라요 (아이폰 슬로모션은 처음과 끝의 간격이 달라요)
+    L.sort((x, y) => x[0] - y[0]);
+    const all = L.reduce((q, x) => q + x[0] * x[1], 0); if (!all) continue;
+    let run = 0, mid = L[0][0]; for (const x of L) { run += x[0] * x[1]; mid = x[0]; if (run >= all / 2) break; }
+    let T = 0, C = 0; for (const x of L) if (x[0] > mid * 0.75 && x[0] < mid * 1.34) { T += x[0] * x[1]; C += x[1]; }
+    const f = scale * C / T; return f >= 5 && f <= 1000 ? f : 0;
+  }
+  return 0;
+}
+/** 시간표를 못 읽는 형식일 때만: 잠깐 소리 없이 틀어서 장면이 바뀌는 간격을 재요 */
 function measureFps() {
   return new Promise(resolve => {
     if (!('requestVideoFrameCallback' in HTMLVideoElement.prototype)) { resolve(30); return; }
     const ts = []; let done = false;
     const finish = () => {
       if (done) return; done = true; vid.pause();
-      const d = ts.slice(1).map((t, i) => t - ts[i]).filter(x => x > 0).sort((a, b) => a - b);
-      const med = d.length >= 3 ? d[d.length >> 1] : 0;
-      resolve(med ? Math.min(1000, 1 / med) : 30);
+      // 건너뛴 장면은 간격이 길어지기만 해요. 그래서 가운데 값이 아니라 짧은 쪽 간격을 봐요
+      const d = ts.slice(1).map((t, i) => t - ts[i]).filter(x => x > 0.0005).sort((a, b) => a - b);
+      if (d.length < 3) { resolve(30); return; }
+      const f = Math.min(1000, 1 / d[Math.floor(d.length * 0.2)]);
+      const near = FPS_STD.reduce((b, x) => Math.abs(Math.log(x / f)) < Math.abs(Math.log(b / f)) ? x : b);
+      resolve(Math.abs(near / f - 1) < 0.05 ? near : f);
     };
     const cb = (now, md) => { ts.push(md.mediaTime); if (ts.length >= 25) finish(); else vid.requestVideoFrameCallback(cb); };
     vid.requestVideoFrameCallback(cb);
@@ -327,16 +371,37 @@ function measureFps() {
   });
 }
 
-function seek(t) {
-  return new Promise(resolve => {
-    t = Math.max(0, Math.min(V.dur || 0, t));
-    let done = false, mt = null;
-    const end = () => { if (done) return; done = true; clearTimeout(to); resolve(mt != null ? mt : vid.currentTime); };
-    const to = setTimeout(end, 700);
-    if ('requestVideoFrameCallback' in vid) vid.requestVideoFrameCallback((now, md) => { mt = md.mediaTime; end(); });
-    vid.addEventListener('seeked', () => { if (!('requestVideoFrameCallback' in vid)) end(); else setTimeout(end, 250); }, { once: true });
-    vid.currentTime = t;
+// 장면 옮기기. 옮긴 자리의 장면이 정말 화면에 나왔는지 시각으로 확인해요.
+// (확인하지 않으면 바로 앞 장면의 늦은 알림을 새 장면으로 잘못 알고, 할 때마다 다른 장면을 골라요)
+let seekNo = 0;
+const RVFC = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
+let rvfcMiss = 0;      // 알림이 아예 안 오는 기기면 기다림을 줄여요
+function seek(t) { return seekFrame(t).then(r => r.mt != null ? r.mt : vid.currentTime); }
+function seekFrame(t) {
+  const no = ++seekNo, gap = 1 / (V.fileFps || 30);
+  t = Math.max(0, Math.min(V.dur || 0, t));
+  const once = to => new Promise(resolve => {
+    let done = false, seeked = false, old = null, id = 0, soft = 0;
+    const end = mt => { if (done) return; done = true; clearTimeout(hard); clearTimeout(soft); vid.removeEventListener('seeked', onSeeked); if (id && vid.cancelVideoFrameCallback) vid.cancelVideoFrameCallback(id); resolve({ mt, seeked }); };
+    const hard = setTimeout(() => end(old), 2500);
+    const onSeeked = () => { seeked = true; if (!RVFC) { end(null); return; } soft = setTimeout(() => end(old), old != null ? 80 : rvfcMiss > 4 ? 150 : 400); };
+    const cb = (now, md) => {
+      if (done) return;
+      const mt = md.mediaTime;
+      if (mt > to - 1.12 * gap && mt < to + 0.3 * gap) { end(mt); return; }
+      if (seeked) old = mt;                       // 간격이 고르지 않은 영상: 더 기다려 보고 없으면 이걸 써요
+      id = vid.requestVideoFrameCallback(cb);
+    };
+    if (RVFC) id = vid.requestVideoFrameCallback(cb);
+    vid.addEventListener('seeked', onSeeked);
+    vid.currentTime = to;
   });
+  return (async () => {
+    let r = await once(t);
+    if (r.mt == null && RVFC && no === seekNo && rvfcMiss <= 4) r = await once(Math.min(V.dur || 0, t + 0.05 * gap));
+    if (RVFC) rvfcMiss = r.mt == null ? rvfcMiss + 1 : 0;
+    return r;
+  })();
 }
 
 // ---------- 배율 ----------
@@ -495,6 +560,11 @@ async function landmarker(q) {
   marks[q] = m;
   return m;
 }
+/** 앞 분석에서 따라가던 몸 위치를 잊게 해요. 안 잊으면 같은 영상도 두 번째부터 점이 조금씩 달라져요 */
+async function freshStart(lm) {
+  try { await lm.setOptions({ runningMode: 'VIDEO' }); } catch (e) {}
+  lm._base = lm._ts + 1000 - Math.round(V.a * 1000);
+}
 function dropLandmarker(q) { const m = marks[q]; delete marks[q]; try { m && m.close(); } catch (e) {} }
 
 // 영상 장면을 그림판(캔버스)에 옮겨 그려서 자세 프로그램에 줘요.
@@ -507,7 +577,7 @@ function grab(rot) {
   const w = Math.max(1, Math.round(W * s)), h = Math.max(1, Math.round(H * s));
   const sw = rot % 180 ? h : w, sh = rot % 180 ? w : h;
   if (cv.width !== sw || cv.height !== sh) { cv.width = sw; cv.height = sh; }
-  cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, sw, sh);
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = 'black'; cx.fillRect(0, 0, sw, sh);  // 색 번호로 쓰면 밝은 사이트를 만들 때 흰색으로 바뀌어 분석 값이 달라져요
   if (rot === 90) cx.setTransform(0, 1, -1, 0, sw, 0);
   else if (rot === 270) cx.setTransform(0, -1, 1, 0, 0, sh);
   else if (rot === 180) cx.setTransform(-1, 0, 0, -1, sw, sh);
@@ -553,7 +623,7 @@ async function run() {
   let lm;
   try { lm = await landmarker(q); }
   catch (e) { $('progText').textContent = (e.message || '자세 찾는 프로그램을 켜지 못했어요.') + ` · 분석 버전 ${FORM_VER}`; endRun(); return; }
-  lm._base = lm._ts + 1000 - Math.round(V.a * 1000);
+  await freshStart(lm);
 
   // 먼저 몇 장면으로 어떻게 줘야 사람이 보이는지 알아봐요 (그대로, 돌려서, 그림판 없이)
   $('progText').textContent = '사람이 어디 있는지 먼저 살펴보는 중…';
@@ -591,10 +661,12 @@ async function run() {
   const stride = Math.max(1, Math.ceil(total / MAX_FRAMES));
   const dt = stride / V.fileFps;
   const frames = []; let lastMt = -1, n = 0, found = 0, runErr = 0;
-  lm._base = lm._ts + 1000 - Math.round(V.a * 1000);
+  await freshStart(lm);
   const count = Math.floor((V.b - V.a) / dt) + 1;
-  for (let t = V.a; t <= V.b + 1e-6 && !V.stop; t += dt) {
-    const mt = await seek(t + 0.25 / V.fileFps);
+  for (let k = 0; k < count && !V.stop; k++) {
+    const sk = await seekFrame(V.a + k * dt + 0.25 / V.fileFps);
+    // 장면 시각을 못 받았으면 앞 장면에서 한 칸 뒤로 봐요
+    const mt = sk.mt != null ? sk.mt : lastMt >= 0 ? lastMt + dt : V.a;
     n++;
     if (mt <= lastMt + 1e-6) continue; // 같은 장면
     lastMt = mt;
@@ -653,13 +725,13 @@ function rerun() {
 const LEVEL = { high: '높음', mid: '보통', low: '낮음' };
 /** 힘이 가장 빠지는 곳 (몇 시), 무늬가 오차보다 크게 보일 때만 */
 function weakSpot(r) {
-  if (!r || !r.h || !(r.h[1].snr >= F.TH.snr) || !Number.isFinite(r.weakAt)) return '';
+  if (!r || !r.evenOk || !r.h || !(r.h[1].snr >= F.TH.snr) || !Number.isFinite(r.weakAt)) return '';
   return `${F.clockHour(r.weakAt, r.fwd)}시·${F.clockHour(r.weakAt + Math.PI, r.fwd)}시`;
 }
 // 보드에 360도 힘 원을 그리려고 힘 무늬를 24칸(15도씩), -9~9로 줄여 저장해요.
 // 모양: "r;w37;3,5,-2,…" (앞이 오른쪽 r/왼쪽 l, 흐리면 f, 힘이 가장 빠지는 각도 w(도))
 function ringCode(r) {
-  if (!r.push || !r.push.length) return undefined;
+  if (!r.evenOk || !r.push || !r.push.length) return undefined;
   const N = r.push.length, K = 24, avg = [];
   for (let j = 0; j < K; j++) { let s = 0, n = 0; for (let i = Math.floor(j * N / K); i < Math.floor((j + 1) * N / K); i++) { s += r.push[i]; n++; } avg.push(n ? s / n : 0); }
   const mx = Math.max(...avg.map(Math.abs)) || 1, clear = !!(r.h && r.h[1].snr >= F.TH.snr);
@@ -678,16 +750,16 @@ function showResults(r) {
   const lines = r.verdict.lines.slice();
   const weak = weakSpot(r);
   $('bigNum').innerHTML = Number.isFinite(r.smooth)
-    ? `<b>${r.smooth.toFixed(1)}%</b> 360도 힘 고르기<small>100%면 한 바퀴 내내 크랭크가 같은 속도로 돌아요 (힘이 고르게 들어가요)${weak ? ` · 힘 빠지는 곳 <b>${weak}</b>` : ''}</small>`
-    : '<small>360도 힘 고르기는 재지 못했어요</small>';
+    ? `<b>${Math.round(r.smooth)}%</b> 360도 힘 고르기 <small style="display:inline">오차 ±${Math.max(1, Math.round(r.evenErr))}</small><small>100%면 한 바퀴 내내 크랭크가 같은 속도로 돌아요 (힘이 고르게 들어가요)${weak ? ` · 힘 빠지는 곳 <b>${weak}</b>` : ''}</small>`
+    : '';
   if (r.normalGuess) lines.push('케이던스로 보니 보통 속도 영상 같아서 ×1로 계산했어요. 아니면 영상 정보에서 배율을 골라 주세요.');
-  if (capFps() < 120 && r.framesPerRev >= 30) lines.push(`보통 영상(초당 ${capFps()}장)이라 대략만 봤어요. 정밀하게 보려면 슬로모션(초당 240장)으로 찍어요.`);
-  if (r.framesPerRev < 30) lines.push(`한 바퀴에 ${Math.round(r.framesPerRev)}장뿐이라 360도 힘 지도는 참고만 해요. 제대로 보려면 슬로모션(초당 240장)으로 찍어요.`);
+  if (r.evenOk && capFps() < 120 && r.framesPerRev >= 30) lines.push(`보통 영상(초당 ${capFps()}장)이라 대략만 봤어요. 정밀하게 보려면 슬로모션(초당 240장)으로 찍어요.`);
+  if (r.evenOk && r.framesPerRev < 30) lines.push(`한 바퀴에 ${Math.round(r.framesPerRev)}장뿐이라 360도 힘 지도는 참고만 해요. 제대로 보려면 슬로모션(초당 240장)으로 찍어요.`);
   if (Number.isFinite(r.rpm)) lines.push(`케이던스 약 ${Math.round(r.rpm)}rpm${r.factorFromMeter ? ' (페달 케이던스로 맞춤)' : ` (×${r.factorUsed} 배율로 계산)`}` + (r.rpm > 260 || r.rpm < 30 ? ' · 배율이 맞는지 확인해 주세요' : ''));
-  const ringOk = !!(r.push && r.push.length && r.push.every(Number.isFinite));
+  const ringOk = !!(r.evenOk && r.push && r.push.length && r.push.every(Number.isFinite));
   $('clockWrap').hidden = !ringOk;
   if (ringOk) drawClock(r);
-  else if (r.profile) lines.push('360도 힘 원은 이번 영상으로 그리지 못했어요.');
+  else if (r.profile && r.evenOk) lines.push('360도 힘 원은 이번 영상으로 그리지 못했어요.');
   $('vLines').innerHTML = lines.map(l => `<li>${l.includes('<b>') ? l : esc(l)}</li>`).join('');
   drawFit(r);
   // 근거
@@ -809,7 +881,7 @@ async function saveResult() {
   if (!cur || cur === '-') { note.textContent = cur === '-' ? '연습이라 저장하지 않아요.' : '누구 영상인지 고르면 보드에 저장해요.'; return; }
   if (!DS.configured) { note.textContent = '기록장 연결 전이라 저장하지 않았어요.'; return; }
   const vals = {
-    '360도 힘 고르기(%)': r1(r.smooth),
+    '360도 힘 고르기(%)': r0(r.smooth),
     '힘 빠지는 곳': weakSpot(r) || undefined,
     '힘 지도': ringCode(r),
     '판정': r.verdict.title,
