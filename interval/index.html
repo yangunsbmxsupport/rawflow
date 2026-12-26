@@ -208,7 +208,7 @@ body.tab-iv #shMain,body:not(.tab-iv) #ivMain{display:none!important}
 
 <script src="../team-config.js?v=88235"></script>
 <script src="../daese.js?v=78"></script>
-<script src="../away.js?v=2"></script>
+<script src="../away.js?v=3"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -339,6 +339,16 @@ function tick() {
 // 바뀐 것만 고쳐요. 폰에서 화면이 버벅이지 않게
 const put = (el, k, v) => { if (el[k] !== v) el[k] = v; };
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+/** t초에 보일 글과 색 (화면과 작은 창이 같이 써요) */
+function view(t) {
+  const s = P.segs.find(x => t < x.b) || P.segs[P.segs.length - 1], rem = s.b - t;
+  if (s.ph === 'work') return { s, ph: '달려!', cls: 'work', num: Math.ceil(rem) };
+  // 쉬기·준비: 남은 초는 긴 삐(출발)까지 세요. 마지막 3초는 삑 소리와 같이 노랗게
+  const toGo = rem - LEAD;
+  if (toGo <= 0) return { s, ph: '출발!', cls: 'soon', num: 'GO', word: true };
+  if (toGo <= 3) return { s, ph: '곧 출발', cls: 'soon', num: Math.ceil(toGo) };
+  return { s, ph: s.ph === 'rest' ? '쉬어요' : '준비', cls: s.ph === 'rest' ? 'rest' : 'soon', num: Math.ceil(toGo) };
+}
 function draw() {
   const c = $('clock');
   if (mode === 'idle') {
@@ -351,17 +361,7 @@ function draw() {
     return;
   }
   if (mode === 'done') return;
-  const s = P.segs.find(x => act < x.b) || P.segs[P.segs.length - 1];
-  const rem = s.b - act;
-  let ph, cls, num, word = false;
-  if (s.ph === 'work') { ph = '달려!'; cls = 'work'; num = Math.ceil(rem); }
-  else {
-    // 쉬기·준비: 남은 초는 긴 삐(출발)까지 세요. 마지막 3초는 삑 소리와 같이 노랗게
-    const toGo = rem - LEAD;
-    if (toGo <= 0) { ph = '출발!'; cls = 'soon'; num = 'GO'; word = true; }
-    else if (toGo <= 3) { ph = '곧 출발'; cls = 'soon'; num = Math.ceil(toGo); }
-    else { ph = s.ph === 'rest' ? '쉬어요' : '준비'; cls = s.ph === 'rest' ? 'rest' : 'soon'; num = Math.ceil(toGo); }
-  }
+  const { s, ph, cls, num, word } = view(act);
   put(c, 'className', cls + (mode === 'pause' ? ' pause' : ''));
   put($('ph'), 'textContent', mode === 'pause' ? '잠깐 멈춤' : ph);
   put($('num'), 'className', word ? 'word' : ''); put($('num'), 'textContent', String(num));
@@ -402,7 +402,7 @@ async function start() {
   if (mode !== 'run') return;
   if (!ok) $('tot').textContent = '삐 소리가 안 날 수 있어요. 음량을 봐 주세요.';
   t0 = performance.now(); act = 0;
-  clearInterval(tickId); tickId = setInterval(tick, 40); tick();
+  clearInterval(tickId); tickId = setInterval(tick, 40); tick(); winPlan();
 }
 function pause(msg) {
   if (mode !== 'run') return;
@@ -440,17 +440,37 @@ function finish() {
   setTimeout(() => { if (tp) tp.stop(); if (mode === 'done' && window.Daese) Daese.sound.off(); }, tp ? 1500 : 4000);   // 끝 소리까지 나온 다음 꺼요
   letSleep(); setBtns();
 }
-// 떠 있는 작은 창 (시험 페이지에서 켠 폰에서만 버튼이 보여요)
-function winBtn() {
-  const W = window.DaeseAway && DaeseAway.Win, on = !!(W && W.on && mode === 'run');
-  $('winBtn').hidden = !on;
-  if (on) W.prep((g, w, h) => {
-    const c = $('clock').className.split(' ')[0];
-    W.card(g, w, h, { top: $('ph').textContent, num: $('num').textContent, sub: $('rd').textContent, bg: c === 'work' ? '#f26a00' : '#ffffff', topC: c === 'work' ? '#ffffff' : c === 'soon' ? '#b89900' : '#0b0b0b', numC: c === 'work' ? '#ffffff' : c === 'soon' ? '#b89900' : '#0b0b0b', subC: c === 'work' ? '#ffffff' : '#595959' });
+// 떠 있는 작은 창: 시작하면 숫자 영상을 미리 만들고, 버튼을 누르면 다른 앱 위에 떠요
+function winPlan() {
+  const W = window.DaeseAway && DaeseAway.Win; if (!W || !W.can) return;
+  const p = P;
+  W.who = 'iv';
+  W.plan({
+    total: p.total + 5, ready: winBtn, pos: () => (mode === 'pause' ? act : now()),
+    look: t => {
+      if (t >= p.total) return { top: '수고했어요', num: '끝!', sub: `${p.N}라운드 다 했어요`, bg: '#ffffff', topC: '#0b0b0b', numC: '#0b0b0b' };
+      const v = view(t), w = v.cls === 'work', col = w ? '#ffffff' : v.cls === 'soon' ? '#b89900' : '#0099bf';
+      return { top: v.ph, num: v.num, sub: `${v.s.r} / ${p.N} 라운드`, bg: w ? '#f26a00' : '#ffffff', topC: col, numC: col, subC: w ? '#ffffff' : '#595959' };
+    },
+    pause: () => pause(), play: () => { if (mode === 'pause') resume(); }
   });
-  if (W && W.open && (mode === 'idle' || mode === 'done')) setTimeout(() => { if (mode === 'idle' || mode === 'done') W.hide(); }, 4000);
+  W.run(true); winBtn();
 }
-$('winBtn').addEventListener('click', async () => { if (!await DaeseAway.Win.show()) window.Daese.toast('작은 창을 못 열었어요. 홈으로 나가도 소리는 이어져요.', 'bad'); });
+function winBtn() {
+  const W = window.DaeseAway && DaeseAway.Win; if (!W || W.who !== 'iv') return;
+  const on = mode === 'run' || mode === 'pause';
+  W.run(mode === 'run');
+  $('winBtn').hidden = !on || !W.st;
+  $('winBtn').disabled = W.st === 'make';
+  $('winBtn').textContent = W.st === 'make' ? '작은 창 준비 중…' : W.open ? '작은 창 닫기' : '작은 창으로 띄우기';
+  if (on) return;
+  const n = W._n; setTimeout(() => { if (W._n === n) W.unplan(); }, mode === 'done' ? 4000 : 0);
+}
+$('winBtn').addEventListener('click', async () => {
+  const W = DaeseAway.Win;
+  if (W.open) W.hide(); else if (!await W.show()) W.sorry('홈으로 나가도 소리는 이어져요.');
+  winBtn();
+});
 $('goBtn').addEventListener('click', () => {
   if (mode === 'run') pause();
   else if (mode === 'pause') resume();
@@ -583,7 +603,7 @@ function dropTape() { if (tape) { tape.stop(); tape = null; } }
 const K_RUN = 'daese_shuttle_run';
 function keepRun() { try { if (mode === 'run' || mode === 'pause') sessionStorage.setItem(K_RUN, JSON.stringify({ dist, R, undo, act: now2(), at: Date.now() })); else sessionStorage.removeItem(K_RUN); } catch (e) {} }
 const now2 = () => mode === 'run' ? now() : act;
-const doneN = () => { let n = 0; while (n < T.length && T[n].t <= act) n++; return n; };
+const doneN = (t = act) => { let n = 0; while (n < T.length && T[n].t <= t) n++; return n; };
 
 function build() {
   T = table(dist);
@@ -610,7 +630,7 @@ async function sound(from) {
     if (!on) DS.toast('삐 소리가 안 날 수 있어요. 음량을 봐 주세요.', 'bad');
     t0 = performance.now() - at * 1000;
   }
-  clearInterval(tickId); tickId = setInterval(tick, 40); tick();
+  clearInterval(tickId); tickId = setInterval(tick, 40); tick(); winPlan();
 }
 function start() {
   const who = sel.filter(r => riderList.length ? riderList.includes(r) : true);
@@ -878,17 +898,38 @@ document.addEventListener('visibilitychange', () => {
   // 소리는 흐르는데 귀에 안 들리는 아이폰이 있어요. 돌아오면 잠깐 버튼을 보여 줘요
   if (g && tape && mode === 'run' && Date.now() - g.w > 1500 && IOS) window.Daese.toast('삐 소리가 안 들려요?', '', { label: '소리 다시 켜기', ms: 8000, run: () => { if (tape && mode === 'run') tape.play(true).then(ok => { if (!ok && mode === 'run') pause('소리가 안 켜졌어요. 계속을 한 번 더 눌러요.'); }); } });
 });
-// 떠 있는 작은 창 (시험 페이지에서 켠 폰에서만 버튼이 보여요)
-function winBtn() {
-  const W = window.DaeseAway && DaeseAway.Win, on = !!(W && W.on && mode === 'run');
-  $('sWin').hidden = !on;
-  if (on) W.prep((g, w, h) => {
-    const soon = $('sClock').classList.contains('soon');
-    W.card(g, w, h, { top: $('sPh').textContent, num: $('sNum').textContent, sub: $('sSub').textContent, topC: soon ? '#b89900' : '#0b0b0b', numC: soon ? '#b89900' : mode === 'run' ? '#f26a00' : '#0b0b0b' });
+// 떠 있는 작은 창: 시작하면 숫자 영상을 미리 만들고, 버튼을 누르면 다른 앱 위에 떠요
+function winPlan() {
+  const W = window.DaeseAway && DaeseAway.Win; if (!W || !W.can) return;
+  if (W.who === 'sh' && W.st) { winBtn(); return; }   // 멈췄다 이어도 만든 영상은 그대로 써요
+  const o = PRE + 3, d = dist;
+  W.who = 'sh';
+  W.plan({
+    total: T[T.length - 1].t + o + 1, ready: winBtn, pos: () => (mode === 'pause' ? act : now()) + o,
+    look: x => {
+      const t = x - o;
+      if (t < 0) return { top: '준비', num: Math.min(3, Math.ceil(-t)), sub: `${d}m · 첫 삐까지 끝으로 가요`, topC: '#b89900', numC: '#b89900' };
+      const b = doneN(t), s = T[Math.min(b, T.length - 1)], up = s.i === 1 && s.L > 1 && t - T[b - 1].t < 1.6;
+      return { top: up ? `${s.L}단계!` : `${s.L}단계`, num: b, sub: `이번 단계 ${s.i}/${s.n} · ${s.v.toFixed(1)}km/h`, topC: up ? '#b89900' : '#0b0b0b', numC: '#f26a00' };
+    },
+    pause: () => pause(), play: () => { if (mode === 'pause') resume(); }
   });
-  if (W && W.open && (mode === 'idle' || mode === 'done')) setTimeout(() => { if (mode === 'idle' || mode === 'done') W.hide(); }, 4000);
+  winBtn();
 }
-$('sWin').addEventListener('click', async () => { if (!await DaeseAway.Win.show()) DS.toast('작은 창을 못 열었어요. 홈으로 나가도 소리는 이어져요.', 'bad'); });
+function winBtn() {
+  const W = window.DaeseAway && DaeseAway.Win; if (!W || W.who !== 'sh') return;
+  const on = mode === 'run' || mode === 'pause';
+  W.run(mode === 'run');
+  $('sWin').hidden = !on || !W.st;
+  $('sWin').disabled = W.st === 'make';
+  $('sWin').textContent = W.st === 'make' ? '작은 창 준비 중…' : W.open ? '작은 창 닫기' : '작은 창으로 띄우기';
+  if (!on) W.unplan();
+}
+$('sWin').addEventListener('click', async () => {
+  const W = DaeseAway.Win;
+  if (W.open) W.hide(); else if (!await W.show()) W.sorry('홈으로 나가도 소리는 이어져요.');
+  winBtn();
+});
 
 // 새로고침해도 저장 안 한 결과는 그대로 보여요. 뛰는 중에 화면이 닫혔으면 그 자리에서 멈춘 채로 열어요
 {

@@ -159,6 +159,8 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
 /* 아이 화면: 라이더 그림을 누르면 그림이 크게, 숫자는 작게 (다시 누르면 원래대로, 이 기기에 기억) */
 #stage{cursor:pointer;-webkit-tap-highlight-color:transparent}
 main.kid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:11fr 89fr auto;grid-template-areas:"cad pow" "stage stage" "rec rec"}
+@media (max-width:380px){#rec{padding:6px;gap:6px}#rec button{padding:0 11px}}   /* 좁은 폰: 종료 버튼이 화면 밖으로 안 나가게 */
+@media (orientation:landscape) and (max-width:950px){#recstate{display:none}#rec{padding:6px;gap:5px}#clock{font-size:20px}#rec button{padding:0 7px;font-size:13px}}
 #winBtn{position:absolute;right:8px;bottom:8px;z-index:3;min-height:44px}
 #winBtn:not([hidden])~#demoBox{right:96px}
 main.kid #stats,main.kid #graphBox{display:none}
@@ -247,7 +249,7 @@ main.kid .tile b{font-size:clamp(10px,min(22cqh,8cqw),13px)}
 <script src="../daese.js?v=78"></script>
 <script src="../power.js?v=1"></script>
 <script src="fun.js?v=8"></script>
-<script src="../away.js?v=2"></script>
+<script src="../away.js?v=3"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -568,10 +570,10 @@ async function keepAwake() {
 }
 document.addEventListener('visibilitychange', () => { if (wantWake && document.visibilityState === 'visible') keepAwake(); });
 
-// 떠 있는 작은 창 (시험 페이지 away/에서 켠 폰에서만 버튼이 보여요). 떠 있는 동안만 폰이 페이지를 안 재우게 해요
+// 떠 있는 작은 창 (기록하는 동안 버튼이 보여요). 떠 있는 동안만 폰이 페이지를 안 재우게 해요
 const WIN = window.DaeseAway && DaeseAway.Win;
 function winShow() {
-  if (!WIN || !WIN.on) return;
+  if (!WIN || !WIN.can) return;
   $('winBtn').hidden = !S.rec || WIN.open;
   if (S.rec) WIN.prep((g, w, h) => WIN.card(g, w, h, { top: `${$('riderBtn').textContent.trim()} · ${clock(S.elapsed)}`, num: S.power != null ? S.power : '--', sub: `W · ${S.cadLive ? Math.round(S.cadence) : '--'} rpm`, subC: '#0099bf' }), () => { DaeseAway.release(); show(); });
   else if (WIN.open) { WIN.hide(); DaeseAway.release(); }
@@ -579,7 +581,7 @@ function winShow() {
 $('winBtn').addEventListener('click', async e => {
   e.stopPropagation();
   DaeseAway.hold('페달', '기록 중');
-  if (!await WIN.show()) { DaeseAway.release(); DS.toast('작은 창을 못 열었어요', 'bad'); }
+  if (!await WIN.show()) { DaeseAway.release(); WIN.sorry(); }
   winShow();
 });
 
