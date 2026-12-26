@@ -89,7 +89,7 @@ input[type=number]{width:5.5em}
 </main>
 
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=77"></script>
+<script src="../daese.js?v=78"></script>
 <script src="../voice/voice.js?v=1"></script>
 <script>
 'use strict';
@@ -129,13 +129,13 @@ let ctxStale = false;
 function ensureCtx(fresh) {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
-  if (ctx && fresh && (ctxStale || ctx.state === 'interrupted' || ctx.state === 'closed')) {
+  if (ctx && fresh && (ctxStale || (window.Daese && Daese.sound.bad(ctx)) || ctx.state === 'interrupted' || ctx.state === 'closed')) {
     hush(); try { ctx.close(); } catch (e) {}
     ctx = null; master = null;
   }
   if (fresh) ctxStale = false;
   if (!ctx) {
-    ctx = new AC({ latencyHint: 'interactive' });
+    ctx = new AC({ latencyHint: 'interactive' }); if (window.Daese) Daese.sound.watch(ctx);
     master = ctx.createGain(); master.gain.value = S.vol; master.connect(ctx.destination);
     clockWin.length = 0; clockK = null;
   }
@@ -272,7 +272,6 @@ let wake = null;
 async function keepAwake() { try { if (navigator.wakeLock && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) {} }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') { ctxStale = true; if (mode !== 'idle') stop('다른 화면에 다녀와서 멈췄어요'); return; }
-  if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
 });
 
 // ---------- 설정 ----------

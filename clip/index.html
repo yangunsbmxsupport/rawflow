@@ -214,7 +214,7 @@ select{min-height:42px;font:700 17px "Noto Sans KR",sans-serif;background:#ddddd
 </main>
 
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=77"></script>
+<script src="../daese.js?v=78"></script>
 <script src="motion.js?v=20"></script>
 <script src="auto.js?v=20"></script>
 <script src="mp4audio.js?v=20"></script>
@@ -535,7 +535,8 @@ $('sigBtn').addEventListener('click', async () => {
   sigBusy = true; $('sigBtn').disabled = true;
   try {
     DS.sound.on('playback');
-    sigCtx = sigCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (sigCtx && DS.sound.bad(sigCtx)) { try { sigCtx.close(); } catch (e) {} sigCtx = null; }
+    sigCtx = sigCtx || DS.sound.watch(new (window.AudioContext || window.webkitAudioContext)());
     if (sigCtx.state !== 'running') sigCtx.resume().catch(() => {});
     $('sigBtn').textContent = 'Riders ready…';
     await sayReady();

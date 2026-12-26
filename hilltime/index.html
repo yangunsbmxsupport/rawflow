@@ -220,7 +220,7 @@ header{padding-left:8px}
 </div>
 
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=77"></script>
+<script src="../daese.js?v=78"></script>
 <script src="gate-onset.js"></script>
 <script>
 // 카메라 화면은 아래로 내려도 머리말 바로 밑에 붙어 있어요
@@ -497,7 +497,7 @@ ov.addEventListener('pointerdown', e => {
 
 // ---------- 측정 흐름 ----------
 // off → idle → armed(소리 기다림) → run(시계 감) → done → (3초 뒤) armed …
-let readyAt = 0, readyTimer = 0;
+let readyAt = 0, readyTimer = 0, wasRun = 0;   // wasRun: 나갈 때 재고 있던 출발 순간 (벽시계)
 const IDLE = () => S.start === 'voice' ? '준비를 누르고 "준비, 출발"을 외쳐요' : '준비를 누르면 출발 소리를 기다려요';
 let mode = 'off', startPerf = 0, startManual = false, startKind = 'beep', rearmTimer = 0, calOn = false, calSounds = [], calCams = [], calPairs = [];
 window.dsBusy = () => mode === 'armed' || mode === 'run';
@@ -763,7 +763,7 @@ $('runs').addEventListener('click', async e => {
 });
 
 // ---------- 켜기 ----------
-let wake = null;
+let wake = null, micTracks = null;
 async function keepAwake() { try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
 async function start() {
   $('startErr').textContent = '';
@@ -772,13 +772,14 @@ async function start() {
   try {
     // 소리 장치는 버튼을 누른 순간에 만들어야 아이폰에서 켜져요
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (!ctx && AC) { ctx = new AC({ latencyHint: 'interactive' }); ctx.resume(); }
+    if (ctx && DS.sound.bad(ctx)) { try { ctx.close(); } catch (e) {} ctx = null; }
+    if (!ctx && AC) { ctx = DS.sound.watch(new AC({ latencyHint: 'interactive' })); ctx.resume(); }
     const stream = await openCamera();
     const vt = stream.getVideoTracks(), at = stream.getAudioTracks();
     camStream = new MediaStream(vt);
     video.srcObject = camStream;
     await video.play().catch(() => {});
-    if (at.length) await startAudio(new MediaStream(at));
+    if (at.length) await startAudio(micTracks = new MediaStream(at));
     try { const st = vt[0].getSettings(); if (st.frameRate) fps = Math.round(st.frameRate); } catch (e) {}
     resetDetect();
     startLoop();
@@ -795,7 +796,8 @@ async function start() {
 }
 $('startBtn').addEventListener('click', start);
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') return;
+  if (document.visibilityState !== 'visible') { wasRun = mode === 'run' ? Date.now() + startPerf - performance.now() : 0; return; }
+  if (camStream) resetDetect();
   if (camStream && camStream.getVideoTracks().some(t => t.readyState === 'ended')) {
     // 다른 앱에 다녀오면 아이폰은 카메라를 꺼요. 다시 켜 주세요.
     stopTracks(camStream); camStream = null;
@@ -803,9 +805,18 @@ document.addEventListener('visibilitychange', () => {
     $('start').hidden = false; setMode('off');
     $('state').textContent = '카메라가 꺼졌어요. 다시 켜 주세요';
   } else {
-    if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+    // 소리 장치가 서 있으면 출발 소리를 못 들어요. 살려 보고, 안 되면 다시 켜게 해요
+    if (ctx && camStream) { const s = camStream; DS.sound.revive(ctx).then(ok => {
+      if (ok || camStream !== s) return;
+      stopTracks(camStream); camStream = null; stopTracks(micTracks); micTracks = null;
+      try { ctx.close(); } catch (e) {} ctx = null; node = null; fallbackDet = null;
+      $('start').hidden = false; setMode('off'); $('state').textContent = '마이크가 멈췄어요. 다시 켜 주세요';
+    }); }
     if (camStream) keepAwake();
+    // 나가 있는 동안 지나갔는지 몰라요. 틀린 시간이 저장되지 않게 이번 건 안 재요
+    if (wasRun && mode === 'run' && Date.now() - wasRun >= S.minRun * 1000) setMode('idle', '다른 화면에 다녀와서 이번 건 안 재요. 준비를 다시 눌러요');
   }
+  wasRun = 0;
 });
 
 // ---------- 설정 창 ----------
