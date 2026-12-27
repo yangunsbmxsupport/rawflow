@@ -7,6 +7,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="RAW FLOW RACING">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* 안드로이드 폰도 아이폰(폭 402)과 같은 줄·칸·글씨로 보이게 해요. 폰마다 화면 폭(360~412)과 '글자 크기' 설정이 달라 화면이 달라지던 것을 막아요. 패드·펼친 폴드·노트북·아이폰은 그대로 (2026-12-27) */(function(){if(!/Android/.test(navigator.userAgent)||window.top!==window)return;var d=document,e=d.documentElement,m=d.querySelector('meta[name="viewport"]'),D=m.content,B=402,K='',x=d.createElement('meta');e.classList.add('and');x.name='text-scale';x.content='scale';d.head.appendChild(x);function set(n,i){m.content='width='+n+(i?', initial-scale='+i:'')+', viewport-fit=cover';return e.clientWidth}function fit(){var s=Math.min(screen.width,screen.height),k=screen.width+'x'+screen.height+'/'+window.outerWidth,a,z,r,W,N;if(k===K)return;K=k;m.content=D;e.style.touchAction='';if(!(s>0&&s<600))return;a=window.innerWidth;z=B/set(B);r=a*z/s;if(Math.abs(r-1)<.04)r=1;W=Math.round(B*r);N=Math.round(W*z);if(Math.abs(set(N,Math.ceil(a*z/N*1e4)/1e4)-W)>3){m.content=D;return}e.style.touchAction='manipulation'}try{fit()}catch(g){m.content=D}addEventListener('resize',function(){try{fit()}catch(g){m.content=D}})})();</script>
 <title>RAW FLOW 사용법</title>
 <meta name="claude:search" content="RAW FLOW 사용법: RAW FLOW RACING BMX 훈련 도구 페이지예요.">
 <meta name="theme-color" content="#f26a00">
@@ -14,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
-html{word-break:keep-all;overflow-wrap:break-word}
+html{word-break:keep-all;overflow-wrap:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root{color-scheme:light;--tile:#f3f3f3;--ink:#0b0b0b;--dim:#595959;--acc:#f26a00;--num:"Barlow Condensed","Noto Sans KR",sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:#ffffff;color:var(--ink);font:15px/1.5 "Noto Sans KR",system-ui,-apple-system,sans-serif}
@@ -205,7 +206,7 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
 .scr .hc b{font:400 12px "Black Han Sans",sans-serif}
 .scr .hg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .scr .hbox{display:flex;flex-direction:column;gap:4px;align-self:stretch;padding:5px;border:1px solid #d9d9d9;border-radius:10px}
-.scr .hh{font:400 11px "Black Han Sans",sans-serif}
+.scr .hh{font:400 11px "Black Han Sans","Noto Sans KR",sans-serif}
 .scr .hp{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .scr .hp.h3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .scr .hp.h3 .hc{flex-direction:column;gap:3px;padding:5px 2px;text-align:center}
@@ -262,7 +263,7 @@ main{max-width:980px;margin:0 auto;padding:14px 14px 50px}
  </div>
 </main>
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=77"></script>
+<script src="../daese.js?v=79"></script>
 <script src="videos.js"></script>
 <script>
 {
@@ -286,11 +287,11 @@ const mockU = t => [...t].reduce((n, c) => n + (/[가-힣]/.test(c) ? 1 : c === 
 const mockLogo = Daese.team.logoLeft && Daese.team.logo ? Daese.team.url(Daese.team.logo) : '';
 const mockFs = () => Math.min(34, Math.round((mockSm || mockLogo ? 138 : 180) / Math.max(1, mockU(mockBig) + mockU(mockSm) * .38 + (mockLogo ? 1.2 : 0))));
 const mockTitle = () => (mockLogo ? `<img src="${mockLogo}" alt="" style="height:1.12em;width:auto;vertical-align:-.2em;margin-right:.1em">` : '') + mockBig + (mockSm ? `<small style="font-size:.38em;letter-spacing:.06em;margin-left:.14em">${mockSm}</small>` : '');
-const homeScr = me => `<div class="bd home"><div class="row" style="align-items:flex-end"><div style="min-width:0"><h1 style="font-size:${mockFs()}px;white-space:nowrap">${mockTitle()}</h1><div class="dim" style="font-size:9px">${Daese.team.subtitle}</div></div><span style="margin-left:auto;align-self:flex-start;white-space:nowrap;border:1px solid #aaaaaa;border-radius:99px;color:#0b0b0b;padding:2px 6px;font:700 8px/1.2 sans-serif">? 사용법 보기</span></div>
+const homeScr = me => `<div class="bd home"><div class="row" style="align-items:flex-end"><div style="min-width:0"><h1 style="font-size:${mockFs()}px;white-space:nowrap">${mockTitle()}</h1><div class="dim" style="font-size:9px">${Daese.team.subtitle}</div></div><span style="margin-left:auto;align-self:flex-start;white-space:nowrap;border:1px solid #aaaaaa;border-radius:99px;color:#0b0b0b;padding:2px 6px;font:700 8px/1.2 'Noto Sans KR',sans-serif">? 사용법 보기</span></div>
  <div class="row" style="align-items:center;gap:4px"><span class="dim" style="font-size:8px">우리 아이</span>${me ? `<span class="me set">${me}</span><span class="me" style="border-style:dashed;color:#595959">+ 아이</span>` : `<span class="me" id="me" style="border-color:#aaaaaa;color:#0b0b0b">+ 내 이니셜</span>`}</div>
  <div class="hbox"><div class="hh">훈련 도구</div><div class="hg">${[['meter', '페달'], ['hilltime', '스타트힐'], ['gate', '게이트'], ['laptime', '랩타임'], ['form', '자세'], ['weight', '웨이트'], ['meter', '단체 화면'], ['randomgate', '랜덤게이트'], ['interval', '엔진']].map(([i, t]) => `<div class="hc" id="h${t.replace(' ', '')}"><span class="ic">${MK(i)}</span><b>${t}</b></div>`).join('')}</div>
 </div>
- <div class="hbox"><div class="hh">보드 <span class="dim" style="font:400 8px sans-serif">도구로 잰 건 저절로 모여요</span></div><div class="hp h3"><div class="hc hb" id="h훈련기록"><span class="ic">${MK('board')}</span><b>훈련 기록</b></div><div class="hc"><span class="ic">${MK('report')}</span><b>리포트</b></div><div class="hc"><span class="ic">${MK('race')}</span><b>경기 실적</b></div></div></div></div>`;
+ <div class="hbox"><div class="hh">보드 <span class="dim" style="font:400 8px 'Noto Sans KR',sans-serif">도구로 잰 건 저절로 모여요</span></div><div class="hp h3"><div class="hc hb" id="h훈련기록"><span class="ic">${MK('board')}</span><b>훈련 기록</b></div><div class="hc"><span class="ic">${MK('report')}</span><b>리포트</b></div><div class="hc"><span class="ic">${MK('race')}</span><b>경기 실적</b></div></div></div></div>`;
 const pickPop = (code, list, on, typed, pf) => `<div class="shade"></div><div class="pop"><h3>이 기기로 누가 타나요?</h3>
  ${list ? `<div class="dim" style="font-size:9px">이니셜을 누르고 확인을 눌러요.</div>${chips(on)}${on ? `<div class="bx" id="prof"><h4>몸무게·자전거 <span class="dim">${on} · ${pf ? '3칸 채움' : '비어 있음'}</span></h4>${pf ? `<div class="row">${fld('무게', '32 kg')}${fld('톱니', '40·16')}</div>` : ''}</div>` : ''}` : `<div class="dim" style="font-size:9px">팀이 같이 쓰는 코드예요. 한 번만 넣으면 돼요.</div><div class="dim">팀 코드</div>${fld('', `<span id="codeV"${typed ? ' class="typed"' : ''}>${code}</span>`, 'code')}`}
  <div class="row" style="justify-content:flex-end"><span class="bt" style="flex:none">닫기</span><span class="bt go" id="ok" style="flex:none">${list ? '확인' : '다음'}</span></div></div>`;
