@@ -101,6 +101,7 @@ h2{margin:0;font-size:17px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .sensor{display:flex;align-items:center;gap:10px;background:#dbdbdb;border-radius:12px;padding:10px;margin-top:8px}
 .sensor div{flex:1}
+.sbtn{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .sensor strong{display:block;overflow-wrap:anywhere}
 .sensor small{color:var(--dim);font-size:13px}
 .note{font-size:14px;color:var(--dim);margin:6px 0 0}
@@ -366,10 +367,12 @@ function setupBanner() {
 
 function addDevice(device) {
   let s = sensors.get(device.id);
+  // 오래 쉬어 크롬이 잊은 센서를 목록에서 다시 고르면 새 기기로 바꿔 끼워요 (예전 것으로는 안 붙어요)
+  if (s && s.device !== device) { s.device = device; s.far = false; s.watching = false; s.tries = 0; device.addEventListener('gattserverdisconnected', () => { if (s.device === device) onDrop(s); }); }
   if (s) return s;
   s = { device, name: device.name || '이름 없는 센서', hasCSC: false, state: 'idle', battery: null, want: false, busy: false, timer: 0 };
   sensors.set(device.id, s);
-  device.addEventListener('gattserverdisconnected', () => onDrop(s));
+  device.addEventListener('gattserverdisconnected', () => { if (s.device === device) onDrop(s); });
   return s;
 }
 
@@ -419,22 +422,44 @@ async function pick(mode) {
   }
   const s = addDevice(device);
   s.want = true; saveWanted();
-  link(s);
+  if (s.busy) s.rush = true;   // 멈춘 예전 시도가 끝나면 바로 새 기기로 붙여요
+  else { clearTimeout(s.timer); link(s); }
 }
 
+// 붙이기 10초, 붙은 뒤 신호 찾기 8초를 넘기면 끊고 다시 해요 (신호 찾기에서 멈추면 연결을 눌러야만 풀렸어요, 12-27 맥북 시험)
+const lim = (p, ms) => { let t = 0; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(Object.assign(new Error('timeout'), { slow: true })), ms); })]).finally(() => clearTimeout(t)); };
+// 크롬은 몇 분 동안 안 보인 센서를 잊어요. 그때는 저절로 못 붙고 목록에서 한 번 다시 골라야 해요
+const isFar = e => !!(e && /range|no longer|unknown device|not found/i.test(String(e.message || '')) && e.name !== 'NotFoundError');
+function watchAd(s) {
+  const d = s.device;
+  if (!d.watchAdvertisements || d.watchingAdvertisements) return;
+  if (!s.watching) { s.watching = true; d.addEventListener('advertisementreceived', () => { if (s.want && s.state !== 'connected' && !s.busy) { clearTimeout(s.timer); s.tries = 0; link(s); } }); }
+  d.watchAdvertisements().catch(() => {});
+}
 async function link(s) {
   if (s.busy) return;
   s.busy = true; clearTimeout(s.timer);
   s.state = 'connecting'; render();
-  let to = 0;
+  const my = s.att = {};   // 늦게 끝난 예전 시도가 받는 곳을 걸지 않게
   // 다시 붙을 때 받는 곳을 두 번 걸지 않게 전 것을 떼요
   (s.subs || []).forEach(([ch, fn]) => { try { ch.removeEventListener('characteristicvaluechanged', fn); } catch (e) {} }); s.subs = [];
-  const on = (ch, fn) => { ch.addEventListener('characteristicvaluechanged', fn); s.subs.push([ch, fn]); };
+  const on = (ch, fn) => { if (s.att !== my) throw new Error('old'); ch.addEventListener('characteristicvaluechanged', fn); s.subs.push([ch, fn]); };
+  let up = false;
   try {
-    // 한 번 20초 넘게 답이 없으면 끊고 다시 해요 (맥·아이폰은 센서가 깨어날 때까지 기다려 주고, 윈도우·안드로이드는 금방 실패해요)
-    const server = await Promise.race([s.device.gatt.connect(), new Promise((_, no) => { to = setTimeout(() => no(Object.assign(new Error('timeout'), { slow: true })), 20000); })]);
-    clearTimeout(to);
+    const server = await lim(s.device.gatt.connect(), 10000);
+    s.far = false; up = true;
     if (!s.want) { try { s.device.gatt.disconnect(); } catch (x) {} throw new Error('stop'); }   // 기다리는 사이 취소했으면 붙이지 않아요
+    await lim(setupFor(s, server, on, my), 8000);
+  } catch (e) {
+    if (!up && s.ever && isFar(e)) s.far = true;
+    if (e && e.slow) { try { s.device.gatt.disconnect(); } catch (x) {} }
+    s.state = 'idle';
+    // 잠든 센서는 깨울 때까지 0.5·1·1.5·2초 간격으로 계속 다시 붙여요. 화면을 안 보는 동안은 쉬었다가 다시 보면 바로 해요
+    if (s.want) { s.state = 'connecting'; s.tries = (s.tries || 0) + 1; const ms = s.rush ? 100 : [500, 1000, 1500, 2000][Math.min(s.tries - 1, 3)]; if (document.visibilityState !== 'hidden') s.timer = setTimeout(() => link(s), ms); }
+  }
+  s.rush = false; s.busy = false; render();
+}
+async function setupFor(s, server, on, my) {
     let any = false;
     // 파워미터가 있으면 그 신호 하나로 파워·케이던스를 다 받고, 케이던스 신호는 따로 안 받아요 (블루투스 부담 줄이기)
     try {
@@ -460,17 +485,10 @@ async function link(s) {
       if (ch.properties.notify) { on(ch, e => { const b = toDV(e.target && e.target.value || ch.value); if (b && b.byteLength) { s.battery = b.getUint8(0); render(); } }); await ch.startNotifications(); }
     } catch (e) {}
     // 붙은 채로 신호를 못 찾았고 한 번도 붙은 적이 없을 때만 다른 기기라고 봐요 (찾는 사이 끊긴 건 다시 해요)
+    if (s.att !== my) throw new Error('old');   // 시간이 넘은 예전 시도는 아무것도 안 바꿔요
     if (!any && s.device.gatt.connected && !s.ever) { s.state = 'idle'; s.want = false; saveWanted(); s.device.gatt.disconnect(); warn('이 기기에서 파워·케이던스·속도 신호를 찾지 못했어요. 다른 기기를 골라 주세요.'); }
     else if (!any) throw new Error('lost');
     else { s.state = s.device.gatt.connected ? 'connected' : 'idle'; if (s.state === 'connected') { s.ever = true; s.tries = 0; warn(''); } else throw new Error('lost'); }
-  } catch (e) {
-    clearTimeout(to);
-    if (e && e.slow) { try { s.device.gatt.disconnect(); } catch (x) {} }
-    s.state = 'idle';
-    // 잠든 센서는 깨울 때까지 1·2·3·5초 간격으로 계속 다시 붙여요. 화면을 안 보는 동안은 쉬었다가 다시 보면 바로 해요
-    if (s.want) { s.state = 'connecting'; s.tries = (s.tries || 0) + 1; if (document.visibilityState !== 'hidden') s.timer = setTimeout(() => link(s), [1000, 2000, 3000, 5000][Math.min(s.tries - 1, 3)]); }
-  }
-  s.busy = false; render();
 }
 
 function onDrop(s) {
@@ -478,7 +496,7 @@ function onDrop(s) {
   crankCSC.delete(s.device.id); wheels.delete(s.device.id); pms.delete(s.device.id); s.vc = null;
   s.kind = '';
   if (s.busy) { render(); return; }   // 붙이는 중에 끊긴 거면 그 시도가 알아서 다시 해요
-  if (s.want) { s.state = 'connecting'; s.ever = true; s.tries = 0; clearTimeout(s.timer); s.timer = setTimeout(() => link(s), 1500); }
+  if (s.want) { s.state = 'connecting'; s.ever = true; s.tries = 0; clearTimeout(s.timer); watchAd(s); s.timer = setTimeout(() => link(s), 500); }
   else s.state = 'idle';
   render();
 }
@@ -501,6 +519,14 @@ function letGo() {
 try { if ('BroadcastChannel' in window) new BroadcastChannel(window.Daese.team.ns('daese-bt')).onmessage = e => { if (e.data && e.data.t === 'take') letGo(); }; } catch (e) {}
 window.addEventListener('storage', e => { if (e.key === 'bmxpc_take') letGo(); });
 
+// 지금 연결: 하던 시도가 멈춰 있으면 끊고 바로 다시 붙여요 (목록·페어링 없이)
+function relinkNow(id) {
+  const s = sensors.get(id); if (!s) return;
+  s.want = true; s.tries = 0; keepAwake();
+  if (s.busy) { s.rush = true; try { s.device.gatt.disconnect(); } catch (e) {} }
+  else { clearTimeout(s.timer); link(s); }
+  render();
+}
 function toggle(id) {
   const s = sensors.get(id); if (!s) return;
   if (s.state === 'connected' || s.state === 'connecting') {
@@ -707,15 +733,19 @@ function render() {
   $('sensors').innerHTML = list.map(s => {
     const parts = [s.kind ? (s.hasCP ? s.kind : s.kind + ' 센서') : '센서'];
     if (s.state === 'connected') parts.push(s.ok ? '연결됨 ✓' : '연결됨 · 페달을 돌려 보세요');
-    else if (s.state === 'connecting' && s.ever) parts.push('잠깐 끊김 · 페달을 돌리면 다시 붙어요');
+    else if (s.state === 'connecting' && s.ever) parts.push(s.far ? '오래 쉬어서 크롬이 센서를 잊었어요 · 페달을 돌리고 다시 찾기' : '잠깐 끊김 · 페달을 돌리면 다시 붙어요');
     if (s.battery != null) parts.push('배터리 ' + s.battery + '%');
     const btn = s.state === 'connected' ? '<button data-id="ID">끊기</button>'
+      : s.state === 'connecting' && s.ever ? (s.far ? '<button class="go" data-find="1">다시 찾기</button>' : '<button data-id="ID" data-now="1">지금 연결</button>') + '<button data-id="ID">취소</button>'
       : s.state === 'connecting' ? '<button data-id="ID">연결 중… (취소)</button>'
       : '<button class="go" data-id="ID">연결</button>';
-    return `<div class="sensor"><div><strong>${esc(s.name)}</strong><small>${parts.join(' · ')}</small>${s.hasCP ? `<small data-raw="${esc(s.device.id)}" style="display:block"></small>` : ''}</div>${btn.replace('ID', esc(s.device.id))}</div>`;
+    return `<div class="sensor"><div><strong>${esc(s.name)}</strong><small>${parts.join(' · ')}</small>${s.hasCP ? `<small data-raw="${esc(s.device.id)}" style="display:block"></small>` : ''}</div><span class="sbtn">${btn.replaceAll('ID', esc(s.device.id))}</span></div>`;
   }).join('');
 }
-$('sensors').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) toggle(b.dataset.id); });
+$('sensors').addEventListener('click', e => {
+  const b = e.target.closest('button[data-id], button[data-find]'); if (!b) return;
+  if (b.dataset.find) pick(); else if (b.dataset.now) relinkNow(b.dataset.id); else toggle(b.dataset.id);
+});
 
 // ---------- 그래프 ----------
 const gc = $('graph'), gx = gc.getContext('2d');
