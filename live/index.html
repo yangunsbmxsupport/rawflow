@@ -145,7 +145,7 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
 <script src="../daese.js?v=78"></script>
 <script src="../live.js?v=3"></script>
 <script src="../power.js?v=1"></script>
-<script src="sensors.js?v=12"></script>
+<script src="sensors.js?v=13"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -272,7 +272,7 @@ function draw() {
 // ---------- 시작·종료 (아이들 모두 한꺼번에) ----------
 // 이 기기에 붙인 센서는 아이마다 기록장에 저장해요. 자기 폰으로 들어온 아이는 받은 값으로 여기서 리포트만 보여 주고, 저장은 그 아이 폰이 해요
 const RUN_KEY = 'daese_ride_live';
-let run = null, sen = { lanes: 0, on: 0, slow: [], sleep: [] };   // run: { sec, far: 이니셜 -> 받은 값으로 쌓은 기록 }
+let run = null, sen = { lanes: 0, on: 0, slow: [], sleep: [], far: [] };   // run: { sec, far: 이니셜 -> 받은 값으로 쌓은 기록 }
 window.dsBusy = () => !!run;
 function runTick(dt) {
   if (!run) return;
@@ -289,7 +289,7 @@ function drawRun() {
   $('runClock').textContent = clock(run ? run.sec : 0);
   const b = $('runBtn'); b.textContent = run ? '종료' : '시작'; b.className = run ? '' : 'go';
   const i = $('runInfo'); i.className = sen.slow.length ? 'warn' : '';
-  i.textContent = sen.slow.length ? `센서 신호 늦음: ${sen.slow.join(', ')}` : run ? '기록 중' : sen.sleep && sen.sleep.length ? `센서 잠듦: ${sen.sleep.join(', ')} · 페달을 돌리면 다시 붙어요` : sen.lanes ? `이 기기 센서 ${sen.on}개 연결됨` : '';
+  i.textContent = sen.slow.length ? `센서 신호 늦음: ${sen.slow.join(', ')}` : sen.far && sen.far.length ? `센서 다시 찾기: ${sen.far.join(', ')} · 센서 붙이기에서 다시 찾기를 눌러요` : run ? '기록 중' : sen.sleep && sen.sleep.length ? `센서 잠듦: ${sen.sleep.join(', ')} · 페달을 돌리면 다시 붙어요` : sen.lanes ? `이 기기 센서 ${sen.on}개 연결됨` : '';
 }
 $('runBtn').onclick = async () => {
   if (frozen || PR.open()) return;
