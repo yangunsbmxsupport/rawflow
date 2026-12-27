@@ -987,7 +987,11 @@
       + 'html header .desc{color:#656565;opacity:1}'
       + 'html header .tic{filter:invert(1);opacity:.9}'
       + 'html header a.home,html header button{background:#efefef;color:#0b0b0b;border:1px solid #cccccc}'
-      + 'html header a.home:hover,html header button:hover{border-color:#aaaaaa}';
+      + 'html header a.home:hover,html header button:hover{border-color:#aaaaaa}'
+      // 안드로이드 폰(html.and)의 고르기 칸·네모 체크도 아이폰과 비슷한 모양으로 (2026-12-27)
+      + 'html.and select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 12 12\' fill=\'none\' stroke=\'rgb(89,89,89)\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpath d=\'M2.5 4.5 6 8l3.5-3.5\'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 9px center!important;background-size:12px!important;padding-right:27px!important}'
+      + 'html.and input[type=checkbox]{-webkit-appearance:none;appearance:none;border:1.5px solid #999999;border-radius:7px;background:#efefef center/72% no-repeat}'
+      + 'html.and input[type=checkbox]:checked{border-color:transparent;background-color:var(--acc,#f26a00);background-image:url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 12 12\' fill=\'none\' stroke=\'%23fff\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3E%3Cpath d=\'M2.5 6.3 5 8.8l4.7-5.4\'/%3E%3C/svg%3E")}';
     (document.head || document.documentElement).appendChild(st);
   } catch (e) {}
   // 아이폰 사파리는 빈 곳을 두 번 톡톡 누르면 위 설정이 있어도 확대될 때가 있어요.
