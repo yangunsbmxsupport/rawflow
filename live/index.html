@@ -7,6 +7,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="RAW FLOW RACING">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* 안드로이드 폰도 아이폰(폭 402)과 같은 줄·칸·글씨로 보이게 해요. 폰마다 화면 폭(360~412)과 '글자 크기' 설정이 달라 화면이 달라지던 것을 막아요. 패드·펼친 폴드·노트북·아이폰은 그대로 (2026-12-27) */(function(){if(!/Android/.test(navigator.userAgent)||window.top!==window)return;var d=document,e=d.documentElement,m=d.querySelector('meta[name="viewport"]'),D=m.content,B=402,K='',x=d.createElement('meta');e.classList.add('and');x.name='text-scale';x.content='scale';d.head.appendChild(x);function set(n,i){m.content='width='+n+(i?', initial-scale='+i:'')+', viewport-fit=cover';return e.clientWidth}function fit(){var s=Math.min(screen.width,screen.height),k=screen.width+'x'+screen.height+'/'+window.outerWidth,a,z,r,W,N;if(k===K)return;K=k;m.content=D;e.style.touchAction='';if(!(s>0&&s<600))return;a=window.innerWidth;z=B/set(B);r=a*z/s;if(Math.abs(r-1)<.04)r=1;W=Math.round(B*r);N=Math.round(W*z);if(Math.abs(set(N,Math.ceil(a*z/N*1e4)/1e4)-W)>3){m.content=D;return}e.style.touchAction='manipulation'}try{fit()}catch(g){m.content=D}addEventListener('resize',function(){try{fit()}catch(g){m.content=D}})})();</script>
 <title>RAW FLOW 단체 화면 · 실시간 페달</title>
 <meta name="claude:search" content="RAW FLOW 단체 화면 · 실시간 페달: RAW FLOW RACING BMX 훈련 도구 페이지예요.">
 <meta name="theme-color" content="#ffffff">
@@ -14,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
-html{word-break:keep-all;overflow-wrap:break-word}
+html{word-break:keep-all;overflow-wrap:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root{color-scheme:light;--bg:#ffffff;--tile:#f3f3f3;--ink:#0b0b0b;--dim:#595959;--acc:#f26a00;--cad:#0099bf;--fire:#d63d00;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0;min-height:0}
 html,body{height:100%;margin:0}
@@ -142,10 +143,10 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
  </form>
 </div>
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=77"></script>
+<script src="../daese.js?v=79"></script>
 <script src="../live.js?v=3"></script>
 <script src="../power.js?v=1"></script>
-<script src="sensors.js?v=12"></script>
+<script src="sensors.js?v=13"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -272,7 +273,7 @@ function draw() {
 // ---------- 시작·종료 (아이들 모두 한꺼번에) ----------
 // 이 기기에 붙인 센서는 아이마다 기록장에 저장해요. 자기 폰으로 들어온 아이는 받은 값으로 여기서 리포트만 보여 주고, 저장은 그 아이 폰이 해요
 const RUN_KEY = 'daese_ride_live';
-let run = null, sen = { lanes: 0, on: 0, slow: [], sleep: [] };   // run: { sec, far: 이니셜 -> 받은 값으로 쌓은 기록 }
+let run = null, sen = { lanes: 0, on: 0, slow: [], sleep: [], far: [] };   // run: { sec, far: 이니셜 -> 받은 값으로 쌓은 기록 }
 window.dsBusy = () => !!run;
 function runTick(dt) {
   if (!run) return;
@@ -289,7 +290,7 @@ function drawRun() {
   $('runClock').textContent = clock(run ? run.sec : 0);
   const b = $('runBtn'); b.textContent = run ? '종료' : '시작'; b.className = run ? '' : 'go';
   const i = $('runInfo'); i.className = sen.slow.length ? 'warn' : '';
-  i.textContent = sen.slow.length ? `센서 신호 늦음: ${sen.slow.join(', ')}` : run ? '기록 중' : sen.sleep && sen.sleep.length ? `센서 잠듦: ${sen.sleep.join(', ')} · 페달을 돌리면 다시 붙어요` : sen.lanes ? `이 기기 센서 ${sen.on}개 연결됨` : '';
+  i.textContent = sen.slow.length ? `센서 신호 늦음: ${sen.slow.join(', ')}` : sen.far && sen.far.length ? `센서 다시 찾기: ${sen.far.join(', ')} · 센서 붙이기에서 다시 찾기를 눌러요` : run ? '기록 중' : sen.sleep && sen.sleep.length ? `센서 잠듦: ${sen.sleep.join(', ')} · 페달을 돌리면 다시 붙어요` : sen.lanes ? `이 기기 센서 ${sen.on}개 연결됨` : '';
 }
 $('runBtn').onclick = async () => {
   if (frozen || PR.open()) return;
