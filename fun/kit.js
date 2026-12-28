@@ -59,8 +59,10 @@
   let ac = null;
   F.beep = function (freq, dur, vol) {
     try {
-      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-      if (ac.state === 'suspended') ac.resume();
+      const S = window.Daese && Daese.sound;
+      if (ac && S && S.bad(ac)) { try { ac.close(); } catch (e) {} ac = null; }   // 다른 앱에 다녀오면 새로 만들어요
+      if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); if (S) S.watch(ac); }
+      if (ac.state !== 'running') ac.resume().catch(() => {});
       const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
       o.frequency.value = freq || 880; o.type = 'square';
       g.gain.setValueAtTime(vol || 0.08, t); g.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.12));
