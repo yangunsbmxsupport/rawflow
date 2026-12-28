@@ -7,6 +7,7 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="RAW FLOW RACING">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* 안드로이드 폰도 아이폰(폭 402)과 같은 줄·칸·글씨로 보이게 해요. 폰마다 화면 폭(360~412)과 '글자 크기' 설정이 달라 화면이 달라지던 것을 막아요. 패드·펼친 폴드·노트북·아이폰은 그대로 (2026-12-27) */(function(){if(!/Android/.test(navigator.userAgent)||window.top!==window)return;var d=document,e=d.documentElement,m=d.querySelector('meta[name="viewport"]'),D=m.content,B=402,K='',x=d.createElement('meta');e.classList.add('and');x.name='text-scale';x.content='scale';d.head.appendChild(x);function set(n,i){m.content='width='+n+(i?', initial-scale='+i:'')+', viewport-fit=cover';return e.clientWidth}function fit(){var s=Math.min(screen.width,screen.height),k=screen.width+'x'+screen.height+'/'+window.outerWidth,a,z,r,W,N;if(k===K)return;K=k;m.content=D;e.style.touchAction='';if(!(s>0&&s<600))return;a=window.innerWidth;z=B/set(B);r=a*z/s;if(Math.abs(r-1)<.04)r=1;W=Math.round(B*r);N=Math.round(W*z);if(Math.abs(set(N,Math.ceil(a*z/N*1e4)/1e4)-W)>3){m.content=D;return}e.style.touchAction='manipulation'}try{fit()}catch(g){m.content=D}addEventListener('resize',function(){try{fit()}catch(g){m.content=D}})})();</script>
 <title>RAW FLOW 보드 · 팀 기록판</title>
 <meta name="claude:search" content="RAW FLOW 보드 · 팀 기록판: RAW FLOW RACING BMX 훈련 도구 페이지예요.">
 <meta name="theme-color" content="#ffffff">
@@ -16,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
-html{word-break:keep-all;overflow-wrap:break-word}
+html{word-break:keep-all;overflow-wrap:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root{color-scheme:light;--bg:#ffffff;--tile:#f3f3f3;--line:#d5d5d5;--ink:#0b0b0b;--dim:#595959;--acc:#f26a00;--me:#0099bf;--adult:#4300cc;--coach:#15803d;--bad:#d63d00;--num:"Barlow Condensed","Noto Sans KR",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 /* hidden 붙은 칸은 class에 display가 있어도 꼭 숨겨요 (빈 리포트 칸이 보이던 문제) */
@@ -380,7 +381,7 @@ header button.busy{opacity:1;animation:dsPulse 1.2s ease-in-out infinite}
  </div>
 </div>
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=78"></script>
+<script src="../daese.js?v=80"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -1835,7 +1836,10 @@ $('more').addEventListener('click', () => { V.shown += 50; drawTable(); });
 $('reload').addEventListener('click', () => V.demo ? useApps(demoData()) : load());
 function meLabel() { const r = D.rider(); $('me').textContent = r || '내 이니셜'; $('me').toggleAttribute('data-ad', !!(r && D.isAdult && D.isAdult(r))); $('me').toggleAttribute('data-co', !!(r && D.isCoach && D.isCoach(r))); }
 $('me').addEventListener('click', async () => { await D.pick({ title: '내 이니셜' }); meLabel(); if (V.apps.length) drawAll(); else load(); });
-let rt = 0; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => V.apps.length && V.app !== RES && (drawChart(), drawRing()), 120); });
+let rt = 0; const redrawCv = () => { clearTimeout(rt); rt = setTimeout(() => V.apps.length && V.app !== RES && (drawChart(), drawRing()), 120); };
+window.addEventListener('resize', redrawCv);
+// 글씨체가 그래프보다 늦게 오면(느린 폰) 그래프 글씨가 다른 모양으로 남아서, 글씨체가 오면 한 번 더 그려요 (2026-12-27)
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', redrawCv);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && D.configured && D.code() && !V.demo) load(); });
 
 // ---------- 오늘 훈련 요약 이미지 (단톡방 공유용) ----------

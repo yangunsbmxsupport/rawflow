@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <link rel="icon" href="../icons/dmark-64.png" type="image/png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>/* 안드로이드 폰도 아이폰(폭 402)과 같은 줄·칸·글씨로 보이게 해요. 폰마다 화면 폭(360~412)과 '글자 크기' 설정이 달라 화면이 달라지던 것을 막아요. 패드·펼친 폴드·노트북·아이폰은 그대로 (2026-12-27) */(function(){if(!/Android/.test(navigator.userAgent)||window.top!==window)return;var d=document,e=d.documentElement,m=d.querySelector('meta[name="viewport"]'),D=m.content,B=402,K='',x=d.createElement('meta');e.classList.add('and');x.name='text-scale';x.content='scale';d.head.appendChild(x);function set(n,i){m.content='width='+n+(i?', initial-scale='+i:'')+', viewport-fit=cover';return e.clientWidth}function fit(){var s=Math.min(screen.width,screen.height),k=screen.width+'x'+screen.height+'/'+window.outerWidth,a,z,r,W,N;if(k===K)return;K=k;m.content=D;e.style.touchAction='';if(!(s>0&&s<600))return;a=window.innerWidth;z=B/set(B);r=a*z/s;if(Math.abs(r-1)<.04)r=1;W=Math.round(B*r);N=Math.round(W*z);if(Math.abs(set(N,Math.ceil(a*z/N*1e4)/1e4)-W)>3){m.content=D;return}e.style.touchAction='manipulation'}try{fit()}catch(g){m.content=D}addEventListener('resize',function(){try{fit()}catch(g){m.content=D}})})();</script>
 <meta name="robots" content="noindex">
 <title>홈으로 나가기 시험</title>
 <meta name="theme-color" content="#ffffff">
 <style>
 /* 홈으로 나가기 시험 — 첫 화면·사용법에는 없는 시험용 페이지예요. 기록장에 아무것도 저장하지 않아요.
    홈으로 나가 있는 동안 이 폰이 소리·화면 계산·작은 창을 얼마나 이어 주는지 봐요. */
-html{word-break:keep-all;overflow-wrap:break-word}
+html{word-break:keep-all;overflow-wrap:break-word;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root{color-scheme:light;--bg:#ffffff;--tile:#f3f3f3;--ink:#0b0b0b;--dim:#595959;--acc:#f26a00;--me:#0099bf;--bad:#d63d00}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -77,7 +78,7 @@ td.slow{color:var(--acc);font-weight:700}
  </div>
 </main>
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=78"></script>
+<script src="../daese.js?v=80"></script>
 <script src="../away.js?v=3"></script>
 <script>
 'use strict';
