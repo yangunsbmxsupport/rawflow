@@ -21,6 +21,7 @@
     swingBig: 4,      // 이보다 크면 '많이'
     snr: 3,           // 신호가 오차의 3배는 넘어야 무늬가 있다고 봐요
     precise: 0.8,     // 흔들림 오차(±%)가 이보다 작으면 '고르다'고 말할 수 있어요
+    slip: 0.3,        // 발을 잘못 짚은 장면이 이보다 많으면 숫자를 내지 않아요 (반대쪽 발을 짚으면 엉뚱한 값이 나와요)
     evenErr: 15       // 페달 고르기 숫자의 오차가 이보다 크면 숫자를 보여 주지도 저장하지도 않아요
   };
 
@@ -238,7 +239,8 @@
   const HM = 3; // 1·2·3번째 무늬까지
   /**
    * 실제 시간 t를 크랭크 각도 θ의 함수로 맞춰요:
-   *   t = (천천히 바뀌는 3차 추세) + Σ (a_m cos mθ + b_m sin mθ)
+   *   t = (천천히 바뀌는 추세) + Σ (a_m cos mθ + b_m sin mθ)
+   * 추세는 바퀴 수에 맞춰 휘어요 (3~12차). 아이들은 케이던스가 바퀴마다 조금씩 바뀌어서, 추세가 뻣뻣하면 그게 무늬로 섞여요.
    * 무늬 부분을 미분하면 각도마다 크랭크가 빨라지고 느려지는 정도가 나와요.
    */
   function timingFit(ser) {
@@ -246,22 +248,31 @@
     const th0 = ser[0].th, th1 = ser[n - 1].th, span = th1 - th0;
     if (span < 1.5 * TAU) return null;
     const u = th => (th - (th0 + th1) / 2) / (span / 2);
-    const row = th => { const x = u(th), r = [1, x, x * x, x * x * x]; for (let m = 1; m <= HM; m++) r.push(Math.cos(m * th), Math.sin(m * th)); return r; };
-    const p = 4 + 2 * HM;
+    const D = Math.max(3, Math.min(12, Math.round(span / TAU) + 1, Math.floor(n / 3) - 2 * HM - 1));
+    const row = th => { // 무늬 먼저, 그 뒤에 추세(르장드르 다항식: 차수가 높아도 계산이 안 흔들려요)
+      const x = u(th), r = [];
+      for (let m = 1; m <= HM; m++) r.push(Math.cos(m * th), Math.sin(m * th));
+      let p0 = 1, p1 = x; r.push(1, x);
+      for (let k = 1; k < D; k++) { const q = ((2 * k + 1) * x * p1 - k * p0) / (k + 1); p0 = p1; p1 = q; r.push(q); }
+      return r;
+    };
+    const p = 2 * HM + D + 1;
     const XtX = Array.from({ length: p }, () => Array(p).fill(0)), Xty = Array(p).fill(0);
     const rows = ser.map(s => row(s.th));
     rows.forEach((r, i) => { for (let a = 0; a < p; a++) { Xty[a] += r[a] * ser[i].tr; for (let b = 0; b < p; b++) XtX[a][b] += r[a] * r[b]; } });
-    const beta = solve(XtX, Xty); if (!beta) return null;
-    const res = rows.map((r, i) => ser[i].tr - r.reduce((s, v, k) => s + v * beta[k], 0));
+    const sol = solve(XtX, Xty); if (!sol) return null;
+    const res = rows.map((r, i) => ser[i].tr - r.reduce((s, v, k) => s + v * sol[k], 0));
     const s2 = res.reduce((s, e) => s + e * e, 0) / Math.max(1, n - p);
     // 이웃 프레임 오차가 서로 닮으면(포즈 프로그램이 부드럽게 다듬어서) 불확실성을 키워요
     let num = 0, den = 0; for (let i = 1; i < n; i++) { num += res[i] * res[i - 1]; den += res[i] * res[i]; }
     const rho = den ? Math.max(0, Math.min(0.95, num / den)) : 0;
     const inflate = (1 + rho) / (1 - rho);
     const inv = inverse(XtX);
-    const cov = inv ? inv.map(r => r.map(v => v * s2 * inflate)) : null;
+    // 무늬는 4번째 칸부터 둬요 (앞 네 칸은 비워 둬요)
+    const beta = [0, 0, 0, 0].concat(sol.slice(0, 2 * HM));
+    const cov = inv ? beta.map((_, a) => beta.map((_, b) => a > 3 && b > 3 ? inv[a - 4][b - 4] * s2 * inflate : 0)) : null;
     // 한 바퀴 평균 걸린 시간 (dt/dθ 평균)
-    const slope = mean(ser.map(s => { const x = u(s.th); return (beta[1] + 2 * beta[2] * x + 3 * beta[3] * x * x) / (span / 2); }));
+    const slope = (ser[n - 1].tr - ser[0].tr) / span;
     return { beta, cov, slope, n, span, rho, resRms: Math.sqrt(s2) };
   }
 
@@ -337,7 +348,7 @@
       out.crank = { kind: ck.kind, circle: ck.circle, ser, slip: ck.slip };
       const revs = (ser[ser.length - 1].th - ser[0].th) / TAU;
       out.revs = revs;
-      out.framesPerRev = ser.length / Math.max(revs, 1e-9);
+      out.framesPerRev = ser.length / Math.max(revs, 1e-9) * (o.stride || 1);   // 영상에 찍힌 장수 (몇 장에 한 장씩 봤으면 그만큼 곱해요)
       const dur = ser[ser.length - 1].tr - ser[0].tr;
       out.rpm = dur > 0 ? revs / dur * 60 : NaN;
       // 바퀴마다 나누기 (12시를 지날 때)
@@ -370,7 +381,8 @@
         const raw = smin / smax * 100;
         out.evenErr = evenError(fit, use);
         out.even = raw;
-        out.evenOk = smin > 0 && raw > 0 && raw <= 100 && out.evenErr <= TH.evenErr;
+        out.missFoot = ck.slip > TH.slip;                 // 발을 자주 놓쳤어요
+        out.evenOk = !out.missFoot && smin > 0 && raw > 0 && raw <= 100 && out.evenErr <= TH.evenErr;
         out.smooth = out.evenOk ? raw : NaN;
         // 힘(가속) 무늬: α ∝ s·ds/dθ
         out.push = prof.map((p, i) => { const a = prof[(i + 1) % N].s, b = prof[(i + N - 1) % N].s; return p.s * (a - b) / (2 * TAU / N); });
@@ -484,7 +496,7 @@
     if (r.h) {
       const h2 = r.h[1];
       add('noise', r.evenOk ? lerp(r.evenErr, TH.evenErr, 4, 0.4, 1) : 0.1, r.evenOk && r.evenErr <= 10,
-        r.evenOk ? `힘 고르기 숫자의 오차가 ${r.evenErr <= 10 ? '작아요' : '조금 있어요'}` : '힘 고르기 숫자의 오차가 너무 커서 숫자를 내지 않았어요');
+        r.evenOk ? `힘 고르기 숫자의 오차가 ${r.evenErr <= 10 ? '작아요' : '조금 있어요'}` : r.missFoot ? '발을 자주 놓쳐서 숫자를 내지 않았어요' : '힘 고르기 숫자의 오차가 너무 커서 숫자를 내지 않았어요');
       if (r.halves) {
         const same = r.halves.phaseDiff <= 30 || h2.amp * 2 < TH.swingSmall;
         add('halves', same ? 1 : lerp(r.halves.phaseDiff, 60, 30, 0.1, 0.8), same, `앞쪽 절반과 뒤쪽 절반이 ${same ? '같은 무늬예요' : '다른 무늬예요'}`);
@@ -574,6 +586,11 @@
     const v = { front, key: 'unknown', title: '', lines: [] };
     if (!r.h) { v.title = '360도 힘 지도는 그리지 못했어요'; v.lines.push('크랭크가 도는 모습이 충분히 안 잡혔어요. 옆에서 발과 페달이 잘 보이게, 6바퀴 넘게 슬로모션으로 찍어 주세요.'); return v; }
     const h2 = r.h[1], swing = r.swing;
+    if (r.missFoot) {
+      v.key = 'weak'; v.title = '발을 자주 놓쳐서 숫자를 내지 않았어요';
+      v.lines.push(`장면 100장 중 ${Math.round(r.crank.slip * 100)}장에서 반대쪽 발이나 다른 곳을 짚었어요. 틀린 숫자 대신 비워 뒀어요.`);
+      return v;
+    }
     if (!r.evenOk) {
       v.key = 'weak'; v.title = '이 영상으로는 360도 힘을 재기 어려워요';
       v.lines.push('발이 흐리게 찍혔거나 바퀴 수가 적어서 오차가 커요. 틀린 숫자 대신 비워 뒀어요.', '슬로모션(초당 240장)으로, 폰을 세워 두고, 발과 페달이 크게 보이게 6바퀴 넘게 찍으면 나와요.');
