@@ -154,7 +154,7 @@ body.ds-xm .ds-snow{display:none}
 
     // ---------- 소리·떨림 (아이폰은 무음이면 소리가 안 나요) ----------
     let ac = null, noise = null, sndT = 0;
-    const wake = () => { try { if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); noise = ac.createBuffer(1, ac.sampleRate * .12, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (R() * 2 - 1) * (1 - i / d.length); } if (ac.state !== 'running') ac.resume().catch(() => {}); } catch (e) {} };
+    const wake = () => { try { const S = window.Daese && Daese.sound; if (ac && S && S.bad(ac)) { ac.close(); ac = null; } if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); if (S) S.watch(ac); noise = ac.createBuffer(1, ac.sampleRate * .12, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (R() * 2 - 1) * (1 - i / d.length); } if (ac.state !== 'running') ac.resume().catch(() => {}); } catch (e) {} };
     function tone(f0, f1, d, v, at, type) {
       if (!ac || ac.state !== 'running') return;
       try { const t = ac.currentTime + (at || 0), o = ac.createOscillator(), e = ac.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); e.gain.setValueAtTime(v, t); e.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(e); e.connect(ac.destination); o.start(t); o.stop(t + d + .02); } catch (e) {}
