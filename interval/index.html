@@ -209,7 +209,7 @@ body.tab-iv #shMain,body:not(.tab-iv) #ivMain{display:none!important}
 
 <script src="../team-config.js?v=88235"></script>
 <script src="../daese.js?v=81"></script>
-<script src="../away.js?v=3"></script>
+<script src="../away.js?v=4"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -250,7 +250,7 @@ function ensureCtx(fresh) {
 /** 삐 소리 하나 예약. 작은 스피커에서도 잘 들리게 네모 파형이에요 */
 function tone(f, t, dur) {
   if (!ctx) return;
-  if (t < ctx.currentTime) return;
+  if (dumb || t < ctx.currentTime) return;
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.type = 'square'; o.frequency.value = f;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5, t + 0.003);
@@ -290,7 +290,7 @@ window.dsBusy = () => mode === 'run' || mode === 'pause' || !!(window.shBusy && 
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let tape = null;   // 훈련 전체 소리를 한 파일로 틀어요 (away.js). 홈으로 나가도 삐가 이어져요. 못 틀면 null이고 예전처럼 하나씩 예약해요
 const now = () => tape ? tape.pos() : (performance.now() - t0) / 1000;
-const AWAY_STOP = '폰이 소리를 멈춰서 여기서 기다려요. 계속을 누르면 소리가 다시 나요.';
+const AWAY_STOP = '나가 있는 동안 소리가 멈춰서 여기서 기다려요. 계속을 눌러요.';
 /** 계획(P)의 삐 소리 목록 */
 function beeps() {
   const b = [];
@@ -328,12 +328,19 @@ function fire(e) {
     finish();
   }
 }
+let dumb = false;   // 예전 방식일 때: 전화·알람·블루투스 바꾸기로 소리 장치가 섰는지. 초는 계속 가요
+function hear(off) {
+  const bad = !off && !tape && !!ctx && !!window.Daese && Daese.sound.stuck(ctx), A = window.DaeseAway;
+  if (bad === dumb) return;
+  dumb = bad; hush(); if (!A) return;
+  if (bad) A.tip('소리가 끊겼어요. 초는 계속 가요.', () => { if (mode !== 'run' || tape) return; Daese.sound.on('playback'); ensureCtx(true); }, 60000); else A.noTip();
+}
 let keepAt = 0;
 function tick() {
   if (mode !== 'run') return;
   act = now();
   if (!tape && performance.now() - keepAt > 3000) { keepAt = performance.now(); if (window.Daese) Daese.sound.on('playback'); wake2(); }
-  if (!tape && ctx && window.Daese && Daese.sound.stuck(ctx)) { pause(AWAY_STOP); return; }   // 전화·알람·블루투스 바꾸기로 소리가 끊겼어요
+  hear();
   for (const e of P.ev) { if (!e.done && e.t <= act) { fire(e); if (mode !== 'run') return; } }
   draw();
 }
@@ -408,7 +415,7 @@ async function start() {
 function pause(msg) {
   if (mode !== 'run') return;
   act = now(); mode = 'pause';
-  clearInterval(tickId); hush();
+  clearInterval(tickId); hush(); hear(true);
   if (tape) tape.pause();
   // 아직 안 울린 출발 신호는 계속할 때 다시 예약해요
   for (const e of P.ev) if (e.done && ((e.k === 'gate' && act < e.ws) || (e.k === 'n' && act < e.at))) e.done = false;
@@ -418,26 +425,26 @@ function pause(msg) {
 }
 function resume() {
   if (mode !== 'pause') return;
-  if (tape) { if (!tape.playing) tape.play().then(ok => { if (!ok && mode === 'run') pause('소리가 안 켜졌어요. 계속을 한 번 더 눌러요.'); }); }
+  if (tape) { if (!tape.on) tape.play().then(ok => { if (!ok && mode === 'run') pause('소리가 안 켜졌어요. 계속을 한 번 더 눌러요.'); }); }
   else { if (window.Daese) Daese.sound.on('playback'); ensureCtx(true); }
   keepAwake();
   t0 = performance.now() - act * 1000; mode = 'run';
   clearInterval(tickId); tickId = setInterval(tick, 40); tick(); setBtns();
 }
 function stop() {
-  mode = 'idle'; clearInterval(tickId); hush(); dropTape(); P = null;
+  mode = 'idle'; clearInterval(tickId); hush(); hear(true); dropTape(); P = null;
   if (window.Daese) Daese.sound.off();
   letSleep(); draw(); setBtns();
 }
 function finish() {
-  mode = 'done'; clearInterval(tickId);
+  mode = 'done'; clearInterval(tickId); hear(true);
   const c = $('clock'); c.className = 'done';
   $('ph').textContent = '수고했어요';
   $('num').className = 'word'; $('num').textContent = '끝!';
   $('rd').textContent = `${P.N}라운드 다 했어요`;
   $('tot').textContent = `인터벌 ${P.W}초 · 쉬기 ${P.R}초 · 전체 ${mmss(P.total - P.L)}`;
   $('bar').style.transform = 'scaleX(1)';
-  const tp = tape; tape = null;
+  const tp = tape; tape = null; if (tp) tp.halt();
   setTimeout(() => { if (tp) tp.stop(); if (mode === 'done' && window.Daese) Daese.sound.off(); }, tp ? 1500 : 4000);   // 끝 소리까지 나온 다음 꺼요
   letSleep(); setBtns();
 }
@@ -483,7 +490,7 @@ $('stopBtn').addEventListener('click', stop);
 let wake = null;
 async function keepAwake() { try { if (navigator.wakeLock && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) {} }
 function letSleep() { try { if (wake) wake.release(); } catch (e) {} wake = null; }
-// 홈으로 나가도 테이프가 틀어져 있으면 그대로 가요. 돌아왔을 때 소리가 흐른 만큼이 진짜 시간이에요
+// 홈으로 나가도 테이프가 틀어져 있으면 그대로 가요. 나가 있는 동안은 소리가 흐른 만큼이 진짜 시간이에요
 let gone = null;
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') {
@@ -496,9 +503,9 @@ document.addEventListener('visibilitychange', () => {
   if (mode !== 'run') return;
   keepAwake();
   // 나가 있던 시간보다 소리가 2초 넘게 덜 갔으면, 폰이 소리를 멈췄던 거예요: 들은 데서 기다려요
-  if (g && tape && (Date.now() - g.w) / 1000 - (now() - g.a) > 2 && now() < P.total) pause(AWAY_STOP);
+  if (g && tape && !tape.back((Date.now() - g.w) / 1000, g.a)) pause(AWAY_STOP);
   // 소리는 흐르는데 귀에 안 들리는 아이폰이 있어요. 돌아오면 잠깐 버튼을 보여 줘요
-  if (g && tape && mode === 'run' && Date.now() - g.w > 1500 && IOS) window.Daese.toast('삐 소리가 안 들려요?', '', { label: '소리 다시 켜기', ms: 8000, run: () => { if (tape && mode === 'run') tape.play(true).then(ok => { if (!ok && mode === 'run') pause('소리가 안 켜졌어요. 계속을 한 번 더 눌러요.'); }); } });
+  if (g && tape && mode === 'run' && Date.now() - g.w > 1500 && IOS) window.Daese.toast('삐 소리가 안 들려요?', '', { label: '소리 다시 켜기', ms: 8000, run: () => { if (tape && mode === 'run') tape.fix(); } });
 });
 
 // ---------- 설정 ----------
@@ -564,7 +571,7 @@ function ensureCtx(fresh) {
   return ctx;
 }
 function tone(f, t, dur) {
-  if (!ctx || t < ctx.currentTime) return;
+  if (!ctx || dumb || t < ctx.currentTime) return;
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.type = 'square'; o.frequency.value = f;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.5, t + 0.003);
@@ -587,7 +594,7 @@ let mode = 'idle', T = null, B = null, t0 = 0, act = 0, tickId = 0, nextB = 0, R
 window.shBusy = () => mode === 'run' || mode === 'pause';
 let tape = null, runNo = 0;   // 전체 삐 소리 테이프 (away.js). 못 틀면 null: 예전처럼 하나씩 예약
 const now = () => (tape ? tape.pos() : (performance.now() - t0) / 1000) - PRE - 3;   // 0 = 출발 삐
-const AWAY_STOP = '폰이 소리를 멈춰서 여기서 기다려요. 계속을 누르면 소리가 다시 나요.';
+const AWAY_STOP = '나가 있는 동안 소리가 멈춰서 여기서 기다려요. 계속을 눌러요.';
 function mkTape() {
   const b = [], o = PRE + 3;
   for (const x of B) {
@@ -641,12 +648,19 @@ function start() {
   sound(); keepAwake2();
   draw(); drawGrid(); setBtns(); keepRun();
 }
+let dumb = false;   // 예전 방식일 때: 전화·알람·블루투스 바꾸기로 소리 장치가 섰는지. 초는 계속 가요
+function hear(off) {
+  const bad = !off && !tape && !!ctx && !!window.Daese && Daese.sound.stuck(ctx), A = window.DaeseAway;
+  if (bad === dumb) return;
+  dumb = bad; hush(); if (!A) return;
+  if (bad) A.tip('소리가 끊겼어요. 초는 계속 가요.', () => { if (mode !== 'run' || tape) return; Daese.sound.on('playback'); ensureCtx(true); }, 60000); else A.noTip();
+}
 let keepAt = 0, lastL = 1, flashTo = 0, runAt = 0;
 function tick() {
   if (mode !== 'run') return;
   act = now();
   if (!tape && performance.now() - keepAt > 3000) { keepAt = performance.now(); if (window.Daese) Daese.sound.on('playback'); if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }
-  if (!tape && ctx && window.Daese && Daese.sound.stuck(ctx)) { pause(AWAY_STOP); return; }   // 전화·알람·블루투스 바꾸기로 소리가 끊겼어요
+  hear();
   // 0.35초 앞서 소리 장치 시계에 예약해요 (화면이 바빠도 삐가 밀리지 않게)
   if (ctx && !tape) while (nextB < B.length && B[nextB].t - act < 0.35) { const b = B[nextB++]; if (b.t >= act - 0.05) play(b.k, ctx.currentTime + Math.max(0.01, b.t - act)); }
   if (act > T[T.length - 1].t + 0.5) { finish(); return; }
@@ -727,7 +741,7 @@ function setBtns() {
 }
 function pause(msg) {
   if (mode !== 'run') return;
-  act = now(); mode = 'pause'; clearInterval(tickId); hush();
+  act = now(); mode = 'pause'; clearInterval(tickId); hush(); hear(true);
   if (tape) tape.pause();
   nextB = B.findIndex(b => b.t > act); if (nextB < 0) nextB = B.length;
   if (window.Daese) Daese.sound.off();
@@ -738,7 +752,7 @@ function resume() {
   if (mode !== 'pause') return;
   keepAwake2(); mode = 'run';
   if (!tape) { sound(act); setBtns(); return; }   // 새로 연 화면이거나 예전 방식이면 그 자리부터 다시 만들어요
-  if (!tape.playing) tape.play().then(ok => { if (!ok && mode === 'run') pause('소리가 안 켜졌어요. 계속을 한 번 더 눌러요.'); });
+  if (!tape.on) tape.play().then(ok => { if (!ok && mode === 'run') pause('소리가 안 켜졌어요. 계속을 한 번 더 눌러요.'); });
   clearInterval(tickId); tickId = setInterval(tick, 40); tick(); setBtns();
 }
 // 그만: 실수로 끝나지 않게 2초 안에 한 번 더 눌러요
@@ -750,13 +764,13 @@ $('sStop').addEventListener('click', () => {
 });
 $('sGo').addEventListener('click', () => { if (mode === 'pause') resume(); else start(); });
 function stopAll() {
-  mode = 'idle'; clearInterval(tickId); hush(); dropTape(); R = []; keepRun();
+  mode = 'idle'; clearInterval(tickId); hush(); hear(true); dropTape(); R = []; keepRun();
   if (window.Daese) Daese.sound.off();
   letSleep2(); draw(); setBtns();
 }
 function finish() {
   const n = act < 0 ? 0 : doneN();
-  mode = 'done'; clearInterval(tickId); hush(); keepRun();
+  mode = 'done'; clearInterval(tickId); hush(); hear(true); keepRun();
   // 끝 소리도 삐를 내던 그 소리로 틀어요 (소리 장치를 따로 켜 두지 않아요)
   const tp = tape; tape = null;
   if (tp) { tp.outro([784, 988, 1175, 1568].map((f, i) => ({ t: 0.05 + i * 0.13, f, d: i === 3 ? 0.45 : 0.11 })), 1.2); setTimeout(() => tp.stop(), 1800); }
@@ -882,7 +896,7 @@ $('sDist').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed'
 let wake = null;
 async function keepAwake2() { try { if (navigator.wakeLock && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch (e) {} }
 function letSleep2() { try { if (wake) wake.release(); } catch (e) {} wake = null; }
-// 홈으로 나가도 테이프가 틀어져 있으면 그대로 가요. 돌아왔을 때 소리가 흐른 만큼이 진짜 시간이에요
+// 홈으로 나가도 테이프가 틀어져 있으면 그대로 가요. 나가 있는 동안은 소리가 흐른 만큼이 진짜 시간이에요
 let gone = null;
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') {
@@ -895,9 +909,9 @@ document.addEventListener('visibilitychange', () => {
   if (mode !== 'run') return;
   keepAwake2();
   // 나가 있던 시간보다 소리가 2초 넘게 덜 갔으면, 폰이 소리를 멈췄던 거예요: 들은 데서 기다려요 (횟수가 저절로 늘지 않게)
-  if (g && tape && (Date.now() - g.w) / 1000 - (now() - g.a) > 2 && act < T[T.length - 1].t) pause(AWAY_STOP);
+  if (g && tape && !tape.back((Date.now() - g.w) / 1000, g.a + PRE + 3)) pause(AWAY_STOP);
   // 소리는 흐르는데 귀에 안 들리는 아이폰이 있어요. 돌아오면 잠깐 버튼을 보여 줘요
-  if (g && tape && mode === 'run' && Date.now() - g.w > 1500 && IOS) window.Daese.toast('삐 소리가 안 들려요?', '', { label: '소리 다시 켜기', ms: 8000, run: () => { if (tape && mode === 'run') tape.play(true).then(ok => { if (!ok && mode === 'run') pause('소리가 안 켜졌어요. 계속을 한 번 더 눌러요.'); }); } });
+  if (g && tape && mode === 'run' && Date.now() - g.w > 1500 && IOS) window.Daese.toast('삐 소리가 안 들려요?', '', { label: '소리 다시 켜기', ms: 8000, run: () => { if (tape && mode === 'run') tape.fix(); } });
 });
 // 떠 있는 작은 창: 시작하면 숫자 영상을 미리 만들고, 버튼을 누르면 다른 앱 위에 떠요
 function winPlan() {
