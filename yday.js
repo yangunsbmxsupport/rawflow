@@ -80,9 +80,14 @@
   ];
 
   // ---------- 기록 받기 (방금 보드에서 받은 것이 있으면 그걸 써요) ----------
+  const kept = () => { try { const c = JSON.parse(localStorage.getItem(CACHE) || 'null'); return c && c.code === D.code() && Array.isArray(c.apps) ? c : null; } catch (e) { return null; } };
+  /** 어젯밤 9시 뒤에 이 폰이 받아 둔 기록에 어제 훈련이 있으면 그걸 바로 보여 줘요 (새 기록은 뒤에서 받아 고쳐요). 없으면 null: '안 했다'는 꼭 새로 받아 보고 말해요 */
+  function quick() {
+    const c = kept(); if (!c || !(c.at >= Date.parse(today() + 'T00:00:00+09:00') - 3 * H)) return null;
+    const l = sum(c.apps, yday()); return l.length ? l : null;
+  }
   async function fetchList() {
-    let c = null;
-    try { c = JSON.parse(localStorage.getItem(CACHE) || 'null'); if (!c || c.code !== D.code() || !Array.isArray(c.apps)) c = null; } catch (e) {}
+    const c = kept();
     if (c && Date.now() - c.at < 10 * 60e3) return pack(c.apps);
     const code = D.code(), apps = await D.list();
     try { localStorage.setItem(CACHE, JSON.stringify({ code, at: Date.now(), apps })); } catch (e) {}   // 보드도 이걸로 바로 열려요
@@ -125,16 +130,18 @@
   let styled = false;
   const style = () => { if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = CSS + SHORT; document.head.appendChild(s); };
 
-  function open(list) {
+  /** later: 뒤에서 새로 받는 중인 기록. 오면 떠 있는 표를 고쳐요 */
+  function open(list, later) {
     if (document.getElementById('ydBack')) return Promise.resolve();
     style();
     const [y, m, d] = yday().split('-').map(Number), wk = '일월화수목금토'[new Date(Date.UTC(y, m - 1, d)).getUTCDay()], my = pv ? ['HGD', 'AAA'] : mineList();
     const back = document.createElement('div'); back.className = 'ds-back yd-back'; back.id = 'ydBack';
-    const ch = CHEER[Math.floor(Date.UTC(y, m - 1, d) / 864e5) % CHEER.length], none = !list.length;
+    const d0 = today(), ch = CHEER[Math.floor(Date.UTC(y, m - 1, d) / 864e5) % CHEER.length], none = !list.length;
+    const rows = l => l.map(x => `<tr><th scope="row"${my.includes(x.r) ? ' class="me"' : ''}${D.adA ? D.adA(x.r) : ''}>${esc(x.r)}</th><td><div>${x.items.map(i => `<span>${esc(i[0])} <b>${esc(i[1])}</b></span>`).join('')}</div></td></tr>`).join('');
     back.innerHTML = `<div class="ds-box yd-box${list.length > 8 ? ' wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="ydT" tabindex="-1">
-  <h2 id="ydT">어제 훈련</h2><p class="yd-sub">${m}월 ${d}일 ${wk}요일 · ${none ? '훈련 기록이 없어요' : list.length + '명'}</p>
+  <h2 id="ydT">어제 훈련</h2><p class="yd-sub">${m}월 ${d}일 ${wk}요일 · ${none ? '훈련 기록이 없어요' : `<span class="yd-n">${list.length}명</span>`}</p>
   ${none ? `<div class="yd-list"><div class="yd-cheer"><i aria-hidden="true">🚴</i><b>${ch[0]}</b><span>${ch[1]}</span></div></div>`
-    : `<div class="yd-list"><table><tbody>${list.map(x => `<tr><th scope="row"${my.includes(x.r) ? ' class="me"' : ''}${D.adA ? D.adA(x.r) : ''}>${esc(x.r)}</th><td><div>${x.items.map(i => `<span>${esc(i[0])} <b>${esc(i[1])}</b></span>`).join('')}</div></td></tr>`).join('')}</tbody></table></div>`}
+    : `<div class="yd-list"><table><tbody>${rows(list)}</tbody></table></div>`}
   <div class="ds-row">${none ? '' : `<a href="board/${pv ? '?demo' : ''}">보드에서 보기</a>`}<button type="button" id="ydX">닫기</button></div>
 </div>`;
     document.body.appendChild(back);
@@ -143,6 +150,14 @@
     L.addEventListener('scroll', more, { passive: true }); addEventListener('resize', more); more();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(more);
     back.firstElementChild.focus({ preventScroll: true });
+    if (later) later.then(l => {
+      if (!l.length || JSON.stringify(l) === JSON.stringify(list)) return;
+      list = l; if (read().d === d0) keep({ list });
+      const b = document.getElementById('ydAgain'); if (b) { b.remove(); again(list); }
+      if (!back.isConnected) return;
+      back.querySelector('tbody').innerHTML = rows(list); back.querySelector('.yd-n').textContent = list.length + '명';
+      back.firstElementChild.classList.toggle('wide', list.length > 8); more();
+    }).catch(() => {});
     const t0 = Date.now(), t = setTimeout(() => keep({ seen: 1 }), 2500);   // 새 버전으로 저절로 다시 열리면 못 본 것이라, 잠깐 떠 있던 뒤에 '봤음'
     return new Promise(ok => {
       const close = () => { clearTimeout(t); keep({ seen: 1 }); back.remove(); document.removeEventListener('keydown', key); removeEventListener('resize', more); if (!none) again(list); ok(); };
@@ -165,13 +180,26 @@
   // 다른 창(누가 해요?·생일 케이크·크리스마스·게임·축하 글자…)이 떠 있으면 닫힐 때까지 기다려요. 겹쳐 뜨지 않게
   const busy = () => document.hidden || [...document.body.children].some(e => {
     if (e.matches('script,style,.ds-snow,.ds-mv')) return false;
-    if (e.matches('.ds-toast')) return !e.querySelector('button');
+    if (e.matches('.ds-toast')) return innerHeight <= 480 && !e.querySelector('button');   // 알림 글은 창 아래 빈자리에 떠요. 눕힌 폰은 빈자리가 없어 사라질 때까지 기다려요
     const s = getComputedStyle(e); return s.position === 'fixed' && s.display !== 'none' && +s.zIndex >= 50;
   });
   const nap = ms => new Promise(ok => setTimeout(ok, ms));
 
+  // 폰을 다시 켠 바로 뒤에는 인터넷이 잠깐 끊겨 있을 때가 많아요. 못 받으면 조금 있다가 두 번 더 해 봐요
+  async function got() {
+    for (let i = 0; ; i++) {
+      try {
+        if (!navigator.onLine) throw Object.assign(new Error('net'), { kind: 'net' });
+        return await Promise.race([fetchList(), nap(45e3).then(() => { throw Object.assign(new Error('net'), { kind: 'net' }); })]);
+      } catch (e) {
+        if (i > 1 || (e.kind !== 'net' && e.message !== 'empty')) throw e;
+        await nap(i ? 15e3 : 4e3);
+      }
+    }
+  }
+
   let on = false;
-  /** 첫 화면이 불러요. before: 먼저 나와야 하는 것(생일 케이크 확인)이 끝나는 약속 */
+  /** 첫 화면이 불러요. before: 먼저 나와야 하는 것(크리스마스 놀이)이 끝나는 약속. 생일 케이크는 이 창이 닫힌 다음에 나와요 */
   async function look(before) {
     if (on) return; on = true;
     try {
@@ -181,15 +209,15 @@
       if (!D.configured || !D.code()) return;
       if (o.seen && o.list) { again(o.list); return; }
       if (o.seen && o.none && Date.now() - o.none < H) return;   // 이미 봤고, 늦게 온 기록이 있는지는 한 시간에 한 번만 다시 봐요
-      if (!navigator.onLine) return;
-      const day = o.d, [list] = await Promise.all([fetchList(), Promise.race([before, nap(6000)]), nap(1500)]);
+      const day = o.d, late = got(), fast = quick(); late.catch(() => {});
+      const [list] = await Promise.all([fast || late, before]);
       if (day !== today()) return;
       if (!list.length) keep({ none: Date.now() });
       if (read().seen) { if (list.length) { keep({ list }); again(list); } return; }   // 봤으면 다시 안 떠요. 늦게 온 기록은 단추로만
-      while (busy()) { await nap(600); if (day !== today()) return; }
+      while (busy()) { await nap(250); if (day !== today()) return; }
       if (read().seen) { if (list.length) again(list); return; }   // 다른 창(탭)에서 그사이 봤어요
       if (list.length) keep({ list });
-      await open(list);
+      await open(list, fast && late);
     } catch (e) {} finally { on = false; }
   }
   window.DaeseYday = { look, sum };

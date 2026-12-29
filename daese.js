@@ -979,6 +979,7 @@
   // 첫 화면: 이 폰 아이들 생일을 하루 한 번 기록장에서 받아요 (가벼운 요청, 아이마다 '생일' 탭만)
   async function bdayFetch() {
     if (!API || !get(K_CODE) || !navigator.onLine) return;
+    if (listP) { try { await listP; return; } catch (e) {} }   // 첫 화면이 어제 훈련을 보려고 기록 전체를 받는 중이면 생일도 그 안에 같이 와요
     const rs = [...new Set(kids().concat(get(K_RIDER) || []))].filter(Boolean);
     const day = new Date().toDateString();
     for (const r of rs) {
@@ -1061,7 +1062,7 @@
   // 기록장 미리 깨우기: 한동안 안 쓴 기록장은 첫 대답이 1초쯤 더 걸려요. 보드·리포트가 아닌 화면을 열면
   // 팀 코드 없이 가볍게 한 번 불러 깨워 둬요 (기록장은 코드부터 보고 바로 답해서 시트를 안 읽어요). 4분에 한 번만
   function wakeSheet() {
-    if (!API || !navigator.onLine || /\/(board|report|perf)\//.test(location.pathname)) return;
+    if (!API || !navigator.onLine || /\/(board|report|perf)\//.test(location.pathname) || listP) return;
     const t = +get('daese_wake') || 0;
     if (Date.now() - t < 240000) return;
     set('daese_wake', String(Date.now()));
@@ -1458,15 +1459,17 @@
   // 깃허브 페이지는 화면을 10분쯤 저장해 두고 써요. 그래서 홈 화면 아이콘으로 열면 고친 화면이 늦게 보일 수 있어요.
   // 열 때마다 이 페이지가 서버에서 새로 바뀌었는지 물어보고, 바뀌었으면 한 번만 새로 열어요.
   // 이미 누르기 시작했거나 앱으로 돌아왔을 때는 쓰던 걸 날리지 않게 '새로 열기' 알림만 띄워요.
+  // 첫 화면은 재는 게 없어서, 앱으로 돌아왔을 때 떠 있는 창이 없으면(window.daeseIdle) 바로 새로 열어요. 켜 둔 홈 화면 아이콘이 옛 화면에 머물지 않게
   (function () {
     if (!/^https?:$/.test(location.protocol) || !window.fetch) return;
     const mine = Date.parse(document.lastModified);
     if (!mine) return;
     const KEY = 'daese_upd:' + location.pathname;
-    let touched = false, last = 0;
-    ['pointerdown', 'keydown'].forEach(t => window.addEventListener(t, () => { touched = true; }, { once: true, capture: true }));
+    let hand = 0, last = 0;
+    const idle = () => !!window.daeseIdle && window.daeseIdle();
+    ['pointerdown', 'keydown'].forEach(t => window.addEventListener(t, () => { hand = Date.now(); }, { passive: true, capture: true }));
     async function check(auto) {
-      last = Date.now();
+      const from = last = Date.now();
       try {
         // no-cache: 저장해 둔 화면을 서버에 확인받고, 바뀌었으면 새 화면으로 바꿔 넣어요 (다음 새로 열기에 그대로 쓰여요)
         const r = await fetch(location.pathname + location.search, { cache: 'no-cache', credentials: 'same-origin' });
@@ -1475,12 +1478,12 @@
         let tried = ''; try { tried = sessionStorage.getItem(KEY) || ''; } catch (e) {}
         if (tried === String(lm)) return; // 이 버전으로 이미 한 번 새로 열었어요. 또 열지 않아요
         const go = () => { try { sessionStorage.setItem(KEY, String(lm)); } catch (e) {} location.reload(); };
-        if (auto && !touched) go();
+        if (auto ? !hand : hand < from && idle()) go();
         else toast('RAW FLOW가 새로 바뀌었어요', '', { label: '새로 열기', run: go });
       } catch (e) {}
     }
     setTimeout(() => check(true), 0);
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - last > 5 * 60e3) check(false); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - last > (window.daeseIdle ? 1 : 5) * 60e3) check(false); });
   })();
 
   // ---------- 새로고침해도 보던 자리 그대로 ----------
