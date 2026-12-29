@@ -79,7 +79,7 @@ td.slow{color:var(--acc);font-weight:700}
 </main>
 <script src="../team-config.js?v=88235"></script>
 <script src="../daese.js?v=81"></script>
-<script src="../away.js?v=3"></script>
+<script src="../away.js?v=4"></script>
 <script>
 'use strict';
 {
@@ -155,7 +155,7 @@ function back3() {
     say('r3', bad.length ? 'no' : 'ok', bad.length ? '안 들린 소리가 있어요' : '돌아와도 소리가 잘 나요', w.map(x => `${x[0]}: ${x[1] ? '들려요' : '안 들려요'}`).join(' · ') + (T.cut ? ' · 나가 있는 동안 폰이 소리를 멈췄어요' : ''));
   };
   const part2 = () => { T.tape.stop(); ask('이번에는 아래 버튼을 눌러요. 삐가 세 번 나야 해요.', ['삐 세 번 내기', () => { blips(); ask('삐 세 번이 들렸어요?', null, y => { w.push(['누르면 나는 소리', y]); fin(); }); }]); };
-  const again = () => ask('소리를 다시 켜 봐요.', ['소리 다시 켜기', () => { T.tape.play(true); ask('지금은 2초마다 삐가 들려요?', null, y => { w.push(['다시 켠 소리', y]); part2(); }); }]);
+  const again = () => ask('소리를 다시 켜 봐요.', ['소리 다시 켜기', () => { (T.tape.on ? T.tape.fix() : T.tape.play()); ask('지금은 2초마다 삐가 들려요?', null, y => { w.push(['다시 켠 소리', y]); part2(); }); }]);
   if (T.cut) { again(); return; }
   ask('지금 2초마다 삐가 들려요?', null, y => { w.push(['이어지는 소리', y]); if (y) part2(); else again(); });
 }
@@ -176,12 +176,12 @@ if (W.can) {
 
 document.addEventListener('visibilitychange', () => {
   if (!test) return;
-  if (document.visibilityState !== 'visible') { out = { w: Date.now(), b: beats, a: test.tape ? test.tape.pos() : 0 }; return; }
+  if (document.visibilityState !== 'visible') { out = { w: Date.now(), b: beats, a: test.tape ? test.tape.out() : 0 }; return; }
   if (!out) return;
   if (test.n === 3) { const s = Math.round((Date.now() - out.w) / 1000); out = null; if (s >= 5) back3(); else say('r3', '', `${s}초 만에 돌아왔어요`, '10초쯤 나가 있어야 알 수 있어요. 다시 홈으로 나가 주세요.'); return; }
   if (test.n === 2) { const s = Math.round((Date.now() - out.w) / 1000); out = null; if (s >= 15) back2(s); else say('r2', '', `${s}초 만에 돌아왔어요`, '30초쯤 나가 있어야 알 수 있어요. 다시 홈으로 나가 주세요.'); return; }
   const T = test, o = out, sec = Math.round((Date.now() - o.w) / 1000); out = null;
-  const ran = beats - o.b, snd = T.tape ? Math.round(T.tape.pos() - o.a) : 0;
+  const ran = beats - o.b, snd = T.tape ? Math.round(T.tape.out() - o.a) : 0;
   if (sec < WANT) { say('r' + T.n, '', `${sec}초 만에 돌아왔어요`, '1분 30초쯤 나가 있어야 알 수 있어요. 다시 홈으로 나가 주세요.'); return; }
   end();
   const calc = `나가 있던 ${sec}초 가운데 화면 계산은 ${Math.min(ran, sec)}초 돌았어요.`;
