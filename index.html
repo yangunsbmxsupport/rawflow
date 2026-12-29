@@ -1094,13 +1094,26 @@ let xmasWait = Promise.resolve();   // 생일 케이크는 눈싸움이 끝난 �
   }
   async function check() {
     await xmasWait;
+    const ydGone = async () => { while (document.getElementById('ydBack')) await new Promise(r => setTimeout(r, 500)); };   // 어제 훈련 창이 먼저 떠 있으면 닫은 다음에
+    await ydGone();
     const me = Daese.rider();
     if (preview) { cake(me || 'RAW FLOW'); return; }
     if (Daese.bdayFetch) await Daese.bdayFetch();
+    await ydGone();   // 생일을 받는 사이에 떴을 수도 있어요
     const r = [...new Set([me].concat(Daese.kids ? Daese.kids() : []))].filter(Boolean).find(x => Daese.isBday && Daese.isBday(x));
     if (r && Daese.once('bday-' + r)) cake(r);
   }
-  setTimeout(check, 1200);
+  const cakeWait = new Promise(ok => setTimeout(() => check().then(ok, ok), 1200));
+  // 어제 훈련 요약 (yday.js): 하루 한 번. 화면이 다 뜬 뒤에 받아요. 전날부터 켜 둔 홈 화면 앱은 다시 볼 때 날짜를 한 번 더 봐요
+  let yd = null;
+  const ydLook = () => {
+    if (!/[?&]yday\b/.test(location.search) && !(Daese.configured && Daese.code())) return;
+    yd = yd || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'yday.js?v=1'; s.onload = () => ok(window.DaeseYday); s.onerror = () => { yd = null; s.remove(); no(); }; document.head.appendChild(s); });
+    yd.then(Y => Y.look(cakeWait)).catch(() => {});
+  };
+  setTimeout(ydLook, 600);
+  addEventListener('daese-rider', () => setTimeout(ydLook, 1500));   // 팀 코드를 방금 넣은 폰
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !/[?&]yday\b/.test(location.search)) ydLook(); });
 }
 </script>
 </body>
