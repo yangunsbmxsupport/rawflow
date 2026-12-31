@@ -418,8 +418,11 @@ async function pick(mode) {
     : mine.length ? { filters: mine.map(n => ({ namePrefix: n })), optionalServices: [CSC, CP, FTMS, BAT] }   // 기억한 센서만 보여요
     : { filters: [{ services: [CSC] }, { services: [CP] }, { services: [FTMS] }].concat(SENSOR_NAMES.map(n => ({ namePrefix: n }))), optionalServices: [CSC, CP, FTMS, BAT] };
   let device;
+  const far = [...sensors.values()].some(x => x.want && x.far && x.state !== 'connected');
+  if (far) findUntil = Date.now() + 120000;   // 목록이 떠 있는 동안 크롬이 주변을 살펴요. 잊은 센서들은 자주 다시 붙여 봐요
   try { device = await bt.requestDevice(opt); }
   catch (e) {
+    if (far) findUntil = Date.now() + 8000;
     if (e && e.name === 'NotFoundError') return; // 사용자가 취소
     if (e && e.name === 'SecurityError') { warn('<b>이 화면에서는 블루투스가 막혀 있어요.</b> 크롬에서 바로 열어 주세요.'); return; }
     // 블루파이(아이폰)는 목록을 그냥 닫거나 아무것도 못 찾으면 숫자(예: 2)만 돌려줘요. 그때는 할 일을 알려 줘요
@@ -427,6 +430,7 @@ async function pick(mode) {
     warn('센서를 고르지 못했어요: ' + esc(e.message));
     return;
   }
+  if (far) findUntil = Date.now() + 8000;
   const s = addDevice(device);
   s.want = true; saveWanted();
   if (s.busy) s.rush = true;   // 멈춘 예전 시도가 끝나면 바로 새 기기로 붙여요
@@ -435,7 +439,9 @@ async function pick(mode) {
 
 // 붙이기 10초, 붙은 뒤 신호 찾기 8초를 넘기면 끊고 다시 해요 (신호 찾기에서 멈추면 연결을 눌러야만 풀렸어요, 12-27 맥북 시험)
 const lim = (p, ms) => { let t = 0; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(Object.assign(new Error('timeout'), { slow: true })), ms); })]).finally(() => clearTimeout(t)); };
-// 크롬은 몇 분 동안 안 보인 센서를 잊어요. 그때는 저절로 못 붙고 목록에서 한 번 다시 골라야 해요
+// 맥의 크롬은 3분 동안 안 보인 센서를 잊어요. 그때는 목록을 한 번 띄우면 크롬이 다시 살펴서, 돌리고 있는 센서(듀오 양쪽)는 다 같이 붙어요 (12-30 맥북)
+// 크롬 실험 기능(광고 신호 보기)을 켜면 잊지 않고 저절로 붙어요
+let findUntil = 0;
 const isFar = e => !!(e && /range|no longer|unknown device|not found/i.test(String(e.message || '')) && e.name !== 'NotFoundError');
 function watchAd(s) {
   const d = s.device;
@@ -462,7 +468,7 @@ async function link(s) {
     if (e && e.slow) { try { s.device.gatt.disconnect(); } catch (x) {} }
     s.state = 'idle';
     // 잠든 센서는 깨울 때까지 0.5·1·1.5·2초 간격으로 계속 다시 붙여요. 화면을 안 보는 동안은 쉬었다가 다시 보면 바로 해요
-    if (s.want) { s.state = 'connecting'; s.tries = (s.tries || 0) + 1; const ms = s.rush ? 100 : [500, 1000, 1500, 2000][Math.min(s.tries - 1, 3)]; if (document.visibilityState !== 'hidden') s.timer = setTimeout(() => link(s), ms); }
+    if (s.want) { s.state = 'connecting'; s.tries = (s.tries || 0) + 1; const ms = s.rush ? 100 : s.far && Date.now() < findUntil ? 400 : [500, 1000, 1500, 2000][Math.min(s.tries - 1, 3)]; if (document.visibilityState !== 'hidden') s.timer = setTimeout(() => link(s), ms); }
   }
   s.rush = false; s.busy = false; render();
 }
@@ -756,7 +762,7 @@ function render() {
   $('sensors').innerHTML = list.map(s => {
     const parts = [s.kind ? (s.hasCP ? s.kind : s.kind + ' 센서') : '센서'];
     if (s.state === 'connected') parts.push(s.ok ? '연결됨 ✓' : '연결됨 · 페달을 돌려 보세요');
-    else if (s.state === 'connecting' && s.ever) parts.push(s.far ? '오래 쉬어서 크롬이 센서를 잊었어요 · 페달을 돌리고 다시 찾기' : '잠깐 끊김 · 페달을 돌리면 다시 붙어요');
+    else if (s.state === 'connecting' && s.ever) parts.push(s.far ? '오래 쉬어서 크롬이 센서를 잊었어요 · 페달 돌리며 다시 찾기' : '잠깐 끊김 · 페달을 돌리면 다시 붙어요');
     if (s.battery != null) parts.push('배터리 ' + s.battery + '%');
     const btn = s.state === 'connected' ? '<button data-id="ID">끊기</button>'
       : s.state === 'connecting' && s.ever ? (s.far ? '<button class="go" data-find="1">다시 찾기</button>' : '<button data-id="ID" data-now="1">지금 연결</button>') + '<button data-id="ID">취소</button>'

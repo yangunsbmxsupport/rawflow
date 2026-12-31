@@ -97,6 +97,9 @@ body.clean.peek header{display:flex!important}
 #runClock{flex:none;font:800 30px/1 var(--num);font-variant-numeric:tabular-nums;min-width:2.3em}
 #runInfo{flex:1;font-size:13px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #runInfo.warn{color:#a32e00}
+#bar #findBtn{border-color:#a32e00;color:#a32e00;font-size:15px;padding:0 12px}
+#bar #findBtn[hidden]{display:none}
+@media (max-width:430px){#bar{gap:6px}body.clean.far #bar #unclean{display:none}}
 #emb{flex:none;display:none;width:34px;height:34px}
 #bar #unclean,#bar #peek{display:none;font-size:14px;padding:0 12px}
 body.clean #emb,body.clean #bar #unclean,body.clean #bar #peek{display:block}
@@ -114,7 +117,7 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
 <body>
 <header><a class="home" href="../" title="RAW FLOW 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a><a class="home" href="../meter/" title="RAW FLOW 페달로 돌아가기"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4 7.5 12l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>RAW FLOW 페달</span></a><img class="tic" src="../icons/meter.svg" alt="" width="30" height="30"><h1><a href="./" title="새로고침">단체 화면</a></h1><span id="net">연결 중…</span><button id="fsBtn" title="아이 칸만 크게 보여요">전체 화면</button><button id="itemBtn" title="아이 칸에 보일 항목 고르기">항목</button><button id="senBtn" title="이 기기에 케이던스 센서나 파워미터를 직접 붙여요 (단체 훈련)">센서 붙이기</button><button id="codeBtn">팀 코드</button></header>
 <main id="grid" aria-live="off"></main>
-<div id="bar"><button id="unclean">원래 화면</button><img id="emb" src="../icons/dmark-96.webp" alt="" width="34" height="34"><span id="runClock">00:00</span><span id="runInfo"></span><button class="go" id="runBtn">시작</button><button id="peek" aria-label="메뉴 보기">메뉴</button></div>
+<div id="bar"><button id="unclean">원래 화면</button><img id="emb" src="../icons/dmark-96.webp" alt="" width="34" height="34"><span id="runClock">00:00</span><span id="runInfo"></span><button id="findBtn" hidden>다시 찾기</button><button class="go" id="runBtn">시작</button><button id="peek" aria-label="메뉴 보기">메뉴</button></div>
 <div id="codeBox" hidden>
  <form id="codeForm">
   <h2>팀 코드</h2>
@@ -146,7 +149,7 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
 <script src="../daese.js?v=81"></script>
 <script src="../live.js?v=3"></script>
 <script src="../power.js?v=1"></script>
-<script src="sensors.js?v=13"></script>
+<script src="sensors.js?v=14"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -289,9 +292,11 @@ function drawRun() {
   if (frozen) return;
   $('runClock').textContent = clock(run ? run.sec : 0);
   const b = $('runBtn'); b.textContent = run ? '종료' : '시작'; b.className = run ? '' : 'go';
-  const i = $('runInfo'); i.className = sen.slow.length ? 'warn' : '';
-  i.textContent = sen.slow.length ? `센서 신호 늦음: ${sen.slow.join(', ')}` : sen.far && sen.far.length ? `센서 다시 찾기: ${sen.far.join(', ')} · 센서 붙이기에서 다시 찾기를 눌러요` : run ? '기록 중' : sen.sleep && sen.sleep.length ? `센서 잠듦: ${sen.sleep.join(', ')} · 페달을 돌리면 다시 붙어요` : sen.lanes ? `이 기기 센서 ${sen.on}개 연결됨` : '';
+  const i = $('runInfo'), far = sen.far && sen.far.length; i.className = sen.slow.length || far ? 'warn' : '';
+  $('findBtn').hidden = !far; document.body.classList.toggle('far', !!far);
+  i.textContent = sen.slow.length ? `센서 신호 늦음: ${sen.slow.join(', ')}` : far ? `크롬이 잊은 센서: ${sen.far.join(', ')} · 페달 돌리며 다시 찾기 한 번` : run ? '기록 중' : sen.sleep && sen.sleep.length ? `센서 잠듦: ${sen.sleep.join(', ')} · 페달을 돌리면 다시 붙어요` : sen.lanes ? `이 기기 센서 ${sen.on}개 연결됨` : '';
 }
+$('findBtn').onclick = () => { if (window.DaeseSensors && DaeseSensors.find) DaeseSensors.find(); };
 $('runBtn').onclick = async () => {
   if (frozen || PR.open()) return;
   if (!run) {
