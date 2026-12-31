@@ -171,7 +171,10 @@
   const ANDROID = /Android/i.test(navigator.userAgent);
   const TRY_MS = 10000, SETUP_MS = 8000, WAITS = [500, 1000, 1500, 2000];
   const lim = (p, ms) => { let t = 0; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(Object.assign(new Error('timeout'), { slow: true })), ms); })]).finally(() => clearTimeout(t)); };
-  // 크롬은 몇 분 동안 안 보인 센서를 잊어요. 그때는 저절로 못 붙고 목록에서 한 번 다시 골라야 해요
+  // 맥의 크롬은 3분 동안 안 보인 센서를 잊어요 (크롬 코드: 0.5초마다 살펴서 180초 넘은 기기를 지워요). 잊은 센서는 연결이 바로 실패해요.
+  // 그때는 센서 목록을 한 번 띄우면 크롬이 주변을 다시 살펴서, 그동안 돌리고 있는 센서는 목록에서 고르지 않아도 다 같이 다시 붙어요 (12-30 저녁 맥북)
+  // 크롬 실험 기능(광고 신호 보기)을 켜면 크롬이 계속 살펴서 잊지 않고, 깨우면 저절로 붙어요
+  const AUTO = typeof BluetoothDevice !== 'undefined' && 'watchAdvertisements' in BluetoothDevice.prototype;   // 크롬 실험 기능이 켜져 있어요
   const isFar = e => !!(e && /range|no longer|unknown device|not found/i.test(String(e.message || '')) && e.name !== 'NotFoundError');
   // 안드로이드(갤럭시 탭 등)는 여러 센서를 한꺼번에 붙이면 서로 막을 수 있어서 4개씩 10초씩 돌아가며, 맥·윈도우·아이폰·아이패드는 한꺼번에 기다려요
   const SLOTS = ANDROID ? 4 : MAX * 2;
@@ -256,7 +259,7 @@
       keepLanes(); say(`<b>${esc(nm)}</b>에서는 케이던스·파워 신호를 찾지 못했어요. 다시 눌러서 센서 이름(예: ASSIOMA…, CADENCE…)을 골라 주세요.`); drawAll(); return;
     }
     if (s.rush) { s.rush = false; later(L, s, 100); }   // 연결을 눌렀을 때 하던 걸 끊었으면 바로 다시
-    else if (s.ever) later(L, s, WAITS[Math.min(s.tries - 1, WAITS.length - 1)]);   // 잠든 센서: 깨울 때까지 계속
+    else if (s.ever) later(L, s, s.far && Date.now() < findUntil ? 400 : WAITS[Math.min(s.tries - 1, WAITS.length - 1)]);   // 잠든 센서: 깨울 때까지 계속 (다시 찾는 중이면 더 자주)
     else if (s.tries < 3) later(L, s, 2500);
     else {
       const n = linked();
@@ -264,6 +267,34 @@
         ? `<b>이 기기에는 센서가 ${n}개까지만 붙었어요.</b> ${esc(L.kid || '이 줄')} 센서는 연결하지 못했어요. 센서를 다시 깨우고 연결을 눌러 보고, 그래도 안 되면 ${FALLBACK}`
         : '<b>센서를 연결하지 못했어요.</b> 크랭크를 돌려 센서를 깨우고 다시 눌러 주세요. 다른 앱이나 시계에 연결돼 있으면 끊어 주세요.');
     }
+    drawAll();
+  }
+  // 다시 찾기: 크롬이 잊은 센서를 한 번에. 목록을 띄우는 동안 크롬이 주변을 살피고, 잊은 센서들은 자주 다시 붙여 봐요
+  let findUntil = 0;
+  const farList = () => { const r = []; lanes.forEach(L => [L.s, L.s2].forEach(s => { if (s && s.want && s.far && s.ever && s.state !== 'connected') r.push([L, s]); })); return r; };
+  async function findAll() {
+    if (!bt) return;
+    const far = farList(); if (!far.length) return;
+    release();
+    const names = [...new Set(far.map(x => x[1].name).filter(n => n && n !== '센서'))];
+    const opt = names.length && far.every(x => names.includes(x[1].name))
+      ? { filters: names.map(n => ({ namePrefix: n })), optionalServices: [CSC, CP, FTMS] }   // 잊은 센서만 보여요
+      : { filters: [{ services: [CSC] }, { services: [CP] }, { services: [FTMS] }].concat(SENSOR_NAMES.map(n => ({ namePrefix: n }))), optionalServices: [CSC, CP, FTMS] };
+    findUntil = Date.now() + 120000;
+    far.forEach(([L, s]) => { s.tries = 0; s.waitShow = false; if (!s.busy) later(L, s, 300); });
+    DS.toast('아이들이 페달을 돌리는 동안 목록이 떠요. 센서 이름이 보이면 닫거나 아무거나 골라요. 돌리는 센서는 다 같이 붙어요');
+    let device = null;
+    try { device = await bt.requestDevice(opt); } catch (e) {}
+    findUntil = Date.now() + 8000;
+    if (device) {
+      const hit = far.find(x => x[1].device.id === device.id);
+      if (hit) {
+        const [L, s] = hit;
+        if (s.device !== device) { s.device = device; s.watching = false; device.addEventListener('gattserverdisconnected', () => { if (s.device === device) onDrop(L, s); }); }
+        if (alive(L, s) && s.state !== 'connected') relink(L, s);
+      }
+    }
+    setTimeout(() => { const left = farList(); if (left.length) DS.toast(`아직 못 찾은 센서: ${[...new Set(left.map(x => x[0].kid || '?'))].join(', ')}. 그 아이가 페달을 돌리는 동안 다시 찾기를 한 번 더 눌러요`, 'bad'); }, 6000);
     drawAll();
   }
   // 연결 버튼: 하던 시도가 멈춰 있으면 끊고 바로 다시 붙여요 (목록·페어링 없이)
@@ -474,10 +505,10 @@ ${!bt ? `<div id="snNote">${isApple ? '<b>아이폰·아이패드 사파리와 �
 ${lanes.map((L, i) => {
       const s = L.s, st = s ? s.state : '';
       const sen = !bt ? '<span>블루투스 안 됨</span>' : !s ? (kidSen(L.kid).length ? `<button data-a="sensor" data-i="${i}">${esc(L.kid)} 센서 붙이기</button><small>${esc(kidSen(L.kid).join(' + '))}</small><button class="lk" data-a="sensorAny" data-i="${i}">다른 센서</button>` : `<button data-a="sensor" data-i="${i}">센서 붙이기</button>`) + `<button class="lk" data-a="sensorAll" data-i="${i}">안 보이면 모든 기기</button>`
-        : `<i class="${st === 'connected' ? 'ok' : st === 'connecting' ? 'wait' : ''}"></i><span>${esc(s.name)} · <b data-rpm="${i}">${stTxt(s)}</b></span>${st !== 'connected' && s.far && s.ever ? `<button data-a="sensor" data-i="${i}">다시 찾기</button>` : st !== 'connected' && (st === 'idle' || s.ever) ? `<button data-a="relink" data-i="${i}">연결</button>` : ''}<button data-a="unsensor" data-i="${i}" aria-label="센서 빼기">✕</button>`;
+        : `<i class="${st === 'connected' ? 'ok' : st === 'connecting' ? 'wait' : ''}"></i><span>${esc(s.name)} · <b data-rpm="${i}">${stTxt(s)}</b></span>${st !== 'connected' && s.far && s.ever ? `<button data-a="find" data-i="${i}">다시 찾기</button>` : st !== 'connected' && (st === 'idle' || s.ever) ? `<button data-a="relink" data-i="${i}">연결</button>` : ''}<button data-a="unsensor" data-i="${i}" aria-label="센서 빼기">✕</button>`;
       const s2 = L.s2, st2 = s2 ? s2.state : '';
       const duo = !bt || !isDuo(L.s) ? '' : s2
-        ? `<div class="snR"><div class="snS"><i class="${st2 === 'connected' ? 'ok' : st2 === 'connecting' ? 'wait' : ''}"></i><span>반대쪽 ${esc(s2.name)} · ${st2 === 'connected' ? (s2.ok ? '연결됨 ✓' : '연결됨 · 페달을 돌려 보세요') : stTxt(s2)}</span>${st2 !== 'connected' && s2.far && s2.ever ? `<button data-a="sensor2" data-i="${i}">다시 찾기</button>` : st2 !== 'connected' && (st2 === 'idle' || s2.ever) ? `<button data-a="relink2" data-i="${i}">연결</button>` : ''}<button data-a="unsensor2" data-i="${i}" aria-label="반대쪽 페달 빼기">✕</button></div></div>`
+        ? `<div class="snR"><div class="snS"><i class="${st2 === 'connected' ? 'ok' : st2 === 'connecting' ? 'wait' : ''}"></i><span>반대쪽 ${esc(s2.name)} · ${st2 === 'connected' ? (s2.ok ? '연결됨 ✓' : '연결됨 · 페달을 돌려 보세요') : stTxt(s2)}</span>${st2 !== 'connected' && s2.far && s2.ever ? `<button data-a="find" data-i="${i}">다시 찾기</button>` : st2 !== 'connected' && (st2 === 'idle' || s2.ever) ? `<button data-a="relink2" data-i="${i}">연결</button>` : ''}<button data-a="unsensor2" data-i="${i}" aria-label="반대쪽 페달 빼기">✕</button></div></div>`
         : `<div class="snR"><button data-a="sensor2" data-i="${i}">듀오 반대쪽 페달 붙이기</button>${mineFor(L, true).length ? `<button class="lk" data-a="sensor2Any" data-i="${i}">다른 센서</button>` : ''}<button class="lk" data-a="sensor2All" data-i="${i}">안 보이면 모든 기기</button><small>듀오는 페달 두 개를 다 붙여야 양발 파워가 나와요</small></div>`;
       const g = L.g;
       const info = !L.kid ? '<small>이니셜을 눌러 누가 타는지 골라요</small>'
@@ -486,10 +517,11 @@ ${lanes.map((L, i) => {
       return `<div class="snL"><div class="snR"><button class="snK${L.kid ? '' : ' none'}" data-a="kid" data-i="${i}"${L.kid && DS.adA ? DS.adA(L.kid) : ''} aria-label="${i + 1}번 아이 고르기">${esc(L.kid || '누구?')}</button><div class="snS">${sen}</div>${rec ? '' : `<button data-a="del" data-i="${i}">빼기</button>`}</div>${duo}<div class="snR">${info}</div></div>`;
     }).join('')}
 <div class="snFoot">${lanes.length < MAX && !rec ? '<button data-a="add">+ 아이 하나 더</button>' : ''}<button class="go" data-a="close">다 붙였어요</button></div>
-<p>센서는 기기마다 붙는 개수가 달라요${n ? ` (지금 ${n}개 연결)` : ''}. 더 안 붙으면 다른 기기에서도 단체 화면을 열고 붙이면 모두 한 화면에 나와요.</p>`;
+<p>센서는 기기마다 붙는 개수가 달라요${n ? ` (지금 ${n}개 연결)` : ''}. 더 안 붙으면 다른 기기에서도 단체 화면을 열고 붙이면 모두 한 화면에 나와요.</p>
+${!bt || isApple || ANDROID ? '' : AUTO ? '<p>크롬 실험 기능이 켜져 있어서 오래 쉬었다 돌려도 저절로 다시 붙어요.</p>' : '<p>3분 넘게 쉬면 크롬이 센서를 잊어요. 그때 <b>다시 찾기</b>를 한 번 누르면 돌리는 센서가 다 같이 붙어요. <a href="../guide/#live">누르지 않는 방법</a></p>'}`;
   }
   // 잠든 센서는 '끊김' 대신 깨우면 다시 붙는다고 알려 줘요
-  const stTxt = s => s.state === 'connected' ? '연결됨' : s.far && s.ever ? '오래 쉬어서 크롬이 센서를 잊었어요 · 크랭크를 돌리고 다시 찾기' : s.state === 'connecting' ? (s.ever ? '잠깐 끊김 · 크랭크를 돌리면 다시 붙어요' : '연결 중') : '끊김';
+  const stTxt = s => s.state === 'connected' ? '연결됨' : s.far && s.ever ? '오래 쉬어서 크롬이 센서를 잊었어요 · 돌리면서 다시 찾기' : s.state === 'connecting' ? (s.ever ? '잠깐 끊김 · 크랭크를 돌리면 다시 붙어요' : '연결 중') : '끊김';
   const drawAll = () => { drawBar(); drawSheet(); };
   function chooseKid(title, except) {
     return new Promise(resolve => {
@@ -529,7 +561,8 @@ ${lanes.map((L, i) => {
       lanes.push(newLane(r)); keepLanes(); drawAll(); return;
     }
     if (!L) return;
-    if (a === 'sensor') pickSensor(L);
+    if (a === 'find') findAll();
+    else if (a === 'sensor') pickSensor(L);
     else if (a === 'sensor2') pickSensor(L, true);
     else if (a === 'sensorAny') pickSensor(L, false, 'any');
     else if (a === 'sensorAll') pickSensor(L, false, 'all');
@@ -550,5 +583,5 @@ ${lanes.map((L, i) => {
     else if (a === 'prof' && L.kid && DS.profEdit) { await DS.profEdit(L.kid); L.g = gear(L.kid); drawAll(); }
   }
 
-  window.DaeseSensors = { mount, open: openSheet, count: () => lanes.length, recording: () => rec, ready, check, begin, snap, finish };
+  window.DaeseSensors = { mount, find: findAll, open: openSheet, count: () => lanes.length, recording: () => rec, ready, check, begin, snap, finish };
 })();
