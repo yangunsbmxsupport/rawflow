@@ -84,7 +84,7 @@ main{flex:1;display:grid;gap:8px;padding:8px}
 .row .left{margin-right:auto}
 .row button{font:700 16px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #bbbbbb;background:#d9d9d9;color:#0b0b0b;cursor:pointer}
 .row .go{background:var(--acc);color:#ffffff;border-color:var(--acc)}
-@media (max-width:560px){h1,.tic{display:none}.home span{display:none}#net{font-size:12px;flex:1 1 calc(100% - 100px)}header{gap:6px;flex-wrap:wrap}header button{flex:1 1 0;padding:0 4px;font-size:13px}}
+@media (max-width:560px){.tic{display:none}h1{font-size:18px}.home span{display:none}#net{font-size:12px;flex:1 1 calc(100% - 190px)}header{gap:6px;flex-wrap:wrap}header button{flex:1 1 auto;padding:0 4px;font-size:13px}}
 /* 폰 세로: 버튼 넷은 둘째 줄에 고르게, 연결 상태 글자는 첫 줄에 잘리지 않게 */
 /* 전체 화면: 머리줄·아래 줄을 숨기고 아이 칸만 크게. 폰·패드는 가로로 돌리면 저절로, 노트북은 전체 화면 버튼으로 */
 body.clean header{display:none!important}
@@ -98,8 +98,8 @@ body.clean.peek header{display:flex!important}
 #runInfo{flex:1;font-size:13px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #runInfo.warn{color:#a32e00}
 #bar #findBtn{border-color:#a32e00;color:#a32e00;font-size:15px;padding:0 12px}
-#bar #findBtn[hidden]{display:none}
 @media (max-width:430px){#bar{gap:6px}body.clean.far #bar #unclean{display:none}}
+#bar #findBtn[hidden]{display:none}
 #emb{flex:none;display:none;width:34px;height:34px}
 #bar #unclean,#bar #peek{display:none;font-size:14px;padding:0 12px}
 body.clean #emb,body.clean #bar #unclean,body.clean #bar #peek{display:block}
@@ -112,12 +112,24 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
 /* 폰 가로처럼 칸이 좁고 낮으면 작은 숫자는 한 줄로만 (큰 숫자와 안 겹치게) */
 @container (max-width:340px) and (max-height:230px){.top{column-gap:1.4cqw}.goal{padding:.15em .5em}.sm{grid-template-columns:repeat(auto-fit,minmax(56px,1fr))}.sm div{padding:1px 1.2cqw}.sm span{font-size:10px}}
 @container (max-width:250px) and (max-height:230px){.time{display:none}}
+/* 경기 화면 (race.js): 단체 화면의 숫자 칸 자리에 그대로 들어와요. 센서는 이 화면이 계속 붙잡고 있어요 */
+#race{flex:1;min-height:0;display:flex;flex-direction:column}#race[hidden]{display:none}
+#bar #raceBtn{border-color:#0099bf;color:#0099bf}
+@media (max-width:430px){#bar #raceBtn{padding:0 11px;font-size:15px}#bar #runBtn{min-width:76px}body.clean #bar #raceBtn{display:none}}
+body.race #grid,body.race #itemBtn,body.race #raceBtn{display:none!important}
+body.race:not(.run) #bar{display:none}
+body.race:not(.run){padding-bottom:0;--sb:env(safe-area-inset-bottom,0px)}   /* 아이폰: 맨 아래 검은 띠 없이 경기장과 아이 칸이 끝까지 */
+body.race.clean #bar #unclean{display:none}
+@media (max-width:560px){body.race header{flex-wrap:nowrap}body.race #net{flex:1 1 0;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.race header button{flex:none;padding:0 14px}}
+@media (max-width:430px){body.race #fsBtn,body.race #codeBtn{display:none}}   /* 폰 경기 화면: 제목과 센서 단추만 한 줄에 */
+#race .wait{margin:auto;color:var(--dim)}
 </style>
 </head>
 <body>
-<header><a class="home" href="../" title="RAW FLOW 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a><a class="home" href="../meter/" title="RAW FLOW 페달로 돌아가기"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4 7.5 12l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>RAW FLOW 페달</span></a><img class="tic" src="../icons/meter.svg" alt="" width="30" height="30"><h1><a href="./" title="새로고침">단체 화면</a></h1><span id="net">연결 중…</span><button id="fsBtn" title="아이 칸만 크게 보여요">전체 화면</button><button id="itemBtn" title="아이 칸에 보일 항목 고르기">항목</button><button id="senBtn" title="이 기기에 케이던스 센서나 파워미터를 직접 붙여요 (단체 훈련)">센서 붙이기</button><button id="codeBtn">팀 코드</button></header>
+<header><a class="home" href="../" title="RAW FLOW 첫 화면으로"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg><span>처음</span></a><a class="home" href="../meter/" title="RAW FLOW 페달로 돌아가기"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4 7.5 12l8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>RAW FLOW 페달</span></a><img class="tic" src="../icons/meter.svg" alt="" width="30" height="30"><h1><a href="./" title="새로고침" id="ttl">단체 화면</a></h1><span id="net">연결 중…</span><button id="fsBtn" title="아이 칸만 크게 보여요">전체 화면</button><button id="itemBtn" title="아이 칸에 보일 항목 고르기">항목</button><button id="senBtn" title="이 기기에 케이던스 센서나 파워미터를 직접 붙여요 (단체 훈련)">센서 붙이기</button><button id="codeBtn">팀 코드</button></header>
 <main id="grid" aria-live="off"></main>
-<div id="bar"><button id="unclean">원래 화면</button><img id="emb" src="../icons/dmark-96.webp" alt="" width="34" height="34"><span id="runClock">00:00</span><span id="runInfo"></span><button id="findBtn" hidden>다시 찾기</button><button class="go" id="runBtn">시작</button><button id="peek" aria-label="메뉴 보기">메뉴</button></div>
+<section id="race" aria-label="경기 화면" hidden></section>
+<div id="bar"><button id="unclean">원래 화면</button><img id="emb" src="../icons/dmark-96.webp" alt="" width="34" height="34"><span id="runClock">00:00</span><span id="runInfo"></span><button id="findBtn" hidden>다시 찾기</button><button id="raceBtn">경기 화면</button><button class="go" id="runBtn">시작</button><button id="peek" aria-label="메뉴 보기">메뉴</button></div>
 <div id="codeBox" hidden>
  <form id="codeForm">
   <h2>팀 코드</h2>
@@ -146,10 +158,10 @@ header{position:sticky;top:0;z-index:4;padding-top:calc(6px + env(safe-area-inse
  </form>
 </div>
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=81"></script>
+<script src="../daese.js?v=84"></script>
 <script src="../live.js?v=3"></script>
 <script src="../power.js?v=1"></script>
-<script src="sensors.js?v=14"></script>
+<script src="sensors.js?v=16"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -200,8 +212,9 @@ $('itemForm').onsubmit = e => {
 };
 
 // ---------- 칸 크기: 화면에 다 들어가게 줄·칸 수를 골라요 ----------
-let lastN = -1;
+let lastN = -1, raceOn = false;
 function layout() {
+  if (raceOn) return;   // 경기 화면일 때는 칸을 안 그려요. 단체 화면으로 돌아오면 다시 맞춰요
   const g = $('grid'), n = riders.size;
   if (!n) {
     g.style.gridTemplateColumns = g.style.gridTemplateRows = '';
@@ -217,7 +230,7 @@ function layout() {
   }
   g.style.gridTemplateColumns = `repeat(${best},minmax(0,1fr))`;
   g.style.gridTemplateRows = `repeat(${Math.ceil(n / best)},minmax(0,1fr))`;
-  if (lastN === 0) g.innerHTML = '';
+  const em = g.querySelector('.empty'); if (em) em.remove();   // 경기 화면에서 새로고침한 뒤 돌아와도 '아무도 없어요'가 안 남게
   lastN = n;
   [...riders.values()].sort((a, b) => a.order - b.order).forEach(x => {
     if (!x.el) {
@@ -241,7 +254,7 @@ function draw() {
   for (const [k, x] of riders) if (now - x.at > (x.bye ? 15000 : DROP)) { if (x.el) x.el.remove(); riders.delete(k); changed = true; }
   if (changed) { lastN = -1; layout(); }
   for (const x of riders.values()) {
-    if (!x.el) continue;
+    if (!x.el || raceOn) continue;
     const d = x.d, el = x.el, q = s => el.querySelector(s) || DUMMY;
     const lost = now - x.at > LOST;
     const c = lost || !d.live ? 0 : +d.c || 0;
@@ -277,7 +290,7 @@ function draw() {
 // 이 기기에 붙인 센서는 아이마다 기록장에 저장해요. 자기 폰으로 들어온 아이는 받은 값으로 여기서 리포트만 보여 주고, 저장은 그 아이 폰이 해요
 const RUN_KEY = 'daese_ride_live';
 let run = null, sen = { lanes: 0, on: 0, slow: [], sleep: [], far: [] };   // run: { sec, far: 이니셜 -> 받은 값으로 쌓은 기록 }
-window.dsBusy = () => !!run;
+window.dsBusy = () => !!run || !!(race && race.mode() !== 'idle');
 function runTick(dt) {
   if (!run) return;
   run.sec += dt;
@@ -291,10 +304,11 @@ function runTick(dt) {
 function drawRun() {
   if (frozen) return;
   $('runClock').textContent = clock(run ? run.sec : 0);
+  document.body.classList.toggle('run', !!run);
   const b = $('runBtn'); b.textContent = run ? '종료' : '시작'; b.className = run ? '' : 'go';
   const i = $('runInfo'), far = sen.far && sen.far.length; i.className = sen.slow.length || far ? 'warn' : '';
   $('findBtn').hidden = !far; document.body.classList.toggle('far', !!far);
-  i.textContent = sen.slow.length ? `센서 신호 늦음: ${sen.slow.join(', ')}` : far ? `크롬이 잊은 센서: ${sen.far.join(', ')} · 페달 돌리며 다시 찾기 한 번` : run ? '기록 중' : sen.sleep && sen.sleep.length ? `센서 잠듦: ${sen.sleep.join(', ')} · 페달을 돌리면 다시 붙어요` : sen.lanes ? `이 기기 센서 ${sen.on}개 연결됨` : '';
+  i.textContent = sen.slow.length ? `센서 신호 늦음: ${sen.slow.join(', ')}` : far ? `크롬이 잊은 센서: ${sen.far.join(', ')} · 페달 돌리며 다시 찾기 한 번` : run ? '기록 중' : sen.sleep && sen.sleep.length ? `센서 잠듦: ${sen.sleep.join(', ')} · 페달을 돌리면 다시 붙어요` : sen.lanes ? (innerWidth < 480 ? `센서 ${sen.on}개` : `이 기기 센서 ${sen.on}개 연결됨`) : '';
 }
 $('findBtn').onclick = () => { if (window.DaeseSensors && DaeseSensors.find) DaeseSensors.find(); };
 $('runBtn').onclick = async () => {
@@ -376,7 +390,105 @@ async function start() {
   catch (e) { $('net').textContent = '이 브라우저는 실시간 화면을 못 열어요 (https 주소로 열어 주세요)'; }
 }
 
+// ---------- 경기 화면 (이름: 숫자로 보는 건 단체 화면, 캐릭터가 달리는 건 경기 화면. 로라 경기는 보드에 쌓이는 기록 이름) ----------
+// 단체 화면과 같은 riders를 그대로 써요. 페이지를 옮기지 않아서 붙인 센서가 안 끊겨요. 그리는 파일은 처음 열 때만 받아요.
+// 주소 끝 #race 로 기억해서 새로고침해도 경기 화면에 그대로 있어요
+const RACE_APP = '로라 경기', REC_KEY = 'daese_race_rec', PAGE_T = document.title, small = matchMedia('(max-width:700px),(max-height:480px)');
+let race = null, raceSolo = false, raceLoad = null, raceLooks = 0, demoR = null, demoMe = 'HGD';
+const kidOk = k => /^[A-Z가-힣ㄱ-ㅎ]{1,6}$/.test(k);
+/** 기록장의 최고 케이던스 (높은 것 셋의 가운데). 하루에 한 번만 받아요 */
+let recs = {};
+function raceRecs() {
+  const day = new Date().toDateString();
+  try { const o = JSON.parse(localStorage.getItem(REC_KEY) || 'null'); if (o) { recs = o.m || {}; if (o.day === day) return; } } catch (e) {}
+  if (!D.code()) return;
+  D.list().then(apps => {
+    const a = apps.find(x => x.name === '미터'), c = a ? a.headers.indexOf('최대 케이던스(rpm)') : -1; if (c < 0) return;
+    const by = {}; a.rows.forEach(r => { const v = +r[c]; if (v >= 60 && v <= 220) (by[r[1]] = by[r[1]] || []).push(v); });
+    recs = {}; Object.keys(by).forEach(k => { const l = by[k].sort((x, y) => y - x); recs[k] = Math.round(l[Math.min(1, l.length - 1)]); });
+    try { localStorage.setItem(REC_KEY, JSON.stringify({ day, m: recs })); } catch (e) {}
+  }).catch(() => {});
+}
+/** 경기에 나올 아이들. 큰 화면은 모두, 폰은 이 폰의 아이만 */
+function raceRiders() {
+  if (demo) return demoRace();
+  const now = Date.now(), one = (k, x) => {
+    const P = D.prof(k), d = x && x.d, lost = !x || now - x.at > LOST, ok = P.ring > 0 && P.cog > 0;
+    return { key: k, cad: lost ? 0 : +d.c || 0, live: !lost && !!d.live && !(d.q >= 2), none: !x, mine: !!(x && x.mine), sp: lost || d.s == null || !ok ? null : d.s / 3.6,   // 기어를 안 넣은 아이는 이 기기 페달에 남은 기어가 아니라 44/16으로
+      rev: (ok ? P.ring / P.cog : 44 / 16) * (P.wheel > 0 ? P.wheel : 1515) / 1000, h: P.h || 0, noGear: !ok, look: D.look.of(k), best: recs[k] || 0, bye: !!(x && x.bye) };
+  };
+  const me = D.rider(), mine = D.kids(); if (raceSolo && kidOk(me) && !mine.includes(me)) mine.unshift(me);
+  const L = [...riders].sort((a, b) => a[1].order - b[1].order).filter(([k, x]) => !raceSolo || x.mine || mine.includes(k)).map(([k, x]) => one(k, x));
+  if (raceSolo) mine.forEach(k => { if (!L.some(d => d.key === k)) L.push(one(k, null)); });
+  return L.length || !raceSolo ? L : [...riders].map(([k, x]) => one(k, x));
+}
+/** 들어온 아이 기록을 기록장에 (훈련 기록 '로라 경기' 탭). 먼저 이 기기에 보관하고 보내서, 창을 닫거나 신호가 없거나 기록장이 바빠도 나중에 저절로 보내요 */
+async function raceSave(list) {
+  const T = DaeseRace.TRACKS, L = list.filter(r => r.sec > 0 && kidOk(r.key)); if (demo || !L.length || !D.code()) return;
+  const now = Date.now().toString(36), t = T.find(x => x.id === L[0].track);
+  try {
+    const r = await D.saveAll(RACE_APP, L.map(r => ({ rider: r.key, id: `race-${now}-${r.rank}`, values: { [t.name + ' 기록(초)']: +r.sec.toFixed(1), '최고 케이던스(rpm)': Math.round(r.top), '트랙 길이(m)': t.len, '게이트 힐(m)': r.hill, '같이 달린 선수(명)': list.length } })));
+    if (r.bad) D.toast(r.bad, 'bad');
+    else if (r.later) D.toast(navigator.onLine === false ? '인터넷이 돌아오면 경기 기록을 저절로 저장해요' : '경기 기록을 이 기기에 보관했어요. 곧 저절로 다시 저장해요');
+    else D.toast(raceSolo ? '경기 기록을 저장했어요' : `${r.sent}명 경기 기록을 저장했어요`, 'ok');
+  } catch (e) { D.toast(e.message, 'bad'); }
+}
+function raceMake() {
+  raceSolo = small.matches;
+  race = DaeseRace.mount($('race'), {
+    solo: raceSolo, demo, riders: raceRiders, me: () => demo ? demoMe :  (SN && SN.guest && SN.guest()) || D.rider(), pickMe: demo ? () => { const a = demoRace().map(d => d.key); demoMe = a[(a.indexOf(demoMe) + 1) % a.length]; } : !SN ? null : async () => { await SN.who(); lastN = -1; layout(); draw(); }, exit: () => raceShow(false), before: () => { keepAwake(); if (demo && demoR) demoR.roll(); }, onEnd: raceSave,
+    setGear: (k, g) => { if (!demo) D.setProf(k, g); else if (demoR) demoR.gear(k, g); },
+    sensor: () => { if (SN && !demo) SN.open(); }, lost: () => !demo && (sen.far || []).length, find: () => SN && SN.find && SN.find(),
+    lock: demo ? null : { may: D.look.may, has: D.look.has, check: D.look.check }, setLook: demo ? (k, v) => demoR && demoR.look(k, v) : D.look.set, doneLook: demo ? null : D.look.done,
+    badges: demo ? null : D.look.badges, fresh: demo ? null : D.look.fresh, seen: demo ? null : D.look.seen
+  });
+  race.show();
+}
+async function raceShow(on, dress) {
+  if (on === raceOn && !dress) return;
+  raceOn = on; document.body.classList.toggle('race', on); $('race').hidden = !on;
+  $('ttl').textContent = on ? '경기 화면' : '단체 화면'; document.title = on ? PAGE_T.replace(/단체 화면.*/, '경기 화면') : PAGE_T;   // 제목만 봐도 어느 화면인지 알게
+  try { history.replaceState(null, '', location.pathname + location.search + (on ? '#race' : '')); } catch (e) {}
+  if (!on) { if (race) race.hide(); lastN = -1; layout(); draw(); return; }
+  if (!race) {
+    $('race').innerHTML = '<p class="wait">경기장 여는 중…</p>';
+    try { await (raceLoad = raceLoad || D.look.load().then(() => Promise.all([D.loadJs('live/race.js?v=11'), D.loadJs('voice/voice.js?v=1').catch(() => {})]))); }
+    catch (e) { raceLoad = null; $('race').innerHTML = ''; raceShow(false); D.toast('경기 화면을 받지 못했어요. 인터넷을 확인하고 다시 눌러 주세요', 'bad'); return; }
+    $('race').innerHTML = ''; if (!demo) raceRecs(); raceMake();
+  } else race.show();
+  if (!demo) { raceLooks = Date.now(); D.profFetch(); if (SN) SN.follow(); }
+  if (!raceOn) race.hide();
+}
+$('raceBtn').onclick = () => raceShow(true);
+// 폰을 돌리거나 창 크기를 바꿔서 한 명 보기와 여럿 보기가 바뀌면 다시 만들어요 (달리는 중에는 그대로 둬요)
+function raceTick() {
+  if (!raceOn || !race || race.mode() !== 'idle') return;
+  if (small.matches !== raceSolo && !race.el.querySelector('.rcBox:not([hidden]),.rdB')) { race.hide(); race.el.remove(); raceMake(); }
+  if (!demo && Date.now() - raceLooks > 90000) { raceLooks = Date.now(); D.profFetch(); }   // 아이가 자기 폰에서 방금 꾸민 모습도 나오게
+}
+
 // ---------- 예시 ----------
+/** 예시 경기: 지어낸 이니셜 11명이 저절로 페달을 돌려요 */
+function demoRace() {
+  if (!demoR) {
+    const K = [['HGD', 132, 44, 16], ['KCS', 148, 44, 16], ['LYH', 121, 40, 16], ['CDW', 155, 44, 16], ['JSB', 140, 43, 16], ['OHJ', 128, 42, 16], ['BGT', 163, 44, 16], ['SMK', 138, 0, 0], ['YNR', 136, 44, 16], ['GTH', 145, 41, 16], ['NEU', 151, 44, 16]];
+    const MB = [128, 136, 122, 141, 133, 118, 139, 112, 130, 126, 137], PK = [.99, .93, .97, 1, .9, .96, .98, .86, .99, .94, .97], HO = [.86, .82, .8, .87, .76, .88, .83, .7, .84, .79, .85];
+    const W = { KCS: { top: 12, tp: 3, tc: 1, hel: 1, hp: 1, hc: 12, sl: 12, slp: 1, slc: 1, pan: 1 }, OHJ: { top: 3, tp: 1, tc: 8, hel: 8, hp: 1, hc: 3, sl: 3, slp: 1, slc: 8, pp: 1, pc: 8 }, LYH: { pan: 12, pp: 1, pc: 3 }, GTH: { pan: 11 } };
+    const R = window.DaeseRider, S = K.map((k, i) => ({ c: 60, pk: PK[i], ho: HO[i], p: i * 1.7, look: W[k[0]] ? R.pack(Object.assign(R.base(i), W[k[0]])) : '' })); let t0 = 0, was = 0;
+    demoR = {
+      roll() { S.forEach((s, i) => { s.pk = PK[i] + Math.random() * .08 - .04; s.ho = HO[i] + Math.random() * .08 - .04; s.p = Math.random() * 6; }); },
+      gear(k, g) { const x = K.find(a => a[0] === k); if (x) { x[2] = g.ring; x[3] = g.cog; } }, look(k, v) { S[K.findIndex(a => a[0] === k)].look = v; },
+      list() {
+        const now = performance.now() / 1000, dt = Math.min(.2, now - was), go = race && race.mode() === 'race'; was = now; if (!go) t0 = now; const t = now - t0;
+        return K.map(([key, h, ring, cog], i) => {
+          const s = S[i], g = go ? MB[i] * Math.min(.55 + t * .22, s.ho + (s.pk - s.ho) * Math.exp(-Math.max(0, t - 5) / 9) + .05 * Math.sin(t / 3.1 + s.p) * Math.min(1, t / 8)) : 58 + (i * 7) % 15 + 5 * Math.sin(now * .6 + s.p);
+          s.c += (g - s.c) * Math.min(1, dt * 4.2); return { key, cad: s.c, live: true, mine: i === 0, sp: null, rev: (ring && cog ? ring / cog : 44 / 16) * 1.515, h, noGear: !ring, look: s.look, best: MB[i] };
+        });
+      }
+    };
+  }
+  return demoR.list();
+}
 function runDemo() {
   const kids = [['HGD', 34, 92], ['KMS', 41, 118], ['LJH', 29, 76], ['PSY', 38, 160], ['KTY', 45, 205]];
   goals = { HGD: 230, KMS: 380, PSY: 600 };
@@ -395,7 +507,7 @@ function runDemo() {
 // ---------- 화면 켜 두기, 전체 화면 ----------
 let wake = null;
 async function keepAwake() { if (!('wakeLock' in navigator) || wake) return; try { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } catch (e) {} }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; keepAwake(); if (raceOn && !demo && race && race.mode() === 'idle' && Date.now() - raceLooks > 5000) { raceLooks = Date.now(); D.profFetch(true); } });   // 다른 데서 꾸미고 돌아오면 바로 나오게
 // 폰·패드(손가락 화면)는 가로로 돌리면 저절로 전체 화면, 세로로 돌리면 원래대로. 노트북은 전체 화면 버튼 (Esc로 나가요)
 const fsOk = document.fullscreenEnabled || document.webkitFullscreenEnabled;
 const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
@@ -432,13 +544,13 @@ $('fsBtn').onclick = () => {
 const onLand = () => { touchLand._off = false; setClean(); };
 if (touchLand.addEventListener) touchLand.addEventListener('change', onLand); else if (touchLand.addListener) touchLand.addListener(onLand);
 ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (!isFs()) manual = false; setClean(); }));
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('codeBox').hidden = true; $('goalBox').hidden = true; $('itemBox').hidden = true; } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('codeBox').hidden = true; $('goalBox').hidden = true; $('itemBox').hidden = true; const x = document.querySelector('#race .rcBox:not([hidden]) [data-x]'); if (x) x.click(); } });
 
 layout();
 keepAwake();
 setClean();
 let runLast = performance.now();
-setInterval(() => { const n = performance.now(), dt = (n - runLast) / 1000; runLast = n; if (dt < 2) runTick(dt); else if (run) for (const S of run.far.values()) PR.cut(S); draw(); drawRun(); }, 250);
+setInterval(() => { const n = performance.now(), dt = (n - runLast) / 1000; runLast = n; if (dt < 2) runTick(dt); else if (run) for (const S of run.far.values()) PR.cut(S); draw(); drawRun(); raceTick(); }, 250);
 PR.restore({ key: RUN_KEY, demo });
 // 단체 훈련: 이 기기에 센서를 직접 붙여요 (sensors.js). 붙인 아이도 다른 칸처럼 나오고, 다른 단체 화면에도 보내요
 if (!demo && window.DaeseSensors) {
@@ -447,6 +559,7 @@ if (!demo && window.DaeseSensors) {
   $('senBtn').onclick = () => DaeseSensors.open();
 } else $('senBtn').hidden = true;
 if (demo) { $('codeBtn').hidden = true; runDemo(); } else start();
+if (location.hash === '#race') raceShow(true);
 }
 </script>
 </body>

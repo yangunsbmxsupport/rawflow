@@ -88,6 +88,23 @@
   const newLane = (kid, devId, id, devId2) => Object.assign({ id: id || uid(), kid: kid || '', devId: devId || '', devId2: devId2 || '', s: null, s2: null, real: false, calc: null, cad: 0, live: false, power: null, inst: null, speed: null, vHist: [], accel: 0, samples: [], g: gear(kid), sid: '', rx: [], q: 0, spin: -100 }, PR.fresh());
   let lanes = (() => { try { const a = JSON.parse(localStorage.getItem(K_LANES) || '[]'); return Array.isArray(a) ? a.slice(0, MAX).map(o => newLane(RIDER_RE.test(o.kid || '') ? o.kid : '', o.dev || '', o.id, o.dev2 || '')) : []; } catch (e) { return []; } })();
   const keepLanes = () => { try { localStorage.setItem(K_LANES, JSON.stringify(lanes.map(L => ({ id: L.id, kid: L.kid, dev: L.devId, dev2: L.devId2 })))); } catch (e) {} };
+  // 첫 줄은 이 기기에서 지금 고른 아이 (첫 화면의 우리 아이). 뺀 아이는 다시 안 넣어요
+  const kidsOf = () => DS.kids ? DS.kids() : [];
+  const firstKid = not => { const a = kidsOf().filter(r => !not || !not.has(r)), me = DS.rider ? DS.rider() : ''; return a.includes(me) ? me : a[0] || ''; };
+  // 폰에서는 센서 줄이 하나면 그 줄은 늘 지금 고른 아이예요. 여럿이 붙인 기기와 큰 화면은 줄마다 고른 그대로 둬요
+  const phone = matchMedia('(max-width:700px),(max-height:480px)'); let guest = '';   // guest: 이 폰 아이가 아닌데 잠깐 타는 아이 (화면을 새로 열면 잊어요)
+  function swap(L, kid) { if (L.kid === kid) return; if (L.kid) onPack(pack(L, true)); L.kid = kid; L.g = gear(kid); keepLanes(); }
+  function follow() { const me = guest || (DS.rider ? DS.rider() : ''); if (rec || !phone.matches || lanes.length !== 1 || !RIDER_RE.test(me || '')) return; if (lanes[0].kid !== me) { swap(lanes[0], me); drawAll(); } }
+  /** 폰에서 타는 아이를 직접 골랐을 때. 이 폰 아이면 첫 화면도 그 아이로 바뀌어요 */
+  function ride(kid) { guest = kidsOf().includes(kid) ? '' : kid; if (!guest) DS.setRider(kid); follow(); }
+  /** 경기 화면의 이니셜 단추: 폰은 타는 아이를, 큰 화면은 한 줄뿐인 센서의 아이를 바꿔요 */
+  async function who() {
+    if (rec) { DS.toast('기록 중에는 아이를 바꿀 수 없어요. 종료를 먼저 눌러요.', 'bad'); return; }
+    if (phone.matches && !kidsOf().length) { await DS.pick({ title: '누가 타나요?' }); follow(); return; }
+    if (!phone.matches && lanes.length !== 1) { openSheet(); return; }
+    const r = await chooseKid('누가 타나요?', []); if (!r || rec) return;
+    if (phone.matches) ride(r); else { swap(lanes[0], r); drawAll(); }
+  }
   let rec = false, onPack = () => {}, onBar = () => {};
 
   // ---------- 블루투스 ----------
@@ -111,7 +128,7 @@
     if (lanes.some(L => L.s || L.s2 || L.devId || L.devId2)) return;
     try {
       const list = (await bt.getDevices()).filter(d => ids.includes(d.id)); if (!list.length) return;
-      if (!lanes.length) { lanes.push(newLane((DS.kids ? DS.kids() : [])[0] || '')); }
+      if (!lanes.length) { lanes.push(newLane(firstKid())); }
       const L = lanes[0], duo = list.filter(d => /assioma/i.test(d.name || ''));
       const pickD = duo.length ? duo.slice(0, 2) : [list[0]];
       pickD.forEach((d, k) => {
@@ -465,8 +482,9 @@
 .snS i{width:10px;height:10px;border-radius:50%;background:#aaaaaa;flex:none}.snS i.ok{background:#0b8f4b}.snS i.wait{background:#d68a00}
 .snR small{color:#595959}.snR .ok{color:#0b8f4b}.snR .bad{color:#a32e00}
 .snR .need{border-color:#f26a00!important;color:#f26a00!important}
-.snL button{min-height:36px!important;padding:0 10px!important;font-size:14px!important}
-.snL .snK{min-height:44px!important}
+.snL button{min-height:36px!important;padding:0 10px!important;font-size:14px!important;white-space:nowrap}.snS button{flex:none}
+.snL .snK{min-height:44px!important}.snL .snK:not(.none){font-size:22px!important}
+@media (max-width:560px){.snK~.snS{order:2;flex:1 1 100%}.snK~.snS span{flex:1}.snK~.snS~button{margin-left:auto}}
 .snL .lk{background:none!important;border:0!important;color:#595959!important;text-decoration:underline;font-size:12px!important;padding:0 4px!important}
 .snPick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .snPick button{font:800 22px "Barlow Condensed","Noto Sans KR",sans-serif!important;min-width:72px}
@@ -483,6 +501,7 @@
     window.addEventListener('daese-prof', () => { lanes.forEach(L => { if (L.kid) L.g = gear(L.kid); }); if (!document.querySelector('.ds-back')) drawSheet(); });
     if (DS.profFetch) DS.profFetch();
     release();
+    follow(); window.addEventListener('daese-rider', () => { guest = ''; follow(); }); window.addEventListener('pageshow', e => { if (e.persisted) follow(); });
     if (lanes.length) restore();
     takeFromPedal();
     drawAll();
@@ -490,7 +509,7 @@
   }
   const gone = new Set();   // 이 화면에서 '빼기'한 아이: 첫 줄을 저절로 채울 때 다시 넣지 않아요
   function openSheet() {
-    if (!lanes.length) lanes.push(newLane((DS.kids ? DS.kids() : []).find(r => !gone.has(r)) || ''));
+    if (!lanes.length) lanes.push(newLane(firstKid(gone)));
     keepLanes(); box.hidden = false; drawAll();
   }
   // 아래 줄에 쓸 센서 상태
@@ -576,12 +595,11 @@ ${!bt || isApple || ANDROID ? '' : AUTO ? '<p>크롬 실험 기능이 켜져 있
       if (rec) { DS.toast('기록 중에는 아이를 바꿀 수 없어요. 종료를 먼저 눌러요.', 'bad'); return; }
       const r = await chooseKid(`${i + 1}번 센서는 누가 타나요?`, lanes.filter(x => x !== L).map(x => x.kid).filter(Boolean));
       if (!r) return;
-      if (L.kid && L.kid !== r) onPack(pack(L, true));
-      L.kid = r; L.g = gear(r); keepLanes(); drawAll();
+      swap(L, r); if (phone.matches && lanes.length === 1) ride(r); drawAll();
       if (!(L.g.w > 0) && DS.profEdit) { await DS.profEdit(r, { need: 'w', note: `${r} 몸무게를 넣으면 파워가 나와요. 자전거·기어·타이어도 넣으면 더 맞아요. 모르는 칸은 비워 둬요.` }); L.g = gear(r); drawAll(); }
     }
     else if (a === 'prof' && L.kid && DS.profEdit) { await DS.profEdit(L.kid); L.g = gear(L.kid); drawAll(); }
   }
 
-  window.DaeseSensors = { mount, find: findAll, open: openSheet, count: () => lanes.length, recording: () => rec, ready, check, begin, snap, finish };
+  window.DaeseSensors = { mount, who, follow, guest: () => phone.matches ? guest : '',  find: findAll, open: openSheet, count: () => lanes.length, recording: () => rec, ready, check, begin, snap, finish };
 })();
