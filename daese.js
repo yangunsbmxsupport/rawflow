@@ -91,7 +91,8 @@
     many: '오늘은 이 도구에 기록을 너무 많이 저장했어요. 내일 다시 해 주세요.',
     codeSame: '팀 코드와 관리자 코드는 달라야 해요.',
     codeRule: '팀 코드는 4~30자, 관리자 코드는 6~40자로, 띄어쓰기 없이 써 주세요.',
-    action: '기록장 스크립트가 예전 버전이에요. 기록장을 새 버전으로 다시 배포해 주세요.'
+    action: '기록장 스크립트가 예전 버전이에요. 기록장을 새 버전으로 다시 배포해 주세요.',
+    lookKey: '꾸미기 비밀번호를 다시 넣어 주세요.', look: '꾸미기를 저장하지 못했어요. 새로고침한 뒤 다시 해 주세요.', pin: '숫자 4자리를 넣어 주세요.'
   };
   const K_LEFT = 'daese_left';   // 팀을 나간 아이 (보드 대회 결과에서 빼요)
   // 이 기기에서 고른 아이들 (부모님 폰 하나로 아이 여럿 기록할 때 칩으로 바로 바꿔요)
@@ -120,7 +121,11 @@
     } catch (e) { throw fail('net'); }
     let j;
     try { j = await res.json(); } catch (e) { throw fail('net'); }
-    if (!j.ok) throw fail(j.error, j.error === 'server' ? '기록장 오류: ' + (j.message || '') : j.error === 'limit' && j.message ? ERR.limit.replace('숫자가', `${j.message.replace(/ [^ ]*$/, '')} 숫자가`) : '');
+    if (!j.ok) {
+      const x = fail(j.error, j.error === 'server' ? '기록장 오류: ' + (j.message || '') : j.error === 'limit' && j.message ? ERR.limit.replace('숫자가', `${j.message.replace(/ [^ ]*$/, '')} 숫자가`) : '');
+      if (typeof j.left === 'number') x.left = j.left; if (typeof j.min === 'number') x.min = j.min;   // 꾸미기 비밀번호: 남은 번수, 쉬는 분
+      throw x;
+    }
     if (j.renamed) follow(j.renamed);
     if (Array.isArray(j.left)) set(K_LEFT, j.left.length ? JSON.stringify(j.left) : '');
     return j;
@@ -180,6 +185,19 @@
       if (!quiet) moveBar(app, id, rider);
       return { ok: true, id: item.id, rider: item.rider, queued: true };
     }
+  }
+
+  /** 여러 아이 기록을 한꺼번에 (경기 결과). 먼저 모두 이 기기에 보관하고 차례로 보내서, 도중에 창을 닫거나 신호가 끊기거나 기록장이 바빠도 안 사라져요.
+   *  rows: [{ rider, id, values }] → { sent 보낸 수, later 보관 중, bad 기록장이 안 받은 까닭 } */
+  async function saveAll(app, rows) {
+    if (!API) throw fail('noapi');
+    const at = new Date().toISOString(), L = rows.map(r => ({ code: get(K_CODE), action: 'save', app, rider: whoFor(app, r.id, r.rider), id: r.id, at, values: r.values }));
+    L.forEach(keepOut);
+    while (flushing) await new Promise(ok => setTimeout(ok, 200));
+    await flush();
+    const left = L.filter(i => outbox().some(x => x.app === i.app && x.id === i.id)), no = L.filter(i => flushBad[i.id]), bad = no.length ? flushBad[no[0].id] : '';
+    no.forEach(i => { delete flushBad[i.id]; });
+    return { sent: L.length - left.length - no.length, later: left.length, bad };
   }
 
   /** 기록 하나를 다른 아이 이니셜로 옮겨요. src: { at, values } (보드에서 옮길 때 그 줄 값) */
@@ -271,7 +289,7 @@
       const c = document.getElementById('codeBtn'), box = document.getElementById('riders').closest('.box');
       if (c && box.contains(c)) { c.click(); return; }
       box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      box.classList.remove('ds-look'); void box.offsetWidth; box.classList.add('ds-look');
+      box.classList.remove('ds-here'); void box.offsetWidth; box.classList.add('ds-here');
     };
     el.addEventListener('click', go);
     el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
@@ -397,10 +415,12 @@
     if (profP) return profP;
     if (!force && Date.now() - profAt < 60e3) return Promise.resolve();
     profAt = Date.now();
+    const asked = Date.now();
     profP = call({ action: 'profiles' }).then(j => {
       if (!Array.isArray(j.profiles)) return;
       set(K_PROF_SRV, '1');
       profMerge(j.profiles);
+      if (j.looks) looksIn(j.looks, asked);
       // 이 폰에서 고치고 아직 기록장에 없는(또는 더 새) 정보는 올려요
       const srv = {}; j.profiles.forEach(x => { srv[x.rider] = Date.parse(x.at || '') || 0; });
       const m = profAll();
@@ -408,6 +428,92 @@
     }).catch(() => {}).then(() => { profP = null; });
     return profP;
   }
+  // ---------- 캐릭터 꾸미기 (경기 화면의 내 선수) ----------
+  // 모습은 짧은 글 한 줄이고 기록장이 들고 있어요. 바꾸려면 아이마다 정한 비밀번호 4자리가 맞아야 해요.
+  // 비밀번호는 이 폰에 안 남겨요. 맞히면 기록장이 준 열쇠만 남겨서, 폰마다 한 번만 물어봐요
+  const K_LOOKS = 'daese_looks', K_LKEY = 'daese_look_keys', K_LWAIT = 'daese_look_wait', K_LSEEN = 'daese_look_seen_';
+  const objOf = k => { try { const m = JSON.parse(get(k) || '{}'); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; } catch (e) { return {}; } };
+  const putObj = (k, m) => set(k, Object.keys(m).length ? JSON.stringify(m) : '');
+  const lookSay = () => { try { window.dispatchEvent(new CustomEvent('daese-looks')); } catch (e) {} };
+  const lookAt = {};   // 이 폰에서 방금 꾸미거나 비밀번호를 정한 때. 그 전에 물어본 기록장 답이 늦게 와도 옛 모습으로 안 돌아가요
+  function looksIn(m, asked) {   // 기록장 것이 기준. 아직 못 보낸 모습만 이 폰 것을 지켜요
+    const o = {}, w = objOf(K_LWAIT), keys = objOf(K_LKEY); let lost = false;
+    Object.keys(m).forEach(r => { if (RIDER_RE.test(r) && m[r]) o[r] = { v: String(m[r].v || ''), pin: m[r].pin ? 1 : 0 }; });
+    const now = objOf(K_LOOKS); Object.keys(lookAt).forEach(r => { if (lookAt[r] >= asked && now[r]) o[r] = now[r]; });
+    Object.keys(keys).forEach(r => { if (!o[r] || !o[r].pin) { delete keys[r]; lost = true; } });   // 관리자가 비밀번호를 지웠어요. 새로 정해야 해요
+    if (lost) putObj(K_LKEY, keys);
+    Object.keys(w).forEach(r => { o[r] = Object.assign({ pin: 0 }, o[r], { v: w[r] }); });
+    putObj(K_LOOKS, o); lookSay(); lookFlush();
+  }
+  let lookT = 0, lookBusy = false, lookTell = false; const lookNew = new Set();   // 이번에 꾸민 아이들
+  function lookDone() { lookTell = false; if (lookNew.size) toast(`${[...lookNew].join(', ')} 꾸미기를 저장했어요`, 'ok'); lookNew.clear(); }
+  /** 못 보낸 모습을 기록장에. say: 다 꾸민 뒤라서 저장됐다고 알려 줘요 */
+  async function lookFlush(say) {
+    if (say === true) lookTell = true;
+    clearTimeout(lookT); if (lookBusy || !API || !get(K_CODE)) return; lookBusy = true; let again = false;
+    try {
+      for (const r of Object.keys(objOf(K_LWAIT))) {
+        const v = objOf(K_LWAIT)[r], key = objOf(K_LKEY)[r]; let drop = !key;
+        if (key) try { await call({ action: 'look', rider: r, key, look: v }, true); drop = true; lookAt[r] = Date.now(); }
+        catch (e) { if (e.kind === 'lookKey') { const m = objOf(K_LKEY); delete m[r]; putObj(K_LKEY, m); drop = true; lookNew.delete(r); toast(`${r} 꾸미기를 저장하지 못했어요. 비밀번호를 다시 넣어 주세요`, 'bad'); } else if (e.kind === 'look' || e.kind === 'rider') { drop = true; lookNew.delete(r); toast(`${r} 꾸미기를 저장하지 못했어요. 관리자에게 말해 주세요`, 'bad'); } else if (e.kind !== 'net') throw e; }
+        const w = objOf(K_LWAIT); if (drop && w[r] === v) { delete w[r]; putObj(K_LWAIT, w); } else if (drop && w[r]) again = true;   // 보내는 사이에 또 바꿨어요
+      }
+    } catch (e) { toast(e.message, 'bad'); }
+    lookBusy = false;
+    if (again) lookT = setTimeout(lookFlush, 300);
+    else if (lookTell && !get(K_LWAIT)) lookDone();
+    else if (say === true && navigator.onLine === false) toast('인터넷이 돌아오면 꾸미기를 저절로 저장해요');
+  }
+  window.addEventListener('online', () => { if (get(K_LWAIT)) lookFlush(); });
+  document.addEventListener('visibilitychange', () => {   // 꾸미자마자 닫아도 기록장에 가게
+    if (document.visibilityState !== 'hidden' || !API || !navigator.sendBeacon) return;
+    const w = objOf(K_LWAIT), keys = objOf(K_LKEY);
+    Object.keys(w).forEach(r => { if (keys[r]) try { navigator.sendBeacon(API, new Blob([JSON.stringify({ code: get(K_CODE), action: 'look', rider: r, key: keys[r], look: w[r] })], { type: 'text/plain;charset=utf-8' })); } catch (e) {} });
+  });
+  const badgeNames = r => readList('daese_badges_' + r), lookSeen = r => readList(K_LSEEN + r);
+  const look = {
+    /** 그 아이 모습 한 줄 ('' 이면 아직 안 꾸몄어요) */
+    of: r => (objOf(K_LOOKS)[r] || {}).v || '',
+    /** 이 폰에서 비밀번호를 맞힌 아이인지, 비밀번호를 정한 아이인지 */
+    may: r => !!objOf(K_LKEY)[r],
+    has: r => !!(objOf(K_LOOKS)[r] || {}).pin,
+    check: (r, pin, first) => call({ action: 'look', rider: r, pin, set: first ? 1 : '' }, true).then(j => {
+      const m = objOf(K_LKEY); m[j.rider || r] = j.key; putObj(K_LKEY, m); lookAt[r] = Date.now();
+      const o = objOf(K_LOOKS); o[r] = Object.assign({ v: '' }, o[r], { pin: 1 }); putObj(K_LOOKS, o);
+    }, e => { if (e.kind === 'pinTaken' || e.kind === 'pinNew') { const o = objOf(K_LOOKS); o[r] = Object.assign({ v: '' }, o[r], { pin: e.kind === 'pinTaken' ? 1 : 0 }); putObj(K_LOOKS, o); } throw e; }),
+    set(r, v) {
+      if (!RIDER_RE.test(r || '')) return;
+      if (!look.may(r)) { toast(`${r} 꾸미기를 저장하지 못했어요. 비밀번호를 다시 넣어 주세요`, 'bad'); return; }   // 꾸미는 사이에 비밀번호가 지워졌어요
+      const o = objOf(K_LOOKS); o[r] = Object.assign({ pin: 1 }, o[r], { v }); putObj(K_LOOKS, o);
+      const w = objOf(K_LWAIT); w[r] = v; putObj(K_LWAIT, w); lookAt[r] = Date.now(); lookNew.add(r); lookSay();
+      clearTimeout(lookT); lookT = setTimeout(lookFlush, 1200);
+    },
+    /** 꾸미기 창을 닫을 때: 남은 것을 바로 보내고, 기록장에 들어가면 알려 줘요 */
+    done: () => { if (get(K_LWAIT) || lookBusy) lookFlush(true); else lookDone(); },
+    /** 보드에서 받은 배지 이름들 (어른은 배지가 없어요), 그 가운데 꾸미기 창에서 아직 안 본 것 */
+    badges: r => isAdult(r) ? [] : badgeNames(r),
+    fresh: r => isAdult(r) ? [] : badgeNames(r).filter(n => !lookSeen(r).includes(n)),
+    seen: r => set(K_LSEEN + r, JSON.stringify(badgeNames(r))),
+    /** 그리기 파일은 꾸미기 창이나 경기 화면을 열 때만 받아요 */
+    load: () => lookP || (lookP = loadJs('live/rider.js?v=3').catch(e => { lookP = null; throw e; })),
+    /** 어느 화면에서나 꾸미기 창 열기 */
+    async open(r) {
+      if (!RIDER_RE.test(r || '')) return;
+      try { await Promise.all([look.load(), look.may(r) ? 0 : profFetch(true)]); } catch (e) { toast(ERR.net, 'bad'); return; }
+      const R = window.DaeseRider, host = document.createElement('div'); document.querySelectorAll('.ds-look').forEach(x => x.remove());
+      host.className = 'ds-look'; style(); document.body.appendChild(host);
+      const end = () => { host.remove(); look.done(); };
+      const go = key => {
+        if (!look.may(key)) { R.lock(host, { key, has: look.has(key), check: (pin, first) => look.check(key, pin, first), ok: () => go(key), close: end }); return; }
+        const box = document.createElement('div'); box.className = 'ds-lookb'; host.replaceChildren(box);
+        const keys = kids(); if (!keys.includes(key)) keys.unshift(key);
+        R.editor(box, { keys, key, may: look.may, ask: go, look: k => R.parse(look.of(k)) || R.base(Math.max(0, keys.indexOf(k))), size: k => { const h = prof(k).h; return h ? 1 + (h - 145) / 145 * 1.4 : 1; }, set: look.set, badges: look.badges, fresh: look.fresh, seen: look.seen, close: () => { if (!host.querySelector('.rdB')) setTimeout(() => { if (!host.querySelector('.rdE,.rdB')) end(); }, 0); } });
+      };
+      go(r);
+    }
+  };
+  let lookP = null;
+  const loadJs = f => new Promise((ok, no) => { const s = document.createElement('script'); s.src = TEAM.root + f; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(ERR.net)); }; document.head.appendChild(s); });
   // 예전에 폼(크랭크·키)과 페달(몸무게·자전거)에 따로 넣어 둔 값을 한 번 옮겨 와요
   (function migrate() {
     if (get('daese_prof_v1')) return;
@@ -460,6 +566,7 @@
 
 
   let flushing = false;
+  const flushBad = {}, BUSY_MAX = 15;   // 기록장이 안 받은 까닭 (기록ID별) · 기록장이 바쁠 때 다시 보내 보는 횟수
   async function flush() {
     if (flushing || !API || !outbox().length) return 0;
     flushing = true;
@@ -473,7 +580,11 @@
             try { await send(Object.assign({}, item, { code: get(K_CODE) }), true); done.push(item); sent.push(item); continue; }
             catch (e2) { if (e2.kind === 'net') break; }
           }
-          if (['server', 'rider', 'limit', 'many'].includes(e.kind)) { done.push(item); continue; }   // 기록장이 받을 수 없는 기록이에요. 다시 보내도 안 돼요
+          if (e.kind === 'server') {   // 여러 기기가 한꺼번에 보내서 기록장이 바쁠 수 있어요. 남겨 뒀다가 몇 번 더 보내요
+            const b = outbox(), x = b.find(y => sameItem(y, item)), n = ((x && x.n) || 0) + 1;
+            if (x && n < BUSY_MAX) { x.n = n; setOut(b); continue; }
+          }
+          if (['server', 'rider', 'limit', 'many'].includes(e.kind)) { done.push(item); flushBad[item.id] = e.message; continue; }   // 기록장이 받을 수 없는 기록이에요. 다시 보내도 안 돼요
           break;   // 팀 코드가 틀렸거나 기록장 설정 전: 고칠 때까지 기다려요
         }
       }
@@ -1364,6 +1475,7 @@
     left: () => readList(K_LEFT),
     /** 기록 저장. 같은 id로 다시 보내면 그 줄을 고쳐 써요. 신호가 없으면 이 폰에 보관하고 { queued: true }를 돌려줘요 */
     save,
+    saveAll,
     /** 기록 하나를 다른 아이로 옮기기 (app, id, 새 이니셜, 보드에서 옮길 때 { at, values, rider }) */
     move,
     /** 재는 화면에 지금 누구 기록인지 크게: whoTag(넣을 곳, 이니셜) */
@@ -1388,6 +1500,10 @@
     choose2,
     profFetch,
     profEdit,
+    /** 캐릭터 꾸미기: look.of(이니셜), look.open(이니셜), look.set·may·has·check·badges·fresh·seen */
+    look, loadJs,
+    /** 관리자: 잊은 꾸미기 비밀번호 지우기 (모습은 그대로, 다음에 새로 정해요) */
+    lookClear: r => call({ action: 'pinClear', rider: r, admin: adminGet() }, true),
     TIRES,
     /** 보관해 둔 기록 수, 지금 보내기 */
     pending: () => outbox().filter(x => !QUIET_APPS().includes(x.app)).length,
@@ -1527,6 +1643,8 @@
   // ---------- 화면 조각 (다크 테마, 주황 포인트) ----------
   const css = `
 header:not(.hd) h1{cursor:pointer}
+.ds-look{position:fixed;inset:0;z-index:55}.ds-lookb{position:absolute;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+.ds-lookgo{display:block;width:100%;min-height:46px;margin-top:10px;border-radius:12px;border:1px solid #bbbbbb;background:#d9d9d9;color:#0b0b0b;font:700 16px "Noto Sans KR",sans-serif;cursor:pointer}
 .ds-back{position:fixed;inset:0;z-index:50;background:rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;padding:16px}
 .ds-box{width:min(420px,100%);max-height:100%;overflow-y:auto;background:#f4f4f4;color:#0b0b0b;border-radius:16px;padding:18px;font:15px/1.45 "Noto Sans KR",system-ui,sans-serif;box-shadow:0 10px 40px #ffffff}
 .ds-box h2{margin:0 0 4px;font:400 21px/1.2 "Black Han Sans","Noto Sans KR",sans-serif;color:#0b0b0b}
@@ -1600,8 +1718,8 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 .ds-who.none b{color:#888888;font-size:clamp(26px,7vw,36px)}
 [role=button].ds-who.none b{color:#0b0b0b;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 .ds-box [hidden]{display:none!important}
-.ds-look{animation:dsLook 1.5s ease 2}
-@keyframes dsLook{50%{box-shadow:0 0 0 3px #0099bf}}
+.ds-here{animation:dsHere 1.5s ease 2}
+@keyframes dsHere{50%{box-shadow:0 0 0 3px #0099bf}}
 .ds-out-b{margin-top:8px;font:700 15px "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid #0b0b0b;background:#0b0b0b;color:#ffffff;cursor:pointer}
 .fold{margin-top:12px;border-top:1px solid #cccccc}
 .fold:first-child{margin-top:-6px;margin-bottom:-6px;border-top:0}
@@ -1785,6 +1903,7 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
   <div id="dsList"><div class="ds-chips" id="dsChips"><p>명단 불러오는 중…</p></div></div>
   <details class="ds-pd" id="dsNewW"><summary>명단에 없어요</summary><label>이니셜 쓰기<input id="dsNew" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: 홍길동 → HGD"></label><p>새 이니셜은 ${esc(TEAM.leader)} 폰(관리 모드)에서만 넣을 수 있어요.</p></details>
   <details class="ds-pd" id="dsProfW" hidden><summary>몸무게·자전거 <span id="dsProfS"></span></summary><p>안 넣어도 돼요. 몸무게를 넣으면 페달에서 파워가 나와요.</p><div class="ds-pfs" id="dsProf"></div></details>
+  <button type="button" class="ds-lookgo" id="dsLook" hidden></button>
   <div id="dsMineW"${opts.remember === false ? ' hidden' : ''}><label>이 기기에 넣어 둔 이니셜</label><div class="ds-mine" id="dsMine"></div></div>
   </div>
   <p class="ds-err" id="dsErr"></p>
@@ -1821,8 +1940,10 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
 
       // 아이 정보 (몸무게·키·자전거): 고른 아이 것을 보여 주고 확인을 누르면 저장해요
       const profW = $('dsProfW'), profBox = $('dsProf'), profS = $('dsProfS');
-      let profFor = '', profDirty = false;
+      let profFor = '', profDirty = false, roster = null;
+      const lookB = $('dsLook'); lookB.onclick = () => look.open(profFor);
       function drawProf(r) {
+        const canLook = API && opts.remember !== false && !!roster && roster.includes(r); lookB.hidden = !canLook; if (canLook) lookB.textContent = `${r} 캐릭터 꾸미기`;
         if (opts.remember === false || !RIDER_RE.test(r || '')) { profW.hidden = true; profFor = ''; return; }
         profW.hidden = false; profFor = r; profDirty = false;
         profBox.innerHTML = profHtml(r);
@@ -1835,9 +1956,8 @@ input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:tex
       drawProf(chosen && chosen !== '-' ? chosen : '');
       profFetch();
 
-      let roster = null;
       function drawChips(list) {
-        roster = list;
+        roster = list; if (!profDirty && !newIn.value) drawProf(chosen && chosen !== '-' ? chosen : '');
         if (!list.length) { chips.innerHTML = `<p>아직 명단이 없어요. ${esc(TEAM.leader)}${iga(TEAM.leader)} 보드 관리 모드에서 이니셜을 넣으면 나와요.</p>`; return; }
         chips.innerHTML = list.map(r => `<button type="button" data-r="${esc(r)}" aria-pressed="${r === chosen}"${adA(r)}>${esc(r)}</button>`).join('');
       }

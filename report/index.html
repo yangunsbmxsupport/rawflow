@@ -231,7 +231,7 @@ header button.busy{animation:dsPulse 1.2s ease-in-out infinite}
  <p class="foot" id="foot"></p>
 </main>
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=81"></script>
+<script src="../daese.js?v=84"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -310,7 +310,7 @@ function tidy(t, v) {
   return v;
 }
 function useApps(apps) {
-  APPS = apps.map(a => {
+  APPS = apps.filter(a => a.name !== '로라 경기').map(a => {   // 로라 경기(게임)는 리포트에 안 넣어요. 보드 훈련 기록에서만 봐요
     const t = toolOf(a.name);
     const recs = a.rows.map(r => {
       const o = { at: new Date(r[0]), rider: String(r[1] || ''), id: String(r[2]), v: {} };
@@ -366,7 +366,7 @@ function needHist() {
   if (!capped.length) return;
   const r = V.rider; histWait.add(r);
   D.history(r, '', capped).then(apps => {
-    HIST.set(r, apps.map(a => ({ name: a.name, recs: a.rows.map(x => { const o = { at: new Date(x[0] * 60000), rider: r, id: String(x[1]), v: {} }; a.headers.forEach((h, i) => { o.v[h] = x[i + 2]; }); tidy(toolOf(a.name), o.v); return o; }) })));
+    HIST.set(r, apps.filter(a => a.name !== '로라 경기').map(a => ({ name: a.name, recs: a.rows.map(x => { const o = { at: new Date(x[0] * 60000), rider: r, id: String(x[1]), v: {} }; a.headers.forEach((h, i) => { o.v[h] = x[i + 2]; }); tidy(toolOf(a.name), o.v); return o; }) })));
     histWait.delete(r); if (V.rider === r) draw();
   }).catch(() => { histWait.delete(r); });
 }

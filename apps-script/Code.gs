@@ -15,6 +15,7 @@
  *   시트에서 줄을 직접 지워도 돼요. 그때는 보드에 최대 10분 뒤 보여요 (기록장이 답을 10분 기억해요).
  * - 기록 옮기기: 아이를 안 바꾸고 잰 기록은 저장 직후 폰에서, 또는 RAW FLOW 보드 관리 모드에서 다른 아이로 옮겨요 (move).
  * - 아이 정보: 아이정보 탭에 아이마다 한 줄 (몸무게·키·크랭크·자전거·기어·타이어). 다른 폰에서도 이니셜만 누르면 따라와요.
+ * - 캐릭터 꾸미기: 아이마다 비밀번호 4자리를 정하고, 맞을 때만 바꿔요 (look). 비밀번호는 폰으로 절대 보내지 않고, 잊으면 관리자가 보드에서 지워요 (pinClear).
  * - 이니셜 바꾸기: 관리자 모드에서 한 선수의 이니셜을 바꾸면(예: GD → HGD) 모든 탭의 기록이 새 이니셜로 옮겨가요.
  *   옛 이니셜은 기억해 두어서, 아직 옛 이니셜을 쓰는 기기에서 저장해도 새 이니셜로 들어가고
  *   그 기기도 다음에 기록장에 연결될 때 새 이니셜로 저절로 바뀌어요.
@@ -22,7 +23,7 @@
  */
 
 // ==================== 팀 설정 (다른 팀용으로 만들 때는 여기만 바꿔요) ====================
-const TEAM_CODE = '여기에-팀코드';   // ← 팀원에게 알려 줄 코드로 바꾸세요 (예: team2027)
+const TEAM_CODE = '여기에-팀코드';   // ← 팀원에게 알려 줄 코드로 바꾸세요
 const ADMIN_CODE = '여기에-관리자코드'; // ← 관리자만 아는 지우기용 코드. 팀 코드와 다르게, 길게 정하세요.
 // 처음 연결 때 한 번 선수 탭에 넣는 명단 (이니셜만, 대회 결과에 있는 아이들). 그 뒤로는 관리자가 보드에서 넣고 빼요. 새 팀은 []
 const ROSTER = [];
@@ -76,7 +77,9 @@ function handle_(p) {
       case 'deleteRider': return withLock_(() => deleteRider_(p));
       case 'renameRider': return withLock_(() => renameRider_(p));
       case 'move': return withLock_(() => move_(p));
-      case 'profiles': return out_({ ok: true, profiles: cached_('profiles', profiles_) });
+      case 'profiles': return out_({ ok: true, profiles: cached_('profiles', profiles_), looks: looks_() });
+      case 'look': return look_(p);
+      case 'pinClear': return look_(p, true);
       default: return out_({ ok: false, error: 'action' });
     }
   } catch (err) {
@@ -85,7 +88,7 @@ function handle_(p) {
 }
 
 // ---------- 관리자 (지우기) ----------
-const ADMIN_ACTIONS = ['admin', 'addRider', 'delete', 'deleteRider', 'renameRider', 'setCodes'];   // 새 이니셜도 관리자만 넣어요
+const ADMIN_ACTIONS = ['admin', 'addRider', 'delete', 'deleteRider', 'renameRider', 'setCodes', 'pinClear'];   // 새 이니셜도 관리자만 넣어요
 function adminError_(p) {
   const C = CODES || codes_();
   if (!C.admin || C.admin === '여기에-관리자코드') return 'adminSetup';
@@ -409,6 +412,85 @@ function profiles_() {
   }).filter(o => o.rider);
 }
 
+// ---------- 캐릭터 꾸미기 (단체 경주 화면의 옷·헬멧·자전거) ----------
+// 남의 캐릭터를 못 바꾸게, 아이마다 비밀번호 4자리를 처음 꾸밀 때 정해요.
+// 시트가 아니라 스크립트 속성에 둬요: 'looks' {이니셜: {v 꾸미기, at}}, 'lookPins' {이니셜: {s, h, n 연달아 틀린 수, u 쉬는 시각, d 날짜, c 그날 틀린 수}}
+// 비밀번호는 그대로 적지 않고(h), 폰에는 맞았다는 열쇠(key)만 줘요. 비밀번호를 지우면 옛 열쇠도 안 맞아요.
+const PIN_TRY = 5, PIN_REST = 10 * 60e3, PIN_DAY = 20;   // 연달아 5번 틀리면 10분, 하루 20번 틀리면 다음 날까지 쉬어요
+function propJson_(k) {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(k) || '{}') || {}; } catch (e) { return {}; }
+}
+function setProp_(k, o) { PropertiesService.getScriptProperties().setProperty(k, JSON.stringify(o)); }
+function hex_(bytes) { return bytes.map(b => ('0' + (b & 255).toString(16)).slice(-2)).join(''); }
+function pinHash_(salt, pin) { return hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + ':' + pin)); }
+function lookKey_(rider, me) {
+  const pr = PropertiesService.getScriptProperties();
+  let sec = pr.getProperty('lookSecret');
+  if (!sec) { sec = Utilities.getUuid() + Utilities.getUuid(); pr.setProperty('lookSecret', sec); }
+  return hex_(Utilities.computeHmacSha256Signature(rider + ':' + me.h, sec));
+}
+/** 모두의 꾸미기 {이니셜: {v, at, pin: 비밀번호를 정했는지}}. 비밀번호는 안 들어가요 */
+function looks_() {
+  const L = propJson_('looks'), P = propJson_('lookPins'), o = {};
+  Object.keys(L).forEach(r => { o[r] = { v: L[r].v, at: L[r].at }; });
+  Object.keys(P).forEach(r => { o[r] = o[r] || {}; o[r].pin = true; });
+  return o;
+}
+function look_(p, clear) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const rider = alias_(cleanRider_(p.rider)), P = propJson_('lookPins'), now = Date.now();
+    if (riders_().indexOf(rider) < 0) return out_({ ok: false, error: 'rider' });
+    if (clear) { delete P[rider]; setProp_('lookPins', P); return out_({ ok: true }); }   // 관리자: 잊은 비밀번호 지우기 (꾸민 모습은 그대로)
+    let me = P[rider];
+    if (p.key) {
+      if (!me || String(p.key) !== lookKey_(rider, me)) return out_({ ok: false, error: 'lookKey' });
+    } else {
+      const pin = String(p.pin || '');
+      if (!/^\d{4}$/.test(pin)) return out_({ ok: false, error: 'pin' });
+      if (!me) {
+        if (!p.set) return out_({ ok: false, error: 'pinNew' });                            // 아직 안 정했어요 (관리자가 지웠을 수도)
+        if (/^(\d)\1{3}$/.test(pin) || pin === '1234') return out_({ ok: false, error: 'pinEasy' });
+        const s = Utilities.getUuid();
+        me = P[rider] = { s: s, h: pinHash_(s, pin) };
+        setProp_('lookPins', P);
+      } else {
+        if (p.set) return out_({ ok: false, error: 'pinTaken' });
+        const day = Utilities.formatDate(new Date(now), 'Asia/Seoul', 'yyyy-MM-dd');
+        if (me.d !== day) { me.d = day; me.c = 0; }
+        if (me.c >= PIN_DAY) return out_({ ok: false, error: 'pinDay' });
+        if (me.u > now) return out_({ ok: false, error: 'pinWait', min: Math.ceil((me.u - now) / 60e3) });
+        if (pinHash_(me.s, pin) !== me.h) {
+          me.n = (me.n || 0) + 1; me.c++;
+          const left = PIN_TRY - me.n;
+          if (left <= 0) { me.n = 0; me.u = now + PIN_REST; }
+          setProp_('lookPins', P);
+          return out_(me.c >= PIN_DAY ? { ok: false, error: 'pinDay' } : left <= 0 ? { ok: false, error: 'pinWait', min: PIN_REST / 60e3 } : { ok: false, error: 'pinBad', left: left });
+        }
+        if (me.n || me.u) { me.n = 0; delete me.u; setProp_('lookPins', P); }
+      }
+    }
+    if (p.look != null) {
+      if (!/^L[0-9a-z]{10,59}$/.test(String(p.look))) return out_({ ok: false, error: 'look' });
+      const L = propJson_('looks');
+      L[rider] = { v: String(p.look), at: new Date(now).toISOString() };
+      setProp_('looks', L);
+    }
+    return out_({ ok: true, rider: rider, key: lookKey_(rider, me) });
+  } finally { lock.releaseLock(); }
+}
+/** 이니셜을 바꾸거나(to) 선수를 내보낼 때(빈 to) 꾸미기와 비밀번호도 따라가요 */
+function lookMove_(from, to) {
+  ['looks', 'lookPins'].forEach(k => {
+    const o = propJson_(k);
+    if (!o[from]) return;
+    if (to && !o[to]) o[to] = o[from];
+    delete o[from];
+    setProp_(k, o);
+  });
+}
+
 // ---------- 지우기 (관리자 코드가 맞을 때만) ----------
 function delete_(p) {
   const app = cleanApp_(p.app);
@@ -445,6 +527,7 @@ function deleteRider_(p) {
     const cell = rs.getRange(2, 1, rs.getLastRow() - 1, 1).createTextFinder(rider).matchEntireCell(true).findNext();
     if (cell) rs.deleteRow(cell.getRow());
   }
+  lookMove_(rider, '');
   if (p.left) { const gone = left_(); if (gone.indexOf(rider) < 0) { gone.push(rider); setLeft_(gone); } }
   return { ok: true, deleted: deleted, riders: riders_(), left: left_() };
 }
@@ -525,6 +608,7 @@ function renameRider_(p) {
   else if (!cur) touchRider_(to, null, false);
   recountRider_(to);
 
+  lookMove_(from, to);
   const a = aliases_();
   delete a[to];                                   // 새 이니셜이 예전에 다른 이니셜로 바뀐 적이 있으면 풀어요
   Object.keys(a).forEach(k => { if (a[k] === from) a[k] = to; });
