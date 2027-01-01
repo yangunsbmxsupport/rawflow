@@ -74,13 +74,13 @@
       g.restore();
     };
     // 자전거 앞쪽: 핸들. 페달을 세게 밟을수록 자전거가 좌우로 조금 흔들려요
-    const bike = f => { g.save(); g.rotate(tilt); f(); g.restore(); }, BK = c('bik'), GL = L.glv === 10 ? [30, 30, 38] : c('glv');
+    const bike = f => { g.save(); g.rotate(tilt); f(); g.restore(); }, BK = o.bike && o.bike.id ? o.bike.a : c('bik'), BK2 = o.bike && o.bike.id ? o.bike.b : BK, GL = L.glv === 10 ? [30, 30, 38] : c('glv');
     if (mn > .05) {   // 매뉴얼: 살짝 들어 올린 앞바퀴. 똑바로 두니까 뒷바퀴 위, 다리 사이로만 보여요
       const y = -.5 * mn; g.save(); g.globalAlpha *= clamp(mn * 2.5, 0, 1); g.translate(0, y);
       for (const [w, cc] of [[.05, OUT], [.028, rgb(BK)]]) for (const sd of [-1, 1]) limb(g, [sd * .062, -.5, sd * .062, -.24], w, cc);
       rr(g, -.046, -.5, .092, .5, .046); g.fillStyle = 'rgb(18,18,22)'; g.fill(); rr(g, -.017, -.48, .034, .46, .017); g.fillStyle = 'rgb(62,62,70)'; g.fill(); g.restore();
     }
-    bike(() => { limb(g, [-.45 * BW, BY, .45 * BW, BY], .05, OUT); limb(g, [-.45 * BW, BY, .45 * BW, BY], .026, 'rgb(190,194,204)'); limb(g, [-.17, BY + .01, -.08, BY + .26, .08, BY + .26, .17, BY + .01], .024, rgb(mixC(BK, BLACK, .2))); });
+    bike(() => { limb(g, [-.45 * BW, BY, .45 * BW, BY], .05, OUT); limb(g, [-.45 * BW, BY, .45 * BW, BY], .026, 'rgb(190,194,204)'); limb(g, [-.17, BY + .01, -.08, BY + .26, .08, BY + .26, .17, BY + .01], .024, rgb(mixC(BK2, BLACK, .2))); });
     // 팔: 어깨에서 팔꿈치를 조금 벌려 핸들까지
     const SB = L.slp === 1 ? [[.5, .06]] : L.slp === 2 ? [[.3, .035], [.62, .035]] : L.slp === 3 ? [[-.1, .032], [.2, .032], [.5, .032], [.8, .032], [1.08, .032]] : L.slp === 4 ? '|' : null, SC = c('slc');
     for (const sd of [-1, 1]) {
@@ -114,7 +114,7 @@
       if (L.wl) { g.lineWidth = .024; g.strokeStyle = 'rgb(220,170,255)'; rr(g, -.05, -.515, .1, .512, .05); g.stroke(); }
       for (const sd of [-1, 1]) { limb(g, [sd * .066, -.255, sd * .034, -.58], .044, OUT); limb(g, [sd * .066, -.255, sd * .034, -.58], .026, rgb(sd < 0 ? BK : mixC(BK, BLACK, .22))); }
       limb(g, [-.078, -.258, .078, -.258], .036, 'rgb(160,164,174)'); rr(g, -.062, -.625, .124, .055, .026); g.fillStyle = 'rgb(34,34,40)'; g.fill(); g.lineWidth = .018; g.strokeStyle = OUT; g.stroke();   // 안장: 누구나 제일 아래. 아이들은 늘 서서 타요
-     
+      if (o.bike && window.DaeseBikes) window.DaeseBikes.plate(g, o.bike);   // 브랜드 이름판
     });
     g.save(); g.translate(sway, -lift * .5);
     // 헬멧 (풀페이스 뒷모습): 둥근 뒤통수, 고글 끈, 위로 살짝 보이는 챙
@@ -180,19 +180,22 @@
 .rdN{display:flex;flex-wrap:wrap;gap:6px}.rdE .rdN button{padding:0 11px}.rdE .rdN button.on{background:rgb(244,244,244);color:rgb(0,0,0);border-color:rgb(244,244,244)}
 .rdS{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:6px}.rdE .rdS button{min-height:0;aspect-ratio:1;max-height:56px;width:100%;padding:0;border:2px solid rgb(90,90,98)}.rdE .rdS button.on{border-color:rgb(18,18,22);outline:3px solid rgb(255,255,255)}
 .rdE button em{display:inline-block;margin-left:5px;padding:2px 5px;border-radius:6px;background:rgb(242,106,0);color:rgb(0,0,0);font:800 11px/1.1 "Noto Sans KR",sans-serif}.rdE .rdS button{position:relative}.rdE .rdS em{position:absolute;right:-4px;top:-5px;margin:0;padding:2px 3px;font-size:9px}.rdE .rdT em{width:8px;height:8px;padding:0;border-radius:50%;margin-left:3px;vertical-align:top}
-.rdB{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:14px 14px calc(14px + var(--sb,0px));background:rgba(0,0,0,.72)}.rdB>div{width:min(420px,100%);max-height:100%;overflow:auto;background:rgb(18,18,22);color:rgb(244,244,244);border-radius:20px;padding:20px;text-align:center;font:16px/1.45 "Noto Sans KR",system-ui,sans-serif}.rdB i{display:block;font:normal 54px/1.1 sans-serif}.rdB h2{margin:8px 0 4px;font:400 25px/1.25 "Black Han Sans","Noto Sans KR",sans-serif;color:inherit}.rdB p{margin:0 0 16px;color:rgb(190,190,196)}.rdB button{display:block;width:100%;min-height:52px;margin-top:8px;border-radius:14px;border:1px solid rgb(80,80,80);background:rgb(40,40,46);color:rgb(244,244,244);font:700 17px/1.1 "Noto Sans KR",sans-serif;cursor:pointer}.rdB .go{background:rgb(242,106,0);border-color:rgb(242,106,0);color:rgb(0,0,0)}.rdB button:disabled{opacity:.4}.rdB input{display:block;width:100%;height:72px;margin:0 0 10px;padding:0 0 0 .5em;border-radius:14px;border:2px solid rgb(90,90,98);background:rgb(0,0,0);color:rgb(255,255,255);font:800 44px/1 "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.5em;text-align:center}.rdB input:focus{outline:0;border-color:rgb(255,255,255)}.rdB input.hide{-webkit-text-security:disc}.rdB .bad{min-height:23px;margin:0 0 6px;color:rgb(255,210,60);font-weight:700}
+.rdB{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;padding:14px 14px calc(14px + var(--sb,0px));background:rgba(0,0,0,.72)}.rdB.rdB{background:rgba(0,0,0,.72);width:auto;max-height:none;border-radius:0}.rdB canvas{position:static;inset:auto;display:block;width:min(300px,100%);height:auto;aspect-ratio:600/300;margin:0 auto 4px;border-radius:12px;background:rgb(84,90,110)}.rdB>div{width:min(420px,100%);max-height:100%;overflow:auto;background:rgb(18,18,22);color:rgb(244,244,244);border-radius:20px;padding:20px;text-align:center;font:16px/1.45 "Noto Sans KR",system-ui,sans-serif}.rdB i{display:block;font:normal 54px/1.1 sans-serif}.rdB h2{margin:8px 0 4px;font:400 25px/1.25 "Black Han Sans","Noto Sans KR",sans-serif;color:inherit}.rdB p{margin:0 0 16px;color:rgb(190,190,196)}.rdB button{display:block;width:100%;min-height:52px;margin-top:8px;border-radius:14px;border:1px solid rgb(80,80,80);background:rgb(40,40,46);color:rgb(244,244,244);font:700 17px/1.1 "Noto Sans KR",sans-serif;cursor:pointer}.rdB .go{background:rgb(242,106,0);border-color:rgb(242,106,0);color:rgb(0,0,0)}.rdB button:disabled{opacity:.4}.rdB input{display:block;width:100%;height:72px;margin:0 0 10px;padding:0 0 0 .5em;border-radius:14px;border:2px solid rgb(90,90,98);background:rgb(0,0,0);color:rgb(255,255,255);font:800 44px/1 "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.5em;text-align:center}.rdB input:focus{outline:0;border-color:rgb(255,255,255)}.rdB input.hide{-webkit-text-security:disc}.rdB .bad{min-height:23px;margin:0 0 6px;color:rgb(255,210,60);font-weight:700}
 .rdF{flex:none;display:flex;gap:8px;flex-wrap:wrap}.rdF i{flex:1}.rdE .rdF .go{background:rgb(242,106,0);border-color:rgb(242,106,0);color:rgb(0,0,0);padding:0 20px}.rdE button:disabled{opacity:.35}
+.rdK{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;background:rgba(10,11,18,.82)}.rdK p{flex:1 1 auto;margin:0;min-width:0}.rdE .rdK p b{display:block;color:rgb(255,255,255);font:700 17px/1.2 "Noto Sans KR",sans-serif}.rdK p span{font-size:13px;color:rgb(190,190,196)}.rdE .rdK button{flex:0 0 auto;background:rgb(244,244,244);color:rgb(0,0,0);border-color:rgb(244,244,244)}.rdE .rdK button:disabled{opacity:1;background:rgb(58,60,70);border-color:rgb(58,60,70);color:rgb(214,214,220)}
+.rdE svg{width:.72em;height:.96em;margin-right:.28em;vertical-align:-.1em;color:rgb(84,190,255)}.rdC p{margin:0 0 8px;font-size:13px;color:rgb(166,166,166)}.rdC .rdD{margin:0;font-size:16px;color:rgb(244,244,244)}.rdD b{font:800 28px/1.1 "Barlow Condensed","Noto Sans KR",sans-serif}
+.rdG{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px;margin-bottom:10px}.rdE .rdG button{display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:6px 8px 8px;text-align:left;font-weight:400;border:2px solid rgb(60,60,68)}.rdE .rdG button.on{border-color:rgb(255,255,255)}.rdE .rdG canvas{position:static;inset:auto;display:block;width:100%;height:auto;aspect-ratio:300/176;border-radius:8px;background:rgb(84,90,110)}.rdG b{margin-top:5px;font:700 17px/1.2 "Noto Sans KR",sans-serif}.rdG span{font-size:13px;line-height:1.25;color:rgb(190,190,196)}.rdG dl{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;margin:4px 0;font-size:13px;line-height:1.35}.rdG dt{color:rgb(190,190,196)}.rdG dd{margin:0;letter-spacing:.04em;color:rgb(255,217,26);white-space:nowrap}.rdG s{text-decoration:none;color:rgb(84,84,94)}.rdE .rdG em{margin:auto 0 0;padding:0;background:none;color:rgb(244,244,244);font:700 15px/1.2 "Noto Sans KR",sans-serif}.rdE .rdG em.now{color:rgb(120,200,255)}
 @media (min-height:481px){@container (max-width:640px){.rdE.rdE{height:100%;padding:12px}.rdM{flex:1 1 0;grid-template-columns:none;grid-template-rows:minmax(150px,1fr) auto}.rdC{max-height:46vh}.rdE .rdF button{padding:0 11px}}}
-@media (max-height:480px){.rdE.rdE{height:100%;padding:8px;gap:6px}.rdM{flex:1 1 0}.rdH h2{font-size:19px}.rdE button{min-height:36px}.rdE .rdWho button{min-height:34px}.rdE .rdS button{max-height:36px}}`;
+@media (max-height:480px){.rdB canvas{display:none}.rdE.rdE{height:100%;padding:8px;gap:6px}.rdM{flex:1 1 0}.rdH h2{font-size:19px}.rdE button{min-height:36px}.rdE .rdWho button{min-height:34px}.rdE .rdS button{max-height:36px}}`;
   // [탭, 색 칸, 무늬 칸, 둘째 색 칸, 무늬 이름들, 둘째 색 이름, 색 칸 이름]
-  const PARTS = [['옷', 'top', 'tp', 'tc', TOPS, '무늬 색'], ['소매', 'sl', 'slp', 'slc', SLPS, '무늬 색'], ['바지', 'pan', 'pp', 'pc', PANS, '무늬 색'], ['헬멧', 'hel', 'hp', 'hc', HELS, '무늬와 챙 색'], ['장갑', 'glv'], ['신발', 'sho', '', 'shc', null, '밑창 색'], ['자전거', 'bik'], ['특별', 'sp']];
+  const PARTS = [['옷', 'top', 'tp', 'tc', TOPS, '무늬 색'], ['소매', 'sl', 'slp', 'slc', SLPS, '무늬 색'], ['바지', 'pan', 'pp', 'pc', PANS, '무늬 색'], ['헬멧', 'hel', 'hp', 'hc', HELS, '무늬와 챙 색'], ['장갑', 'glv'], ['신발', 'sho', '', 'shc', null, '밑창 색'], ['자전거', 'bike'], ['특별', 'sp']];
   const EXTRA = [['hat', '헬멧 위', HATS], ['wl', '바퀴', WLS], ['fx', '달릴 때 꼬리', FXS]];
   function css() { if (!document.getElementById('rdCss')) { const st = document.createElement('style'); st.id = 'rdCss'; st.textContent = CSS; document.head.appendChild(st); } }
-  /** host 안에 꾸미기 창을 그려요. o: { keys 이니셜들, key 처음 아이, look(key) 지금 모습, size(key) 키 배율, set(key, 줄) 저장, pick(key)?, move(key, ±1)?, close() } */
+  /** host 안에 꾸미기 창을 그려요. o.bikes(없어도 돼요): { of(key) → { own, use, got, left, ready }, buy(key, 자전거, 번호, 새로) → Promise, ride(key, 자전거), pin 비밀번호를 묻는지 }. o: { keys 이니셜들, key 처음 아이, look(key) 지금 모습, size(key) 키 배율, set(key, 줄) 저장, pick(key)?, move(key, ±1)?, close() } */
   function editor(host, o) {
     css(); host.style.containerType = 'inline-size';
-    let key = o.key, part = 0, L = Object.assign({}, o.look(key)), undo = [], raf = 0, last = 0, ph = 0, done = false;
-    host.innerHTML = `<div class="rdE" role="dialog" aria-label="캐릭터 꾸미기"><div class="rdH"><h2>캐릭터 꾸미기</h2></div><div class="rdWho"${o.keys.length > 1 ? '' : ' hidden'}></div><div class="rdM"><div class="rdP"><canvas aria-hidden="true"></canvas></div><div class="rdC"></div></div><div class="rdF"><button type="button" data-a="rnd">마음대로</button><button type="button" data-a="undo">되돌리기</button><i></i><button type="button" class="go" data-a="ok">다 됐어요</button></div></div>`;
+    let key = o.key, part = 0, L = Object.assign({}, o.look(key)), undo = [], raf = 0, last = 0, ph = 0, done = false, see = null, kind = 'a', ofs = 0;
+    host.innerHTML = `<div class="rdE" role="dialog" aria-label="캐릭터 꾸미기"><div class="rdH"><h2>캐릭터 꾸미기</h2></div><div class="rdWho"${o.keys.length > 1 ? '' : ' hidden'}></div><div class="rdM"><div class="rdP"><canvas aria-hidden="true"></canvas><div class="rdK" hidden></div></div><div class="rdC"></div></div><div class="rdF"><button type="button" data-a="rnd">마음대로</button><button type="button" data-a="undo">되돌리기</button><i></i><button type="button" class="go" data-a="ok">다 됐어요</button></div></div>`;
     const el = host.firstChild, q = s => el.querySelector(s), cv = q('canvas'), g = cv.getContext('2d'), who = q('.rdWho'), cc = q('.rdC');
     // o.badges(이니셜): 한 번이라도 받은 배지 이름들. o.fresh(이니셜): 그 가운데 꾸미기 창에서 아직 안 본 것 (NEW). o.seen(이니셜): 봤다고 남기기
     let fresh = new Set();
@@ -201,6 +204,27 @@
     const isNew = (k, v) => { const l = lockOf(k, v); return !!l && fresh.has(l[2]); }, tag = (k, v) => isNew(k, v) ? '<em>NEW</em>' : '';
     const partNew = x => x[1] === 'sp' ? EXTRA.some(e => e[2].some((n, i) => isNew(e[0], i))) : !!(x[2] && x[4].some((n, i) => isNew(x[2], i))) || (x[1] === 'top' && PAL.some((n, i) => isNew('top', i)));
     function meet() { fresh = new Set(o.fresh ? o.fresh(key) : []); if (fresh.size) { const i = PARTS.findIndex(partNew); if (i >= 0) part = i; if (o.seen) o.seen(key); } }
+    // ---------- 자전거 상점 ----------
+    const BS = window.DaeseBikes, bk = k => o.bikes ? o.bikes.of(k) : { own: [], use: '', got: 0, left: 0, ready: false }, N = n => Math.floor(n).toLocaleString('ko-KR');
+    const ride = k => BS && BS.get(bk(k).use, PAL[L.bik][1]), isBike = () => PARTS[part][1] === 'bike', DROP = '<svg viewBox="0 0 12 16" aria-hidden="true"><path d="M6 0C6 0 0 7 0 10.5A5.5 5.5 0 0 0 6 16A5.5 5.5 0 0 0 12 10.5C12 7 6 0 6 0Z" fill="currentColor"/></svg>';
+    const stars = k => `<dl>${BS.STAT.map((t, i) => `<dt>${t}</dt><dd aria-label="별 ${k.stars[i]}개">${'★'.repeat(k.stars[i])}<s>${'★'.repeat(5 - k.stars[i])}</s></dd>`).join('')}</dl>`;
+    const word = (k, b) => b.use === k.id ? '타는 중' : !k.id || b.own.includes(k.id) ? '내 자전거' : DROP + N(k.price);
+    function shop() {
+      if (!BS) return '<p>자전거를 받지 못했어요. 인터넷을 확인하고 다시 열어 주세요</p>';
+      const b = bk(key), L1 = BS.LIST.filter(k => k.carbon === (kind === 'c')).sort((x, y) => b.own.includes(y.id) - b.own.includes(x.id) || x.price - y.price), list = kind === 'a' ? [BS.get('', PAL[L.bik][1])].concat(L1) : L1;
+      return `${b.ready ? `<p class="rdD">${DROP}<b>${N(b.left)}</b> 땀방울</p>` : ''}<p>${b.ready ? '페달을 오래 돌릴수록 모여요. 1분에 10개쯤이에요.' : '땀방울 상점은 곧 열려요. 지금은 구경만 할 수 있어요.'}</p><div class="rdT rdAC"><button type="button" data-kind="a" class="${kind === 'a' ? 'on' : ''}">알루미늄</button><button type="button" data-kind="c" class="${kind === 'c' ? 'on' : ''}">카본</button></div><div class="rdG">${list.map(k => `<button type="button" data-b="${k.id}" class="${see === k.id ? 'on' : ''}" aria-pressed="${see === k.id}"><canvas width="300" height="176" aria-hidden="true"></canvas><b>${esc(k.brand)}</b><span>${esc(k.model)}</span>${stars(k)}<em class="${b.use === k.id ? 'now' : ''}">${word(k, b)}</em></button>`).join('')}</div><p>무게 별이 많으면 ${BS.ZONE[0]}. 단단함은 ${BS.ZONE[1]}. 안정감은 ${BS.ZONE[2]}. 별 하나 차이는 아주 작아요. 단단함과 안정감은 게임에서 정한 점수예요.</p>`;
+    }
+    /** 고른 자전거 이름과 단추 (미리보기 위에) */
+    function desk() {
+      const d = q('.rdK'); d.hidden = !(isBike() && BS); if (d.hidden) { d.innerHTML = ''; return; }
+      const b = bk(key), k = BS.get(see, PAL[L.bik][1]), own = !k.id || b.own.includes(k.id), lack = k.price - b.left;
+      d.innerHTML = `<p><b>${esc(k.brand)} ${esc(k.model)}</b><span>${k.carbon ? '카본' : '알루미늄'}${k.g ? `, 프레임 ${N(k.g)} g` : ''}</span></p><button type="button" data-a="${own ? 'ride' : 'buy'}"${b.use === k.id || (!own && (lack > 0 || !b.ready)) ? ' disabled' : ''}>${b.use === k.id ? '타는 중' : own ? '이 자전거 타기' : !b.ready ? '곧 열려요' : lack > 0 ? `${DROP}${N(lack)} 더 모으면 돼요` : `${DROP}${N(k.price)} 내고 사기`}</button>`;
+    }
+    function buy(id) {
+      const k = BS.get(id), b = bk(key), who1 = key;
+      lock(host, { key, has: true, free: !o.bikes.pin, head: `${k.brand} ${k.model}`, say: `땀방울 ${N(k.price)}개를 내고 사요.<br>사고 나면 ${N(b.left - k.price)}개가 남아요.<br>산 자전거는 되돌릴 수 없어요.`, go: '사기', pic: g2 => BS.fit(g2, k, 16, 12, 568, 276),
+        check: (pin, first) => o.bikes.buy(who1, id, pin, first), ok: () => { if (done) return; paint(); if (o.changed) o.changed(); } });
+    }
     const at = (k, v) => `data-c="${k}" data-v="${v}" class="${L[k] === v ? 'on' : ''}" aria-pressed="${L[k] === v}"`;
     const sw = (k, h) => `<h3>${h}</h3><div class="rdS">${PAL.map((p, i) => !state(k, i) ? '' : `<button type="button" ${at(k, i)} aria-label="${p[0]}" title="${p[0]}" style="background:${i > 15 ? `linear-gradient(135deg,${rgb(mixC(p[1], WHITE, .65))},${rgb(p[1])} 45%,${rgb(mixC(p[1], BLACK, .35))})` : rgb(p[1])}">${tag(k, i)}</button>`).join('')}</div>`;
     const nm = (k, h, N) => `<h3>${h}</h3><div class="rdN">${N.map((n, i) => !state(k, i) ? '' : `<button type="button" ${at(k, i)}>${n}${tag(k, i)}</button>`).join('')}</div>`;
@@ -209,17 +233,22 @@
       const p = PARTS[part];
       who.innerHTML = o.keys.map(k => `<button type="button" data-k="${esc(k)}" class="${k === key ? 'on' : ''}">${esc(k)}</button>`).join('');
       cc.innerHTML = `<div class="rdT">${PARTS.map((x, i) => x[1] === 'sp' && !anyX() ? '' : `<button type="button" data-p="${i}" class="${i === part ? 'on' : ''}">${x[0]}${partNew(x) ? '<em></em>' : ''}</button>`).join('')}</div>`
-        + (p[1] === 'sp' ? EXTRA.map(x => nm(x[0], x[1], x[2])).join('') : sw(p[1], p[0] + ' 색')
+        + (p[1] === 'bike' ? shop() : p[1] === 'sp' ? EXTRA.map(x => nm(x[0], x[1], x[2])).join('') : sw(p[1], p[0] + ' 색')
         + (p[2] ? nm(p[2], '무늬', p[4]) + (L[p[2]] || p[2] === 'hp' ? sw(p[3], p[5]) : '') : p[3] ? sw(p[3], p[5]) : ''));
-      q('[data-a="undo"]').disabled = !undo.length;
+      q('[data-a="undo"]').disabled = !undo.length; desk();
+      if (BS) cc.querySelectorAll('.rdG canvas').forEach(c => { const g2 = c.getContext('2d'); if (g2) BS.fit(g2, BS.get(c.parentNode.dataset.b, PAL[L.bik][1]), 6, 4, 288, 168, true); });
 
     }
     function put(n, back) { if (!back) { undo.push(L); if (undo.length > 30) undo.shift(); } L = n; o.set(key, pack(L)); paint(); }
     const rnd = n => Math.floor(Math.random() * n);
     el.onclick = e => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-      if (d.k) { if (o.may && !o.may(d.k)) { close(); o.ask(d.k); return; } key = d.k; if (PARTS[part][1] === 'sp') part = 0; if (o.pick) o.pick(key); L = Object.assign({}, o.look(key)); undo = []; meet(); const x = who.scrollLeft; paint(); who.scrollLeft = x; }
-      else if (d.p) { part = +d.p; paint(); }
+      if (d.k) { if (o.may && !o.may(d.k)) { close(); o.ask(d.k); return; } key = d.k; if (PARTS[part][1] === 'sp') part = 0; if (o.pick) o.pick(key); L = Object.assign({}, o.look(key)); undo = []; see = bk(key).use; meet(); const x = who.scrollLeft; paint(); who.scrollLeft = x; }
+      else if (d.p) { part = +d.p; see = bk(key).use; if (isBike() && BS) kind = BS.get(see).carbon ? 'c' : 'a'; cc.scrollTop = 0; paint(); }
+      else if (d.kind) { kind = d.kind; paint(); }
+      else if (d.b != null) { see = d.b; const y = cc.scrollTop; paint(); cc.scrollTop = y; }
+      else if (d.a === 'ride') { o.bikes && o.bikes.ride(key, see); const y = cc.scrollTop; paint(); cc.scrollTop = y; if (o.changed) o.changed(); }
+      else if (d.a === 'buy') buy(see);
       else if (d.c) {
         const v = +d.v, n = { [d.c]: v }; if (L[d.c] === v) return;
         if (d.c === 'top') { if (L.sl === L.top) n.sl = v; if (L.pc === L.top) n.pc = v; }   // 소매와 바지 줄이 옷과 같은 색이었으면 같이 바뀌어요
@@ -229,10 +258,10 @@
       else if (d.a === 'rnd') {   // 옷·헬멧은 무늬 색이 바탕과 다르게
         const pick = k => { let v; do v = rnd(MAXV[k] || PAL.length); while (state(k, v) < 1); return v; };
         const top = pick('top'), hel = Math.random() < .5 ? top : pick('hel'), other = c => { let v; do v = pick('tc'); while (Math.abs(lum(PAL[v][1]) - lum(PAL[c][1])) < .22); return v; };
-        put({ top, tp: pick('tp'), tc: other(top), hel, hp: pick('hp'), hc: other(hel), glv: pick('glv'), pan: Math.random() < .5 ? 10 : pick('pan'), sho: pick('sho'), bik: pick('bik'), sl: Math.random() < .5 ? top : pick('sl'), slp: pick('slp'), slc: pick('slc'), pp: pick('pp'), pc: Math.random() < .5 ? top : pick('pc'), shc: pick('shc'), hat: L.hat, wl: L.wl, fx: L.fx });
+        put({ top, tp: pick('tp'), tc: other(top), hel, hp: pick('hp'), hc: other(hel), glv: pick('glv'), pan: Math.random() < .5 ? 10 : pick('pan'), sho: pick('sho'), bik: L.bik, sl: Math.random() < .5 ? top : pick('sl'), slp: pick('slp'), slc: pick('slc'), pp: pick('pp'), pc: Math.random() < .5 ? top : pick('pc'), shc: pick('shc'), hat: L.hat, wl: L.wl, fx: L.fx });
       } else if (d.a === 'ok') close();
     };
-    const esK = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    const esK = e => { if (e.key === 'Escape') { e.stopPropagation(); const b = host.querySelector('.rdB'); if (b) b.querySelector('[data-a="x"]').click(); else close(); } };
     document.addEventListener('keydown', esK, true);
     function close() { if (done) return; done = true; cancelAnimationFrame(raf); document.removeEventListener('keydown', esK, true); host.innerHTML = ''; o.close(); }
     function frame(ms) {
@@ -240,13 +269,18 @@
       raf = requestAnimationFrame(frame); const dt = clamp((ms - last) / 1000, 0, .1); last = ms; ph = (ph + dt * 7) % 6.2832;
       const r = cv.parentNode.getBoundingClientRect(), dp = Math.min(2, window.devicePixelRatio || 1), w = Math.round(r.width * dp), h = Math.round(r.height * dp); if (!w || !h) return;
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      if (isBike() && BS) {   // 자전거 탭에서는 옆에서 본 자전거를 크게. 이름과 단추 자리는 비워 둬요
+        const top = 8 * dp, bot = (q('.rdK').offsetHeight + 6) * dp, sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, 'rgb(104,112,136)'); sky.addColorStop(1, 'rgb(62,68,86)'); g.fillStyle = sky; g.fillRect(0, 0, w, h); ofs += dt * 2.2;
+        BS.fit(g, BS.get(see, PAL[L.bik][1]), 10 * dp, top, w - 20 * dp, Math.max(20, h - top - bot), false, ofs); return;
+      }
       const H = h * .62, sz = mix(1.08, clamp(o.size ? o.size(key) : 1, .74, 1.3), .4), foot = h - 14 * dp, sc = Math.min((foot - 10 * dp) / (L.hat ? 2.25 : 2.05), w / 1.15), sky = g.createLinearGradient(0, 0, 0, H);
       sky.addColorStop(0, 'rgb(20,22,52)'); sky.addColorStop(1, 'rgb(70,62,128)'); g.fillStyle = sky; g.fillRect(0, 0, w, H); g.fillStyle = 'rgb(150,112,78)'; g.fillRect(0, H, w, h - H);
       g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(w / 2, foot, sc * .4, sc * .08, 0, 0, 7); g.fill();
       if (L.fx) trail(g, { fx: L.fx, t: ms / 1000, x: w / 2, y: foot, sc: sc * sz, k: 1 });
-      g.save(); g.translate(w / 2, foot); g.scale(sc * sz, sc * sz); draw(g, { look: L, ph, cad: 95, roll: ph, air: false }); g.restore();
+      g.save(); g.translate(w / 2, foot); g.scale(sc * sz, sc * sz); draw(g, { look: L, bike: ride(key), ph, cad: 95, roll: ph, air: false }); g.restore();
     }
-    meet(); paint(); raf = requestAnimationFrame(frame);
+    if (o.part === 'bike') part = PARTS.findIndex(x => x[1] === 'bike'); see = bk(key).use; meet(); paint(); raf = requestAnimationFrame(frame);
+    const onB = () => { if (!document.contains(el)) { window.removeEventListener('daese-bikes', onB); return; } if (isBike()) paint(); }; window.addEventListener('daese-bikes', onB);   // 기록장에서 땀방울이 새로 왔어요
     const on = who.querySelector('.on'); if (on && on.scrollIntoView) who.scrollLeft = Math.max(0, on.offsetLeft - who.clientWidth / 2);
     return { close };
   }
@@ -254,20 +288,20 @@
    * 꾸미기 비밀번호 4자리. 처음이면(o.has 거짓) 정하고, 이미 있으면 맞혀요. 맞고 틀린 건 기록장이 가려요.
    * o: { key, has, check(번호, 새로 정하기) → Promise (틀리면 { kind, left, min }로 거절), ok(), close() }
    */
-  const PIN_MSG = { pinBad: e => `번호가 달라요. ${e.left}번 더 해 볼 수 있어요`, pinWait: e => `여러 번 틀렸어요. ${e.min}분 뒤에 다시 해요`, pinDay: () => '오늘은 너무 많이 틀렸어요. 내일 다시 해요', pinEasy: () => '너무 쉬운 번호예요. 다른 번호로 해요', net: () => '인터넷이 안 돼요. 잠시 뒤에 다시 해요' };
+  const PIN_MSG = { sweat: e => `땀방울이 ${(e.need || 0).toLocaleString('ko-KR')}개 모자라요`, action: () => '땀방울 상점은 아직 안 열렸어요. 관리자에게 말해요', pinBad: e => `번호가 달라요. ${e.left}번 더 해 볼 수 있어요`, pinWait: e => `여러 번 틀렸어요. ${e.min}분 뒤에 다시 해요`, pinDay: () => '오늘은 너무 많이 틀렸어요. 내일 다시 해요', pinEasy: () => '너무 쉬운 번호예요. 다른 번호로 해요', net: () => '인터넷이 안 돼요. 잠시 뒤에 다시 해요' };
   function lock(host, o) {
     css(); let has = !!o.has, busy = false; const el = document.createElement('div'); el.className = 'rdB'; host.querySelectorAll('.rdB').forEach(x => x.remove());
     function paint(msg) {
-      el.innerHTML = `<div role="dialog" aria-label="꾸미기 비밀번호"><h2>${esc(o.key)} ${has ? '비밀번호' : '비밀번호 정하기'}</h2><p>${has ? '내 캐릭터는 나만 꾸밀 수 있어요' : '숫자 4자리를 정하면 나만 꾸밀 수 있어요<br>다른 데서 쓰는 번호는 쓰지 마세요'}</p><input type="text" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="숫자 4자리" class="${has ? 'hide' : ''}"><p class="bad" role="status">${msg || ''}</p><button type="button" class="go" data-a="ok" disabled>${has ? '들어가기' : '이 번호로 정하기'}</button><button type="button" data-a="x">닫기</button>${has ? '<p style="margin:12px 0 0;font-size:14px">잊어버렸으면 관리자에게 말해요</p>' : ''}</div>`;
-      const inp = el.querySelector('input'), go = el.querySelector('.go');
+      el.innerHTML = `<div role="dialog" aria-label="${o.head ? '자전거 사기' : '꾸미기 비밀번호'}">${o.pic ? '<canvas width="600" height="300" aria-hidden="true"></canvas>' : ''}<h2>${has && o.head ? esc(o.head) : `${esc(o.key)} ${has ? '비밀번호' : '비밀번호 정하기'}`}</h2><p>${has ? o.say ? o.say + (o.free ? '' : `<br>${esc(o.key)} 비밀번호를 넣어 주세요.`) : '내 캐릭터는 나만 꾸밀 수 있어요' : '숫자 4자리를 정하면 나만 꾸밀 수 있어요<br>다른 데서 쓰는 번호는 쓰지 마세요'}</p><input type="text" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="숫자 4자리" class="${has ? 'hide' : ''}"${o.free ? ' hidden' : ''}><p class="bad" role="status">${msg || ''}</p><button type="button" class="go" data-a="ok"${o.free ? '' : ' disabled'}>${has ? o.go || '들어가기' : '이 번호로 정하기'}</button><button type="button" data-a="x">닫기</button>${has && !o.free ? '<p style="margin:12px 0 0;font-size:14px">비밀번호를 잊어버렸으면 관리자에게 말해요</p>' : ''}</div>`;
+      const inp = el.querySelector('input'), go = el.querySelector('.go'), pic = el.querySelector('canvas'), g2 = pic && pic.getContext('2d'); if (g2) o.pic(g2);
       inp.oninput = () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 4); go.disabled = busy || inp.value.length < 4; };
       inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') send(); else if (e.key === 'Escape') out(); };
-      inp.focus({ preventScroll: true });
+      if (!o.free) inp.focus({ preventScroll: true });
     }
     function out() { el.remove(); if (o.close) o.close(); }
     function send() {
       const inp = el.querySelector('input'), go = el.querySelector('.go'), bad = el.querySelector('.bad'), pin = inp.value;
-      if (busy || pin.length < 4) return; busy = true; go.disabled = inp.disabled = true; bad.textContent = '확인하는 중…';
+      if (busy || (pin.length < 4 && !o.free)) return; busy = true; go.disabled = inp.disabled = true; bad.textContent = '확인하는 중…';
       o.check(pin, !has).then(() => { el.remove(); o.ok(); }, e => {
         busy = false; if (!el.isConnected) return;
         if (e && e.kind === 'pinNew') { has = false; paint('비밀번호가 지워졌어요. 새로 정해요'); return; }

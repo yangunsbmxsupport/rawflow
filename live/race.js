@@ -82,7 +82,7 @@
     const xs = p.map(q => q[0]), ys = p.map(q => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys);
     const map = { p: p.map(q => [q[0] - x0, q[1] - y0]), w: Math.max(...xs) - x0, h: Math.max(...ys) - y0 };
     const mapAt = d => { const f = clamp(d, 0, def.len - .01), i = Math.min(p.length - 1, Math.floor(f)), t = f - i, a = map.p[i], b = map.p[Math.min(i + 1, p.length - 1)]; return [mix(a[0], b[0], t), mix(a[1], b[1], t)]; };
-    return { def, goal: def.len, jumps, crests, marks, gap: jumps.find(j => j.k === 'G') || null, turnAt, hill, roll, bump, H0, HL, steep: HV / HL / .78, ground: d => hill(d) + bump(d), map, mapAt };
+    return { def, goal: def.len, jumps, turns, rolls, crests, marks, gap: jumps.find(j => j.k === 'G') || null, turnAt, hill, roll, bump, H0, HL, steep: HV / HL / .78, ground: d => hill(d) + bump(d), map, mapAt };
   }
   const long = d => (d.about ? '약 ' : '') + d.len + 'm', high = d => (d.hillAbout ? '약 ' : '') + d.hill + 'm';
 
@@ -181,7 +181,7 @@
 .rcLow .rcC{flex-direction:row;gap:10px}.rcLow .rcC small{font-size:.34em}
 .rcC b{font:800 var(--a)/1 "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.02em}.rcC b.lg{font-size:calc(var(--a)*.83)}
 .rcC span{font:700 var(--b)/1.15 "Barlow Condensed","Noto Sans KR",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
-.rcC em{font:normal 800 var(--n)/1.1 "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.06em;color:rgb(120,200,255)}.rcC span i{font-style:normal;font-weight:800;font-size:1.25em;margin-right:.15em}.rcC.off b{color:rgb(150,156,172)}.rcC.off span{color:rgb(255,138,92)}.rcC.cut{outline:5px solid rgb(255,40,40);outline-offset:-5px;animation:rcCut 1s steps(1) infinite}@keyframes rcCut{50%{outline-color:rgba(255,40,40,.25)}}.rcC.up{animation:rcUp .5s ease-out 2}@keyframes rcUp{40%{filter:brightness(1.7)}}
+.rcC em{font:normal 800 var(--n)/1.1 "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.06em;color:rgb(120,200,255)}.rcC u{max-width:100%;overflow:hidden;text-decoration:none;white-space:nowrap;font:700 calc(var(--n)*.62)/1.05 "Barlow Condensed","Noto Sans KR",sans-serif;letter-spacing:.04em;color:rgb(190,194,206)}.rcC span i{font-style:normal;font-weight:800;font-size:1.25em;margin-right:.15em}.rcC.off b{color:rgb(150,156,172)}.rcC.off span{color:rgb(255,138,92)}.rcC.cut{outline:5px solid rgb(255,40,40);outline-offset:-5px;animation:rcCut 1s steps(1) infinite}@keyframes rcCut{50%{outline-color:rgba(255,40,40,.25)}}.rcC.up{animation:rcUp .5s ease-out 2}@keyframes rcUp{40%{filter:brightness(1.7)}}
 
 .rcGo{position:absolute;left:50%;transform:translateX(-50%);top:max(12px,7%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:10px;width:min(92%,560px);text-align:center;pointer-events:none}
 .rcGo button{pointer-events:auto;min-height:64px;padding:0 54px;border-radius:18px;border:0;background:rgb(242,106,0);color:rgb(0,0,0);font:400 30px/1 "Black Han Sans","Noto Sans KR",sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.5)}
@@ -266,11 +266,15 @@
     }
     // 그 아이를 알아보는 색 하나: 옷이 검정·하양 같은 차분한 색이면 헬멧 색, 아니면 옷 색
     const CALM = new Set([3, 10, 11, 12, 17]), tagI = L => CALM.has(L.top) ? L.hel : L.top;
-    function dress(r, str) { const own = D.parse(str); r.str = str || ''; r.own = !!own; r.look = own || D.base(r.kit); r.col = PAL[tagI(r.look)][1]; r.chip = `background:rgb(28,30,40);color:rgb(255,255,255);border-bottom:.13em solid ${rgb(r.col)}`; }
+    // 브랜드 자전거: 이름과 색이 보이고, 구간마다 아주 조금 빠르거나 느려요 (live/bikes.js의 EDGE)
+    const BS = window.DaeseBikes, bikeOf = r => BS && BS.get(r.bid, PAL[r.look.bik][1]);
+    const zoneAt = x => x > C.goal ? -1 : C.turnAt(x) || C.rolls.some(a => x > a[0] && x < a[1]) ? 2 : C.turns.length && x < C.turns[0][0] ? 0 : 1;
+    const edgeOf = r => { if (!BS || !r.bid || r.fin) return 1; const z = zoneAt(r.s); return z < 0 || (z === 1 && r.eff < .8) ? 1 : BS.edge(r.bike, z); };   // 단단함은 세게 밟을 때만
+    function dress(r, str) { const own = D.parse(str); r.str = str || ''; r.own = !!own; r.look = own || D.base(r.kit); r.bike = bikeOf(r); r.col = PAL[tagI(r.look)][1]; r.chip = `background:rgb(28,30,40);color:rgb(255,255,255);border-bottom:.13em solid ${rgb(r.col)}`; }
     function sync() {
       all = riders(); let ch = false;
       const list = opt.solo ? [soloOf()].filter(Boolean) : all.filter(d => isIn(d.key)).slice(0, MAX);
-      list.forEach(d => { let r = R.find(x => x.key === d.key); if (!r) { if (mode !== 'idle' || R.length >= MAX) return; r = mk(d.key); dress(r, d.look); R.push(r); r.kit = takeKit(r); dress(r, d.look); ch = true; } else if ((d.look || '') !== r.str) { dress(r, d.look); if (mode === 'idle') ch = true; } r.cad = d.live === false ? 0 : Math.max(0, +d.cad || 0); r.sp = d.live === false ? 0 : d.sp != null ? Math.max(0, +d.sp || 0) : r.cad / 60 * (+d.rev || PER_REV); r.h = +d.h > 80 && +d.h < 230 ? +d.h : 0; r.noGear = !!d.noGear; r.rec = +d.best || 0; r.live = d.live !== false; r.none = !!d.none; r.seen = t; });
+      list.forEach(d => { let r = R.find(x => x.key === d.key); if (!r) { if (mode !== 'idle' || R.length >= MAX) return; r = mk(d.key); r.bid = d.bike || ''; dress(r, d.look); R.push(r); r.kit = takeKit(r); dress(r, d.look); ch = true; } else if ((d.look || '') !== r.str || (mode === 'idle' && (d.bike || '') !== r.bid)) { if (mode === 'idle') r.bid = d.bike || ''; dress(r, d.look); if (mode === 'idle') ch = true; } r.cad = d.live === false ? 0 : Math.max(0, +d.cad || 0); r.sp = d.live === false ? 0 : d.sp != null ? Math.max(0, +d.sp || 0) : r.cad / 60 * (+d.rev || PER_REV); r.h = +d.h > 80 && +d.h < 230 ? +d.h : 0; r.noGear = !!d.noGear; r.rec = +d.best || 0; r.live = d.live !== false; r.none = !!d.none; r.seen = t; });
       for (let i = R.length - 1; i >= 0; i--) { const r = R[i]; if (!list.some(d => d.key === r.key)) { r.cad = 0; r.sp = 0; r.live = false; if (mode === 'idle') { R.splice(i, 1); ch = true; } } }
       if (ch) { R.sort((a, b) => ((saved[a.key] || {}).o ?? 99) - ((saved[b.key] || {}).o ?? 99)); build(); }
     }
@@ -288,8 +292,8 @@
     }
     function build() {
       cells.innerHTML = ''; size();
-      R.forEach(r => { const c = document.createElement(opt.solo ? 'button' : 'div'); if (opt.solo) { c.type = 'button'; c.title = '캐릭터 꾸미기'; c.onclick = () => fit(r); } c.className = 'rcC'; c.style.boxShadow = `inset 0 6px 0 ${rgb(r.col)}`; c.title = r.key; c.innerHTML = '<div><canvas width="62" height="86" aria-hidden="true"></canvas><b></b></div><span></span><em>' + esc(r.key) + '</em>'; cells.appendChild(c); r.el = c;
-        const h = c.querySelector('canvas').getContext('2d'); if (h) { h.translate(31, 137); h.scale(82, 82); D.draw(h, { look: r.look, ph: 0, cad: 0, roll: 0, air: false }); } });
+      R.forEach(r => { const c = document.createElement(opt.solo ? 'button' : 'div'); if (opt.solo) { c.type = 'button'; c.title = '캐릭터 꾸미기'; c.onclick = () => fit(r); } c.className = 'rcC'; c.style.boxShadow = `inset 0 6px 0 ${rgb(r.col)}`; c.title = r.key; c.innerHTML = '<div><canvas width="62" height="86" aria-hidden="true"></canvas><b></b></div><span></span><em>' + esc(r.key) + '</em>' + (r.bike ? `<u>${esc(r.bike.text)}</u>` : ''); cells.appendChild(c); r.el = c;
+        const h = c.querySelector('canvas').getContext('2d'); if (h) { h.translate(31, 137); h.scale(82, 82); D.draw(h, { look: r.look, bike: r.bike, ph: 0, cad: 0, roll: 0, air: false }); } });
       size(); drawCells();
     }
     let shown = false, zoom = 1, zr = 1, P = 100, P1 = 100, LANE = 1.15;   // 한 사람 자리 너비(m). 사람이 적으면 넓어져요
@@ -328,7 +332,7 @@
         look: key => { const x = R.find(y => y.key === key); return x ? x.look : D.parse((all.find(d => d.key === key) || {}).look) || D.base(0); },
         size: key => { const x = R.find(y => y.key === key); return x ? tall(x) : 1; },
         set: (key, str) => { if (opt.setLook) opt.setLook(key, str); sync(); },   // 다른 아이를 꾸며도 달리는 아이는 그대로예요
-        badges: opt.badges, fresh: opt.fresh, seen: opt.seen, close: shutSay
+        badges: opt.badges, fresh: opt.fresh, seen: opt.seen, bikes: opt.bikes, changed: sync, close: shutSay
       });
     }
 
@@ -483,7 +487,7 @@
         if (raceT < ST0) { r.pre += (r.cad - r.pre) * (1 - Math.exp(-dt / .8)); r.gain = 0; } else if (mode === 'race' && raceT < ST1) r.gain = Math.max(r.gain, r.cs);
         if (!r.live && raceT < STOK && mode !== 'idle') r.lost = 1;
         if (!racing) { r.roll += r.cad / 60 * dt * 2; continue; }
-        const s0 = r.s; r.s += r.v * dt; r.roll += r.v * dt * .7;
+        const s0 = r.s; r.s += r.v * edgeOf(r) * dt; r.roll += r.v * dt * .7;
         if (mode === 'race' && !r.fin) {
           r.top = Math.max(r.top, r.cad);
           if (r.live && r.gapped == null && raceT > .8) r.hi = Math.max(r.hi, r.v);   // 게이트가 열린 뒤 것만 (센서가 늦게 알려 줘서 처음 0.8초는 그 전 값이에요)
@@ -766,7 +770,7 @@
       if (fast) for (let i = 0; i < 5; i++) { const u = (t * 3.4 + i / 5) % 1, y = p.Y - up * sc; g.fillStyle = u < .4 ? `rgba(255,226,90,${.85 * (1 - u)})` : `rgba(255,82,13,${.8 * (1 - u)})`; g.beginPath(); g.arc(p.X + Math.sin(i * 2.4 + t * 9) * sc * .1, y - sc * (.02 + u * .34), sc * .11 * (1 - u * .7), 0, 7); g.fill(); }
       if (r.look.fx && racing() && r.v > 3) D.trail(g, { fx: r.look.fx, t: t + r.ph * .02, x: p.X, y: p.Y - up * sc, sc, k: clamp(r.v / 10, .35, 1) });
       g.save(); g.translate(p.X, p.Y - up * sc); g.scale(sc, sc); g.rotate(tl + whip); if (r.landed && t - r.landed < .22) g.scale(1.04, .94);
-      const body = { look: r.look, ph: r.ph, cad: r.fin ? 0 : r.cad, roll: r.roll, air: r.jump && up > .12, h: tall(r), man: r.mn, sq: r.sq, push: r.pu };
+      const body = { look: r.look, bike: r.bike, ph: r.ph, cad: r.fin ? 0 : r.cad, roll: r.roll, air: r.jump && up > .12, h: tall(r), man: r.mn, sq: r.sq, push: r.pu };
       if (r.fade > .99) { g.globalAlpha = 1; drawRider(g, body); } else ghost(body, sc, r.fade);
       g.restore(); g.globalAlpha = 1;
     }

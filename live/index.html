@@ -158,7 +158,7 @@ body.race.clean #bar #unclean{display:none}
  </form>
 </div>
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=84"></script>
+<script src="../daese.js?v=85"></script>
 <script src="../live.js?v=3"></script>
 <script src="../power.js?v=2"></script>
 <script src="../senslog.js?v=1"></script>
@@ -416,7 +416,7 @@ function raceRiders() {
   const now = Date.now(), one = (k, x) => {
     const P = D.prof(k), d = x && x.d, lost = !x || now - x.at > LOST, ok = P.ring > 0 && P.cog > 0;
     return { key: k, cad: lost ? 0 : +d.c || 0, live: !lost && !!d.live && !(d.q >= 2), none: !x, mine: !!(x && x.mine), sp: lost || d.s == null || !ok ? null : d.s / 3.6,   // 기어를 안 넣은 아이는 이 기기 페달에 남은 기어가 아니라 44/16으로
-      rev: (ok ? P.ring / P.cog : 44 / 16) * (P.wheel > 0 ? P.wheel : 1515) / 1000, h: P.h || 0, noGear: !ok, look: D.look.of(k), best: recs[k] || 0, bye: !!(x && x.bye) };
+      rev: (ok ? P.ring / P.cog : 44 / 16) * (P.wheel > 0 ? P.wheel : 1515) / 1000, h: P.h || 0, noGear: !ok, look: D.look.of(k), bike: D.bikes.of(k).use, best: recs[k] || 0, bye: !!(x && x.bye) };
   };
   const me = D.rider(), mine = D.kids(); if (raceSolo && kidOk(me) && !mine.includes(me)) mine.unshift(me);
   const L = [...riders].sort((a, b) => a[1].order - b[1].order).filter(([k, x]) => !raceSolo || x.mine || mine.includes(k)).map(([k, x]) => one(k, x));
@@ -442,7 +442,8 @@ function raceMake() {
     sensor: () => { if (SN && !demo) SN.open(); }, lost: () => !demo && (sen.far || []).length, find: () => SN && SN.find && SN.find(),
     lock: demo ? null : { may: D.look.may, has: D.look.has, check: D.look.check }, setLook: demo ? (k, v) => demoR && demoR.look(k, v) : D.look.set, doneLook: demo ? null : D.look.done,
     onGo: () => { const l = window.DaeseSenLog; if (l) l.all('G'); },
-    badges: demo ? null : D.look.badges, fresh: demo ? null : D.look.fresh, seen: demo ? null : D.look.seen
+    badges: demo ? null : D.look.badges, fresh: demo ? null : D.look.fresh, seen: demo ? null : D.look.seen,
+    bikes: !demo ? D.bikes : { pin: false, of: k => demoR.bike(k), ride: (k, id) => { demoR.bike(k).use = id; }, buy: (k, id) => { const b = demoR.bike(k), p = DaeseBikes.get(id).price; if (!b.own.includes(id)) { if (b.left < p) return Promise.reject({ kind: 'sweat', need: p - b.left }); b.own.push(id); b.left -= p; } b.use = id; return Promise.resolve(); } }
   });
   race.show();
 }
@@ -454,7 +455,7 @@ async function raceShow(on, dress) {
   if (!on) { if (race) race.hide(); lastN = -1; layout(); draw(); return; }
   if (!race) {
     $('race').innerHTML = '<p class="wait">경기장 여는 중…</p>';
-    try { await (raceLoad = raceLoad || D.look.load().then(() => Promise.all([D.loadJs('live/race.js?v=11'), D.loadJs('voice/voice.js?v=1').catch(() => {})]))); }
+    try { await (raceLoad = raceLoad || D.look.load().then(() => Promise.all([D.loadJs('live/race.js?v=12'), D.loadJs('voice/voice.js?v=1').catch(() => {})]))); }
     catch (e) { raceLoad = null; $('race').innerHTML = ''; raceShow(false); D.toast('경기 화면을 받지 못했어요. 인터넷을 확인하고 다시 눌러 주세요', 'bad'); return; }
     $('race').innerHTML = ''; if (!demo) raceRecs(); raceMake();
   } else race.show();
@@ -476,15 +477,15 @@ function demoRace() {
     const K = [['HGD', 132, 44, 16], ['KCS', 148, 44, 16], ['LYH', 121, 40, 16], ['CDW', 155, 44, 16], ['JSB', 140, 43, 16], ['OHJ', 128, 42, 16], ['BGT', 163, 44, 16], ['SMK', 138, 0, 0], ['YNR', 136, 44, 16], ['GTH', 145, 41, 16], ['NEU', 151, 44, 16]];
     const MB = [128, 136, 122, 141, 133, 118, 139, 112, 130, 126, 137], PK = [.99, .93, .97, 1, .9, .96, .98, .86, .99, .94, .97], HO = [.86, .82, .8, .87, .76, .88, .83, .7, .84, .79, .85];
     const W = { KCS: { top: 12, tp: 3, tc: 1, hel: 1, hp: 1, hc: 12, sl: 12, slp: 1, slc: 1, pan: 1 }, OHJ: { top: 3, tp: 1, tc: 8, hel: 8, hp: 1, hc: 3, sl: 3, slp: 1, slc: 8, pp: 1, pc: 8 }, LYH: { pan: 12, pp: 1, pc: 3 }, GTH: { pan: 11 } };
-    const R = window.DaeseRider, S = K.map((k, i) => ({ c: 60, pk: PK[i], ho: HO[i], p: i * 1.7, look: W[k[0]] ? R.pack(Object.assign(R.base(i), W[k[0]])) : '' })); let t0 = 0, was = 0;
+    const R = window.DaeseRider, BK = ['meybo-c4', 'chase-a2', 'supercross-c4', '', 'wiawis-c4', 'gt-c3', 'haro-a1', '', 'radio-a2', 'speedco-c4', 'redline-a1'], S = K.map((k, i) => ({ b: { own: BK[i] ? [BK[i]] : [], use: BK[i], got: 9000, left: 4300, ready: true }, c: 60, pk: PK[i], ho: HO[i], p: i * 1.7, look: W[k[0]] ? R.pack(Object.assign(R.base(i), W[k[0]])) : '' })); let t0 = 0, was = 0;
     demoR = {
       roll() { S.forEach((s, i) => { s.pk = PK[i] + Math.random() * .08 - .04; s.ho = HO[i] + Math.random() * .08 - .04; s.p = Math.random() * 6; }); },
-      gear(k, g) { const x = K.find(a => a[0] === k); if (x) { x[2] = g.ring; x[3] = g.cog; } }, look(k, v) { S[K.findIndex(a => a[0] === k)].look = v; },
+      gear(k, g) { const x = K.find(a => a[0] === k); if (x) { x[2] = g.ring; x[3] = g.cog; } }, look(k, v) { S[K.findIndex(a => a[0] === k)].look = v; }, bike: k => S[K.findIndex(a => a[0] === k)].b,
       list() {
         const now = performance.now() / 1000, dt = Math.min(.2, now - was), go = race && race.mode() === 'race'; was = now; if (!go) t0 = now; const t = now - t0;
         return K.map(([key, h, ring, cog], i) => {
           const s = S[i], g = go ? MB[i] * Math.min(.55 + t * .22, s.ho + (s.pk - s.ho) * Math.exp(-Math.max(0, t - 5) / 9) + .05 * Math.sin(t / 3.1 + s.p) * Math.min(1, t / 8)) : 58 + (i * 7) % 15 + 5 * Math.sin(now * .6 + s.p);
-          s.c += (g - s.c) * Math.min(1, dt * 4.2); return { key, cad: s.c, live: true, mine: i === 0, sp: null, rev: (ring && cog ? ring / cog : 44 / 16) * 1.515, h, noGear: !ring, look: s.look, best: MB[i] };
+          s.c += (g - s.c) * Math.min(1, dt * 4.2); return { key, cad: s.c, live: true, mine: i === 0, sp: null, rev: (ring && cog ? ring / cog : 44 / 16) * 1.515, h, noGear: !ring, look: s.look, bike: s.b.use, best: MB[i] };
         });
       }
     };

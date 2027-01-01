@@ -16,7 +16,7 @@
  * - 기록 옮기기: 아이를 안 바꾸고 잰 기록은 저장 직후 폰에서, 또는 RAW FLOW 보드 관리 모드에서 다른 아이로 옮겨요 (move).
  * - 아이 정보: 아이정보 탭에 아이마다 한 줄 (몸무게·키·크랭크·자전거·기어·타이어). 다른 폰에서도 이니셜만 누르면 따라와요.
  * - 센서 로그: 페달·단체 화면·경기 화면의 센서 신호를 따로 만든 시트 파일(기록장 이름 + ' 센서 로그')에 모아요 (log). 기록장에는 안 들어가서 느려지지 않고, 30일이 지나거나 모두 합쳐 5MB쯤을 넘으면 오래된 것부터 지워요.
- * - 캐릭터 꾸미기: 아이마다 비밀번호 4자리를 정하고, 맞을 때만 바꿔요 (look). 비밀번호는 폰으로 절대 보내지 않고, 잊으면 관리자가 보드에서 지워요 (pinClear).
+ * - 캐릭터 꾸미기: 아이마다 비밀번호 4자리를 정하고, 맞을 때만 바꿔요 (look). 비밀번호는 폰으로 절대 보내지 않고, 잊으면 관리자가 보드에서 지워요 (pinClear). 페달 탄 시간으로 모은 땀방울로 자전거도 사요 (bike).
  * - 이니셜 바꾸기: 관리자 모드에서 한 선수의 이니셜을 바꾸면(예: GD → HGD) 모든 탭의 기록이 새 이니셜로 옮겨가요.
  *   옛 이니셜은 기억해 두어서, 아직 옛 이니셜을 쓰는 기기에서 저장해도 새 이니셜로 들어가고
  *   그 기기도 다음에 기록장에 연결될 때 새 이니셜로 저절로 바뀌어요.
@@ -78,8 +78,8 @@ function handle_(p) {
       case 'deleteRider': return withLock_(() => deleteRider_(p));
       case 'renameRider': return withLock_(() => renameRider_(p));
       case 'move': return withLock_(() => move_(p));
-      case 'profiles': return out_({ ok: true, profiles: cached_('profiles', profiles_), looks: looks_() });
-      case 'look': return look_(p);
+      case 'profiles': return out_({ ok: true, profiles: cached_('profiles', profiles_), looks: looks_(), bikes: bikes_() });
+      case 'look': case 'bike': return look_(p);
       case 'log': return out_(log_(p));
       case 'pinClear': return look_(p, true);
       default: return out_({ ok: false, error: 'action' });
@@ -499,6 +499,7 @@ function looks_() {
   return o;
 }
 function look_(p, clear) {
+  if (p.buy) sweatAll_();   // 기록 읽기는 오래 걸릴 수 있어서 자물쇠를 잠그기 전에 미리 해 둬요
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
   try {
@@ -506,7 +507,7 @@ function look_(p, clear) {
     if (riders_().indexOf(rider) < 0) return out_({ ok: false, error: 'rider' });
     if (clear) { delete P[rider]; setProp_('lookPins', P); return out_({ ok: true }); }   // 관리자: 잊은 비밀번호 지우기 (꾸민 모습은 그대로)
     let me = P[rider];
-    if (p.key) {
+    if (p.key && !p.buy) {   // 자전거를 살 때는 열쇠로 안 되고 비밀번호를 꼭 넣어요
       if (!me || String(p.key) !== lookKey_(rider, me)) return out_({ ok: false, error: 'lookKey' });
     } else {
       const pin = String(p.pin || '');
@@ -539,6 +540,11 @@ function look_(p, clear) {
       L[rider] = { v: String(p.look), at: new Date(now).toISOString() };
       setProp_('looks', L);
     }
+    if (p.buy || p.ride != null) {
+      const bad = bikeSet_(rider, p);
+      if (bad) return out_(Object.assign({ ok: false, key: lookKey_(rider, me), bike: bikeOut_(rider) }, bad));
+      return out_({ ok: true, rider: rider, key: lookKey_(rider, me), bike: bikeOut_(rider) });
+    }
     return out_({ ok: true, rider: rider, key: lookKey_(rider, me) });
   } finally { lock.releaseLock(); }
 }
@@ -551,6 +557,76 @@ function lookMove_(from, to) {
     delete o[from];
     setProp_(k, o);
   });
+  const B = PropertiesService.getScriptProperties(), old = B.getProperty(BIKE_KEY + from);
+  if (!old) return;
+  if (to) {   // 두 이니셜을 합치면 산 자전거도 합쳐요. 둘 다 산 자전거는 한 번 값만 남아서 나머지 땀방울이 돌아와요
+    const a = propJson_(BIKE_KEY + from), b = propJson_(BIKE_KEY + to);
+    setProp_(BIKE_KEY + to, { own: Object.assign({}, a.own, b.own), use: b.use || a.use || '' });
+  }
+  B.deleteProperty(BIKE_KEY + from);
+}
+
+// ---------- 땀방울 상점 (경기 화면의 브랜드 자전거) ----------
+// 땀방울은 따로 적어 두지 않고 기록 탭에서 그때그때 세요. 그래서 기록을 지우거나 옮기면 땀방울도 저절로 따라가요.
+// 산 자전거만 스크립트 속성 'bike_이니셜' {own: {자전거: 산 값}, use: 타는 자전거}에 남겨요. 기록이 지워져 모자라게 돼도 산 자전거는 안 뺏어요.
+// 자전거 이름은 '브랜드-재질등급'(예: meybo-c4)이고 값은 끝 숫자(등급)로 정해요. 그래서 새 자전거는 live/bikes.js만 고치면 되고 다시 배포하지 않아요.
+const BIKE_KEY = 'bike_', BIKE_PRICE = [0, 1200, 2000, 4000, 6000];
+const SWEAT_MIN = 10, SWEAT_DAY = 90, SWEAT_RACE = 10, SWEAT_RACES = 10;   // 페달을 돌린 1분에 10방울(하루 90분까지), 경기 완주 10방울(하루 10번까지)
+/** 기록에서 센 땀방울 {이니셜: 모두 모은 수} */
+function sweat_() {
+  const day = {}, out = {};
+  const at = (r, d) => { const k = r + ' ' + Math.floor((d.getTime() + 9 * 3600e3) / 864e5); return day[k] = day[k] || { r: r, min: 0, pt: 0, race: 0 }; };
+  const num = v => typeof v === 'number' && v > 0 && isFinite(v) ? v : 0;
+  records_().forEach(t => {
+    const H = n => t.headers.indexOf(n);
+    if (t.name === '미터') {
+      const T = H('탄 시간(분)'), C = H('평균 케이던스(rpm)'), K = H('거리(km)'), P = H('파워 방식');
+      t.rows.forEach(r => {
+        if (!(r[0] instanceof Date)) return;
+        const ride = num(r[T]), cad = num(r[C]), km = num(r[K]);
+        // '탄 시간'에는 쉰 시간도 들어 있어요. 거리와 회전 수로 페달을 돌린 시간을 어림하고(한 바퀴 4m쯤), 거리가 없는 파워미터 기록은 탄 시간을 써요
+        const min = km && cad ? Math.min(ride, km * 1000 / 4 / cad) : cad && r[P] === '파워미터' ? ride : 0;
+        if (!min) return;
+        const o = at(String(r[1]), r[0]), m = Math.min(min, SWEAT_DAY - o.min);
+        if (m <= 0) return;
+        o.min += m; o.pt += m * SWEAT_MIN * Math.max(.7, Math.min(1.3, cad / 90));
+      });
+    } else if (t.name === '로라 경기') {
+      t.rows.forEach(r => { if (r[0] instanceof Date) at(String(r[1]), r[0]).race++; });
+    }
+  });
+  Object.keys(day).forEach(k => { const o = day[k]; out[o.r] = (out[o.r] || 0) + o.pt + Math.min(SWEAT_RACES, o.race) * SWEAT_RACE; });
+  Object.keys(out).forEach(r => { out[r] = Math.round(out[r]); });
+  return out;
+}
+function sweatAll_() { return cached_('sweat', sweat_); }
+function bikeOut_(rider, sw, saved) {
+  const b = saved || propJson_(BIKE_KEY + rider), own = b.own || {}, ids = Object.keys(own), got = (sw || sweatAll_())[rider] || 0;
+  return { own: ids, use: own[b.use] != null ? b.use : '', got: got, left: Math.max(0, got - ids.reduce((a, k) => a + (+own[k] || 0), 0)) };
+}
+/** 모두의 자전거와 땀방울. 여기서 잘못돼도 아이 정보는 그대로 나가게 해요 */
+function bikes_() {
+  try {
+    const all = PropertiesService.getScriptProperties().getProperties(), sw = sweatAll_(), o = {};
+    Object.keys(sw).forEach(r => { o[r] = bikeOut_(r, sw, {}); });
+    Object.keys(all).forEach(k => { if (k.indexOf(BIKE_KEY) === 0) { const r = k.slice(BIKE_KEY.length); let b = {}; try { b = JSON.parse(all[k]) || {}; } catch (e) {} o[r] = bikeOut_(r, sw, b); } });
+    return o;
+  } catch (e) { return undefined; }
+}
+/** 사기(buy)와 바꿔 타기(ride, 빈 글이면 기본 자전거). look_의 자물쇠 안에서만 불러서, 두 번 눌러도 폰 두 대로 눌러도 한 번만 사요. 안 되면 까닭을 돌려줘요 */
+function bikeSet_(rider, p) {
+  const id = String(p.buy || p.ride), b = propJson_(BIKE_KEY + rider), own = b.own = b.own || {};
+  if (p.buy) {
+    if (!/^[a-z0-9]{2,12}-[ac][1-4]$/.test(id)) return { error: 'bike' };
+    if (own[id] == null) {
+      const price = BIKE_PRICE[+id.slice(-1)], left = bikeOut_(rider, null, b).left;
+      if (left < price) return { error: 'sweat', need: price - left };
+      own[id] = price;
+    }
+  } else if (id && own[id] == null) return { error: 'bike' };
+  b.use = id;
+  setProp_(BIKE_KEY + rider, b);
+  return null;
 }
 
 // ---------- 지우기 (관리자 코드가 맞을 때만) ----------

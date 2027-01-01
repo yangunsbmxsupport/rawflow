@@ -92,7 +92,8 @@
     codeSame: '팀 코드와 관리자 코드는 달라야 해요.',
     codeRule: '팀 코드는 4~30자, 관리자 코드는 6~40자로, 띄어쓰기 없이 써 주세요.',
     action: '기록장 스크립트가 예전 버전이에요. 기록장을 새 버전으로 다시 배포해 주세요.',
-    lookKey: '꾸미기 비밀번호를 다시 넣어 주세요.', look: '꾸미기를 저장하지 못했어요. 새로고침한 뒤 다시 해 주세요.', pin: '숫자 4자리를 넣어 주세요.'
+    lookKey: '꾸미기 비밀번호를 다시 넣어 주세요.', look: '꾸미기를 저장하지 못했어요. 새로고침한 뒤 다시 해 주세요.', pin: '숫자 4자리를 넣어 주세요.',
+    sweat: '땀방울이 모자라요.', bike: '자전거를 바꾸지 못했어요. 새로고침한 뒤 다시 해 주세요.'
   };
   const K_LEFT = 'daese_left';   // 팀을 나간 아이 (보드 대회 결과에서 빼요)
   // 이 기기에서 고른 아이들 (부모님 폰 하나로 아이 여럿 기록할 때 칩으로 바로 바꿔요)
@@ -123,7 +124,7 @@
     try { j = await res.json(); } catch (e) { throw fail('net'); }
     if (!j.ok) {
       const x = fail(j.error, j.error === 'server' ? '기록장 오류: ' + (j.message || '') : j.error === 'limit' && j.message ? ERR.limit.replace('숫자가', `${j.message.replace(/ [^ ]*$/, '')} 숫자가`) : '');
-      if (typeof j.left === 'number') x.left = j.left; if (typeof j.min === 'number') x.min = j.min;   // 꾸미기 비밀번호: 남은 번수, 쉬는 분
+      if (typeof j.left === 'number') x.left = j.left; if (typeof j.min === 'number') x.min = j.min; if (typeof j.need === 'number') x.need = j.need; if (j.bike) x.bike = j.bike;   // 꾸미기 비밀번호: 남은 번수, 쉬는 분
       throw x;
     }
     if (j.renamed) follow(j.renamed);
@@ -421,6 +422,7 @@
       set(K_PROF_SRV, '1');
       profMerge(j.profiles);
       if (j.looks) looksIn(j.looks, asked);
+      if (j.bikes) bikesIn(j.bikes, asked);
       // 이 폰에서 고치고 아직 기록장에 없는(또는 더 새) 정보는 올려요
       const srv = {}; j.profiles.forEach(x => { srv[x.rider] = Date.parse(x.at || '') || 0; });
       const m = profAll();
@@ -471,6 +473,42 @@
     Object.keys(w).forEach(r => { if (keys[r]) try { navigator.sendBeacon(API, new Blob([JSON.stringify({ code: get(K_CODE), action: 'look', rider: r, key: keys[r], look: w[r] })], { type: 'text/plain;charset=utf-8' })); } catch (e) {} });
   });
   const badgeNames = r => readList('daese_badges_' + r), lookSeen = r => readList(K_LSEEN + r);
+  // ---------- 브랜드 자전거와 땀방울 ----------
+  // 땀방울과 산 자전거는 기록장이 세고 지켜요. 이 폰에는 마지막으로 본 것만 남겨요. 기록장이 예전 버전이면 아무것도 안 와서 구경만 해요
+  const K_BIKES = 'daese_bikes', K_BWAIT = 'daese_bike_wait', bikeAt = {};
+  const bikeSay = () => { try { window.dispatchEvent(new CustomEvent('daese-bikes')); } catch (e) {} };
+  const bikeOk = b => b && typeof b === 'object' ? { own: (Array.isArray(b.own) ? b.own : []).filter(x => typeof x === 'string'), use: typeof b.use === 'string' ? b.use : '', got: +b.got || 0, left: Math.max(0, +b.left || 0) } : { own: [], use: '', got: 0, left: 0 };
+  function bikePut(r, b) { const m = objOf(K_BIKES); m[r] = bikeOk(b); set(K_BIKES, JSON.stringify(m)); bikeAt[r] = Date.now(); bikeSay(); }
+  function bikesIn(m, asked) {
+    const o = {}, now = objOf(K_BIKES); Object.keys(m).forEach(r => { if (RIDER_RE.test(r)) o[r] = bikeOk(m[r]); });
+    Object.keys(bikeAt).forEach(r => { if (bikeAt[r] >= asked && now[r]) o[r] = now[r]; });   // 방금 사거나 바꾼 아이는 늦게 온 옛 답으로 안 돌아가요
+    const s = JSON.stringify(o); if (s !== get(K_BIKES)) { set(K_BIKES, s); bikeSay(); } bikeFlush();
+  }
+  let bikeBusy = false;
+  /** 바꿔 탄 자전거를 기록장에. 신호가 없으면 남겨 뒀다가 다시 보내요 */
+  async function bikeFlush() {
+    if (bikeBusy || !API || !get(K_CODE) || !get(K_BWAIT)) return; bikeBusy = true; let again = false;
+    try {
+      for (const r of Object.keys(objOf(K_BWAIT))) {
+        const id = objOf(K_BWAIT)[r], key = objOf(K_LKEY)[r]; let drop = !key;
+        if (key) try { const j = await call({ action: 'bike', rider: r, key, ride: id }, true); drop = true; if (objOf(K_BWAIT)[r] === id) bikePut(r, j.bike); }
+        catch (e) { if (e.kind === 'net') break; drop = true; if (e.bike) bikePut(r, e.bike); toast(e.kind === 'lookKey' ? `${r} 자전거를 바꾸지 못했어요. 비밀번호를 다시 넣어 주세요` : e.message, 'bad'); }
+        const w = objOf(K_BWAIT); if (drop && w[r] === id) { delete w[r]; putObj(K_BWAIT, w); } else if (drop && w[r] != null) again = true;
+      }
+    } finally { bikeBusy = false; }
+    if (again) setTimeout(bikeFlush, 300);
+  }
+  window.addEventListener('online', bikeFlush);
+  const bikes = {
+    pin: true,
+    /** 그 아이의 { own 산 자전거들, use 타는 자전거('' 이면 기본), got 모은 땀방울, left 남은 땀방울, ready 상점이 열렸는지 } */
+    of: r => { const b = bikeOk(objOf(K_BIKES)[r]), w = objOf(K_BWAIT)[r]; if (w != null && (!w || b.own.includes(w))) b.use = w; b.ready = !!get(K_BIKES); return b; },
+    ride(r, id) { const w = objOf(K_BWAIT); w[r] = id; putObj(K_BWAIT, w); bikeAt[r] = Date.now(); bikeSay(); bikeFlush(); },
+    /** 사기: 값과 남은 땀방울은 기록장이 따져요. 비밀번호를 꼭 넣고, 두 번 가도 한 번만 사져요 */
+    buy: (r, id, pin, first) => call({ action: 'bike', rider: r, pin, set: first ? 1 : '', buy: id }, true).then(j => {
+      const w = objOf(K_BWAIT); delete w[r]; putObj(K_BWAIT, w); if (j.key) { const m = objOf(K_LKEY); m[r] = j.key; putObj(K_LKEY, m); } bikePut(r, j.bike);
+    }, e => { if (e.bike) bikePut(r, e.bike); else if (e.kind === 'net') profFetch(true); throw e; })
+  };
   const look = {
     /** 그 아이 모습 한 줄 ('' 이면 아직 안 꾸몄어요) */
     of: r => (objOf(K_LOOKS)[r] || {}).v || '',
@@ -495,11 +533,11 @@
     fresh: r => isAdult(r) ? [] : badgeNames(r).filter(n => !lookSeen(r).includes(n)),
     seen: r => set(K_LSEEN + r, JSON.stringify(badgeNames(r))),
     /** 그리기 파일은 꾸미기 창이나 경기 화면을 열 때만 받아요 */
-    load: () => lookP || (lookP = loadJs('live/rider.js?v=3').catch(e => { lookP = null; throw e; })),
+    load: () => lookP || (lookP = Promise.all([loadJs('live/rider.js?v=4'), loadJs('live/bikes.js?v=1').catch(() => {})]).catch(e => { lookP = null; throw e; })),
     /** 어느 화면에서나 꾸미기 창 열기 */
     async open(r) {
       if (!RIDER_RE.test(r || '')) return;
-      try { await Promise.all([look.load(), look.may(r) ? 0 : profFetch(true)]); } catch (e) { toast(ERR.net, 'bad'); return; }
+      try { await Promise.all([look.load(), look.may(r) ? (profFetch(true), 0) : profFetch(true)]); } catch (e) { toast(ERR.net, 'bad'); return; }
       const R = window.DaeseRider, host = document.createElement('div'); document.querySelectorAll('.ds-look').forEach(x => x.remove());
       host.className = 'ds-look'; style(); document.body.appendChild(host);
       const end = () => { host.remove(); look.done(); };
@@ -507,7 +545,7 @@
         if (!look.may(key)) { R.lock(host, { key, has: look.has(key), check: (pin, first) => look.check(key, pin, first), ok: () => go(key), close: end }); return; }
         const box = document.createElement('div'); box.className = 'ds-lookb'; host.replaceChildren(box);
         const keys = kids(); if (!keys.includes(key)) keys.unshift(key);
-        R.editor(box, { keys, key, may: look.may, ask: go, look: k => R.parse(look.of(k)) || R.base(Math.max(0, keys.indexOf(k))), size: k => { const h = prof(k).h; return h ? 1 + (h - 145) / 145 * 1.4 : 1; }, set: look.set, badges: look.badges, fresh: look.fresh, seen: look.seen, close: () => { if (!host.querySelector('.rdB')) setTimeout(() => { if (!host.querySelector('.rdE,.rdB')) end(); }, 0); } });
+        R.editor(box, { keys, key, may: look.may, ask: go, look: k => R.parse(look.of(k)) || R.base(Math.max(0, keys.indexOf(k))), size: k => { const h = prof(k).h; return h ? 1 + (h - 145) / 145 * 1.4 : 1; }, set: look.set, badges: look.badges, fresh: look.fresh, seen: look.seen, bikes, close: () => { if (!host.querySelector('.rdB')) setTimeout(() => { if (!host.querySelector('.rdE,.rdB')) end(); }, 0); } });
       };
       go(r);
     }
@@ -1501,7 +1539,7 @@
     profFetch,
     profEdit,
     /** 캐릭터 꾸미기: look.of(이니셜), look.open(이니셜), look.set·may·has·check·badges·fresh·seen */
-    look, loadJs,
+    look, loadJs, bikes,
     /** 관리자: 잊은 꾸미기 비밀번호 지우기 (모습은 그대로, 다음에 새로 정해요) */
     lookClear: r => call({ action: 'pinClear', rider: r, admin: adminGet() }, true),
     TIRES,
