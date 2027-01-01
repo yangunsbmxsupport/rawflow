@@ -15,6 +15,7 @@
  *   시트에서 줄을 직접 지워도 돼요. 그때는 보드에 최대 10분 뒤 보여요 (기록장이 답을 10분 기억해요).
  * - 기록 옮기기: 아이를 안 바꾸고 잰 기록은 저장 직후 폰에서, 또는 RAW FLOW 보드 관리 모드에서 다른 아이로 옮겨요 (move).
  * - 아이 정보: 아이정보 탭에 아이마다 한 줄 (몸무게·키·크랭크·자전거·기어·타이어). 다른 폰에서도 이니셜만 누르면 따라와요.
+ * - 센서 로그: 페달·단체 화면·경기 화면의 센서 신호를 따로 만든 시트 파일(기록장 이름 + ' 센서 로그')에 모아요 (log). 기록장에는 안 들어가서 느려지지 않고, 60일이 지나거나 400줄을 넘으면 오래된 것부터 지워요.
  * - 캐릭터 꾸미기: 아이마다 비밀번호 4자리를 정하고, 맞을 때만 바꿔요 (look). 비밀번호는 폰으로 절대 보내지 않고, 잊으면 관리자가 보드에서 지워요 (pinClear).
  * - 이니셜 바꾸기: 관리자 모드에서 한 선수의 이니셜을 바꾸면(예: GD → HGD) 모든 탭의 기록이 새 이니셜로 옮겨가요.
  *   옛 이니셜은 기억해 두어서, 아직 옛 이니셜을 쓰는 기기에서 저장해도 새 이니셜로 들어가고
@@ -79,6 +80,7 @@ function handle_(p) {
       case 'move': return withLock_(() => move_(p));
       case 'profiles': return out_({ ok: true, profiles: cached_('profiles', profiles_), looks: looks_() });
       case 'look': return look_(p);
+      case 'log': return out_(log_(p));
       case 'pinClear': return look_(p, true);
       default: return out_({ ok: false, error: 'action' });
     }
@@ -232,6 +234,64 @@ function save_(p) {
 
   if (NOT_RECORDS.indexOf(app) < 0) touchRider_(rider, when, !found);   // 숨은 비밀·생일은 훈련 기록 수에 안 세요
   return { ok: true, id: id, updated: !!found, rider: rider };
+}
+
+// ---------- 센서 로그 ----------
+// 센서 숫자가 이상했을 때 나중에 까닭을 찾으려고 모으는 글이에요. 기록장이 무거워지지 않게 시트 파일을 따로 만들어 거기에 넣어요.
+// 파일을 못 만들면 이 기록장의 '센서로그' 탭에 넣어요. 첫 줄 이름이 기록 탭과 달라서 어느 쪽이든 보드로는 안 보내요.
+// 기록 저장을 기다리게 하지 않으려고 저장 잠금을 쓰지 않아요 (파일을 처음 만들 때만 써요).
+const LOG_TAB = '센서로그';
+const LOG_HEAD = ['받은 때', '탄 때', '누구', '도구', '로그 번호', '길이(초)', '센서', '기기', '로그'];
+const LOG_ROWS = 400, LOG_DAYS = 60, LOG_CHARS = 45000;   // 남기는 줄 수 · 날 수 · 한 칸 글자 수 (구글 시트는 한 칸 5만 자까지)
+function logSheet_(make) {
+  const pr = PropertiesService.getScriptProperties(), id = pr.getProperty('logFile');
+  if (id) {
+    try { const sh = SpreadsheetApp.openById(id).getSheets()[0]; if (pr.getProperty('logMiss')) pr.deleteProperty('logMiss'); return sh; }
+    catch (e) {                                            // 잠깐 안 열리는 것일 수 있어서, 다섯 번 이어서 안 열릴 때만 새로 만들어요
+      const n = (+pr.getProperty('logMiss') || 0) + 1;
+      if (n < 5 || !make) { pr.setProperty('logMiss', String(n)); throw e; }
+      pr.deleteProperty('logFile'); pr.deleteProperty('logMiss');
+    }
+  }
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(LOG_TAB);
+  if (sh || !make) return sh;
+  const lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    const made = pr.getProperty('logFile'); if (made) return SpreadsheetApp.openById(made).getSheets()[0];
+    sh = ss.getSheetByName(LOG_TAB); if (sh) return sh;
+    try { const f = SpreadsheetApp.create(ss.getName() + ' 센서 로그'); sh = f.getSheets()[0]; sh.setName(LOG_TAB); pr.setProperty('logFile', f.getId()); }
+    catch (e) { sh = ss.insertSheet(LOG_TAB); }
+    sh.getRange(1, 1, 1, LOG_HEAD.length).setValues([LOG_HEAD]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    sh.getRange('A:B').setNumberFormat('yyyy-mm-dd hh:mm:ss');
+    return sh;
+  } finally { lock.releaseLock(); }
+}
+function log_(p) {
+  const text = String(p.text || ''), id = String(p.id || ''), who = String(p.rider || '').toUpperCase();
+  if (!/^v1 [0-9A-Za-z .:=~!@*]+$/.test(text) || text.length > LOG_CHARS || !/^[a-z0-9]{6,20}$/.test(id) || (who && !/^[A-Z가-힣ㄱ-ㅎ]{1,6}$/.test(who))) return { ok: false, error: 'logBad' };
+  const sh = logSheet_(true), key = id + '/' + Math.max(1, Math.min(9, +p.part || 1)), n = sh.getLastRow() - 1;
+  const row = [new Date(), cleanTime_(p.at), who ? alias_(who) : '', cleanValue_(p.app), key, Math.max(0, Math.round(+p.sec) || 0), logText_(p.sen), logText_(p.dev), text];
+  const old = n > 0 ? sh.getRange(2, 5, n, 1).createTextFinder(key).matchEntireCell(true).findNext() : null;
+  if (old) { sh.getRange(old.getRow(), 1, 1, row.length).setValues([row]); return { ok: true, updated: true }; }
+  sh.appendRow(row);
+  // 오래된 로그 지우기 (위쪽 줄이 가장 오래된 거예요)
+  const at = sh.getRange(2, 1, n + 1, 1).getValues(), from = Date.now() - LOG_DAYS * 864e5;
+  let cut = Math.max(0, n + 1 - LOG_ROWS);
+  while (cut < n && at[cut][0] instanceof Date && at[cut][0].getTime() < from) cut++;
+  if (cut > 0) sh.deleteRows(2, cut);
+  return { ok: true };
+}
+function logText_(v) { v = String(v == null ? '' : v).slice(0, 200); return /^[=+\-@]/.test(v) ? "'" + v : v; }
+/** 아이를 내보내거나 이니셜을 바꾸면 센서 로그도 같이 (to가 빈칸이면 지워요). 여기서 잘못돼도 그 일은 그대로 해요 */
+function logRider_(from, to) {
+  try {
+    const sh = logSheet_(false), n = sh ? sh.getLastRow() - 1 : 0; if (n < 1) return;
+    const rng = sh.getRange(2, 3, n, 1), col = rng.getValues(); let hit = 0;
+    if (to) { col.forEach(r => { if (String(r[0]) === from) { r[0] = to; hit++; } }); if (hit) rng.setValues(col); return; }
+    for (let i = n - 1; i >= 0; i--) if (String(col[i][0]) === from) sh.deleteRow(i + 2);
+  } catch (e) {}
 }
 
 // ---------- 장난 입력 막기 ----------
@@ -528,6 +588,7 @@ function deleteRider_(p) {
     if (cell) rs.deleteRow(cell.getRow());
   }
   lookMove_(rider, '');
+  logRider_(rider, '');
   if (p.left) { const gone = left_(); if (gone.indexOf(rider) < 0) { gone.push(rider); setLeft_(gone); } }
   return { ok: true, deleted: deleted, riders: riders_(), left: left_() };
 }
@@ -609,6 +670,7 @@ function renameRider_(p) {
   recountRider_(to);
 
   lookMove_(from, to);
+  logRider_(from, to);
   const a = aliases_();
   delete a[to];                                   // 새 이니셜이 예전에 다른 이니셜로 바뀐 적이 있으면 풀어요
   Object.keys(a).forEach(k => { if (a[k] === from) a[k] = to; });

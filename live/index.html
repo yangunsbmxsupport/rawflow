@@ -160,8 +160,9 @@ body.race.clean #bar #unclean{display:none}
 <script src="../team-config.js?v=88235"></script>
 <script src="../daese.js?v=84"></script>
 <script src="../live.js?v=3"></script>
-<script src="../power.js?v=1"></script>
-<script src="sensors.js?v=16"></script>
+<script src="../power.js?v=2"></script>
+<script src="../senslog.js?v=1"></script>
+<script src="sensors.js?v=17"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -212,7 +213,7 @@ $('itemForm').onsubmit = e => {
 };
 
 // ---------- 칸 크기: 화면에 다 들어가게 줄·칸 수를 골라요 ----------
-let lastN = -1, raceOn = false;
+let lastN = -1, raceOn = false; if (window.DaeseSenLog) DaeseSenLog.app = '단체 화면';
 function layout() {
   if (raceOn) return;   // 경기 화면일 때는 칸을 안 그려요. 단체 화면으로 돌아오면 다시 맞춰요
   const g = $('grid'), n = riders.size;
@@ -436,17 +437,18 @@ async function raceSave(list) {
 function raceMake() {
   raceSolo = small.matches;
   race = DaeseRace.mount($('race'), {
-    solo: raceSolo, demo, riders: raceRiders, me: () => demo ? demoMe :  (SN && SN.guest && SN.guest()) || D.rider(), pickMe: demo ? () => { const a = demoRace().map(d => d.key); demoMe = a[(a.indexOf(demoMe) + 1) % a.length]; } : !SN ? null : async () => { await SN.who(); lastN = -1; layout(); draw(); }, exit: () => raceShow(false), before: () => { keepAwake(); if (demo && demoR) demoR.roll(); }, onEnd: raceSave,
+    solo: raceSolo, demo, riders: raceRiders, me: () => demo ? demoMe :  (SN && SN.guest && SN.guest()) || D.rider(), pickMe: demo ? () => { const a = demoRace().map(d => d.key); demoMe = a[(a.indexOf(demoMe) + 1) % a.length]; } : !SN ? null : async () => { await SN.who(); lastN = -1; layout(); draw(); }, exit: () => raceShow(false), before: () => { keepAwake(); if (demo && demoR) demoR.roll(); }, onEnd: list => { const l = window.DaeseSenLog; if (l) { l.all('F'); if (!run) l.end(); } return raceSave(list); },
     setGear: (k, g) => { if (!demo) D.setProf(k, g); else if (demoR) demoR.gear(k, g); },
     sensor: () => { if (SN && !demo) SN.open(); }, lost: () => !demo && (sen.far || []).length, find: () => SN && SN.find && SN.find(),
     lock: demo ? null : { may: D.look.may, has: D.look.has, check: D.look.check }, setLook: demo ? (k, v) => demoR && demoR.look(k, v) : D.look.set, doneLook: demo ? null : D.look.done,
+    onGo: () => { const l = window.DaeseSenLog; if (l) l.all('G'); },
     badges: demo ? null : D.look.badges, fresh: demo ? null : D.look.fresh, seen: demo ? null : D.look.seen
   });
   race.show();
 }
 async function raceShow(on, dress) {
   if (on === raceOn && !dress) return;
-  raceOn = on; document.body.classList.toggle('race', on); $('race').hidden = !on;
+  raceOn = on; if (window.DaeseSenLog) DaeseSenLog.app = on ? '경기 화면' : '단체 화면'; document.body.classList.toggle('race', on); $('race').hidden = !on;
   $('ttl').textContent = on ? '경기 화면' : '단체 화면'; document.title = on ? PAGE_T.replace(/단체 화면.*/, '경기 화면') : PAGE_T;   // 제목만 봐도 어느 화면인지 알게
   try { history.replaceState(null, '', location.pathname + location.search + (on ? '#race' : '')); } catch (e) {}
   if (!on) { if (race) race.hide(); lastN = -1; layout(); draw(); return; }
