@@ -249,7 +249,8 @@ main.kid .tile b{font-size:clamp(10px,min(22cqh,8cqw),13px)}
 </div>
 <script src="../team-config.js?v=88235"></script>
 <script src="../daese.js?v=84"></script>
-<script src="../power.js?v=1"></script>
+<script src="../power.js?v=2"></script>
+<script src="../senslog.js?v=1"></script>
 <script src="fun.js?v=8"></script>
 <script src="../away.js?v=4"></script>
 <script>
@@ -318,6 +319,7 @@ const cfg = {
   tire: store.get('tire', '20x1.75'), cal: store.get('cal', 100), live: store.get('live', true)
 };
 const ratio = () => (+cfg.ring > 0 && +cfg.cog > 0) ? cfg.ring / cfg.cog : 44 / 16;
+const SL = window.DaeseSenLog || { rx() {}, ev() {}, cad() {}, end() {} }, senName = s => s.device.name || '센서'; SL.app = '페달';   // 센서가 보낸 값을 그대로 적어 두는 로그 (senslog.js)
 const crankCSC = new Map(), wheels = new Map(), pms = new Map(); // pms: 파워미터 id -> 마지막 파워 {w, t}
 const calc = (m, id, crank) => { let c = m.get(id); if (!c) { c = new PR.RevCalc(crank); m.set(id, c); } return c; };
 
@@ -501,11 +503,11 @@ async function setupFor(s, server, on, my) {
     if (s.att !== my) throw new Error('old');   // 시간이 넘은 예전 시도는 아무것도 안 바꿔요
     if (!any && s.device.gatt.connected && !s.ever) { s.state = 'idle'; s.want = false; saveWanted(); s.device.gatt.disconnect(); warn('이 기기에서 파워·케이던스·속도 신호를 찾지 못했어요. 다른 기기를 골라 주세요.'); }
     else if (!any) throw new Error('lost');
-    else { s.state = s.device.gatt.connected ? 'connected' : 'idle'; if (s.state === 'connected') { s.ever = true; s.tries = 0; warn(''); } else throw new Error('lost'); }
+    else { s.state = s.device.gatt.connected ? 'connected' : 'idle'; if (s.state === 'connected') { s.ever = true; s.tries = 0; warn(''); SL.ev('me', 'C', senName(s)); } else throw new Error('lost'); }
 }
 
 function onDrop(s) {
-  s.bn = 0; s.both = false;
+  s.bn = 0; s.both = false; SL.ev('me', 'D', senName(s));
   crankCSC.delete(s.device.id); wheels.delete(s.device.id); pms.delete(s.device.id); s.vc = null;
   s.kind = '';
   if (s.busy) { render(); return; }   // 붙이는 중에 끊긴 거면 그 시도가 알아서 다시 해요
@@ -554,7 +556,7 @@ function onCSC(s, dv) {
   const d = parseCSC(dv); if (!d) return; const t = now(), id = s.device.id;
   const kind = d.crank && d.wheel ? '케이던스·속도' : d.crank ? '케이던스' : d.wheel ? '속도' : '';
   if (kind && kind !== s.kind) { s.kind = kind; render(); }
-  if (d.crank) calc(crankCSC, id, true).feed(d.crank, t);
+  if (d.crank) { calc(crankCSC, id, true).feed(d.crank, t); SL.rx('me', DS.rider(), senName(s), 'CSC', { crank: d.crank }); }
   if (d.wheel) calc(wheels, id, false).feed(d.wheel, t);
 }
 
@@ -567,11 +569,13 @@ function onCP(s, dv) {
   if (d.power >= 0 && d.power <= 2500) pms.set(id, { w: d.power, t, left: d.left != null ? d.left : null, both, duo: isDuo(s), side: (s.device.name || '').trim().slice(-1).toUpperCase() });
   s.raw = { w: d.power, n: (s.raw ? s.raw.n : 0) + 1 };   // 센서 목록에 이 기기가 보낸 파워 그대로 보여 줘요 (확인용)   // 2500W 넘거나 0보다 작은 값은 튐이라 버려요 (기록장도 2500W까지만 받아요)
   if (d.crank) { const c = calc(crankCSC, id, true); c.pm = true; c.feed(d.crank, t); }
+  SL.rx('me', DS.rider(), senName(s), 'CP', { crank: d.crank, w: d.power });
 }
 
 function onIBD(s, dv) {
   const d = parseIBD(dv); if (!d) return; const t = now(), id = s.device.id;
   if (d.power == null && d.cad == null) return;
+  SL.rx('me', DS.rider(), senName(s), 'FTMS', { cad: d.cad, w: d.power });
   if (s.kind !== '스마트 로라 (파워·케이던스)') { s.kind = '스마트 로라 (파워·케이던스)'; render(); }
   if (d.power != null && d.power >= 0 && d.power <= 2500) { pms.set(id, { w: d.power, t, left: null, both: false, duo: false, side: '' }); s.raw = { w: d.power, n: (s.raw ? s.raw.n : 0) + 1 }; }
   if (d.cad != null) { s.vc = s.vc || {}; const c = calc(crankCSC, id, true); c.pm = true; const ev = virtCrank(s.vc, d.cad, t); if (ev) c.feed(ev, t); else c.lastSeen = t; }
@@ -644,6 +648,7 @@ function tick() {
     for (const c of crankCSC.values()) { const o = c.take(); if (c === a) turn = o; }
     if (a) { S.cadence = a.rate; cadNow = a.now(t); S.cadLive = true; S.cadFrom = a.pm ? '파워미터' : '케이던스 센서'; }
     else { S.cadence = 0; S.cadLive = false; S.cadFrom = ''; }
+    SL.cad('me', S.cadence, S.rec);
   }
   S.gearSpeed = false;
   if (w) S.speed = w.rate * cfg.wheel / 1000 * 60 / 1000;
@@ -1068,6 +1073,7 @@ $('recBtn').addEventListener('click', async () => {
   }
   if (frozen) return;
   S.rec = !S.rec; if (!S.rec) PR.cut(S);
+  SL.ev('me', S.rec ? 'B' : 'P');
   if (S.rec) { keepAwake(); if (!sessionId) sessionId = DS.newId ? DS.newId() : String(Date.now()); }
   show();
 });
@@ -1078,7 +1084,7 @@ $('endBtn').addEventListener('click', async () => {
   const yes = await PR.ask();
   frozen = false;
   if (!yes) { show(); return; }   // 취소: 멈추지 않고 이어서 재고 있었어요
-  S.rec = false; show();
+  S.rec = false; show(); SL.ev('me', 'E'); SL.end('me');
   if (it.sec < PR.MIN_SAVE) { clearSession(); show(); DS.toast('10초보다 짧아서 저장하지 않았어요'); return; }
   if (saves && !it.kid) {
     const r = await chooseRider({ title: '누구 기록으로 저장할까요?', skipLabel: '저장 안 하고 보기' });

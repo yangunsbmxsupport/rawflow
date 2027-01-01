@@ -14,6 +14,7 @@
     set(k, v) { try { localStorage.setItem('bmxpc_' + k, JSON.stringify(v)); } catch (e) {} }
   };
   const now = () => performance.now() / 1000;
+  const SL = window.DaeseSenLog || { rx() {}, ev() {}, all() {}, cad() {}, end() {} };   // 센서가 보낸 값을 그대로 적어 두는 로그 (senslog.js)
   const MAX = 12, APP = '미터';
   const RIDER_RE = /^[A-Z가-힣ㄱ-ㅎ]{1,6}$/;
 
@@ -246,12 +247,14 @@
         const t = now();
         if (s.ftms) {
           const d = parseIBD(v); if (!d || (d.power == null && d.cad == null)) return;
+          SL.rx(L.id, L.kid, s.name, 'FTMS', { cad: d.cad, w: d.power });
           if (d.power != null && d.power >= 0 && d.power <= 2500) { s.pw = { w: d.power, t, both: false, left: null, duo: false, side: '' }; s.sent = true; }
           if (d.cad != null) { s.vc = s.vc || {}; const ev = virtCrank(s.vc, d.cad, t); if (ev) s.calc.feed(ev, t); else s.calc.lastSeen = t; }
           if (s === L.s) L.rx.push(t);
           return;
         }
         const d = s.cp ? parseCP(v) : parseCSC(v); if (!d) return;
+        if (d.crank || s.cp) SL.rx(L.id, L.kid, s.name, s.cp ? 'CP' : 'CSC', { crank: d.crank, w: d.power });
         if (s.cp) { const both = PR.sideFlag(s, !!d.both, d.power); if (d.power >= 0 && d.power <= 2500) { s.pw = { w: d.power, t, both, left: d.left != null ? d.left : null, duo: isDuo(s), side: s.name.trim().slice(-1).toUpperCase() }; s.sent = true; } }
         if (d.crank) s.calc.feed(d.crank, t);   // 페달마다 따로 세고, 그 가운데 하나만 골라 써요 (두 페달 회전수가 섞이지 않게)
         if (s === L.s) L.rx.push(t);
@@ -263,7 +266,7 @@
     slotPut();
     s.busy = false;
     if (ok) {
-      s.state = 'connected'; s.tries = 0; s.ever = true; s.rush = false;
+      s.state = 'connected'; s.tries = 0; s.ever = true; s.rush = false; SL.ev(L.id, 'C', s.name);
       if (note) note = '';
       drawAll(); return;
     }
@@ -323,7 +326,7 @@
   }
   function onDrop(L, s) {
     if (!s || (s !== L.s && s !== L.s2)) return;
-    s.calc = new PR.RevCalc(); s.pw = null; s.vc = null; s.bn = 0; s.both = false;
+    s.calc = new PR.RevCalc(); s.pw = null; s.vc = null; s.bn = 0; s.both = false; SL.ev(L.id, 'D', s.name);
     if (s.busy) return;   // 붙이는 중에 끊긴 거면 그 시도가 알아서 다시 해요
     if (s.want) { s.tries = 0; s.ever = true; watch(L, s); later(L, s, 1500); }
     else s.state = 'idle';
@@ -382,7 +385,7 @@
       L.q = !(L.s && L.s.state === 'connected') ? (L.s && L.s.ever && L.s.want ? 3 : 0) : pedaling && gap > 6 ? 2 : pedaling && gap > 2.5 ? 1 : 0;   // 3: 잠들어 끊김, 다시 붙이는 중
       L.rate = L.rx.length / Math.min(10, Math.max(1, t - (L.rx[0] || t)));
       L.live = !!k;
-      L.cad = k ? k.rate : 0;
+      L.cad = k ? k.rate : 0; SL.cad(L.id, L.cad, rec);
       const g = L.g, ratio = g.ring / g.cog;
       L.speed = L.live ? L.cad * ratio * g.wheel / 1000 * 60 / 1000 : null;
       // 파워미터가 3초 안에 보냈으면 실제 파워. 듀오 한쪽 신호가 끊기면 반쪽 파워를 진짜처럼 세지 않고 다시 올 때까지 기다려요
@@ -450,10 +453,10 @@
     if (new Set(on.map(L => L.kid)).size !== on.length) return '같은 아이가 두 줄에 있어요. 한 명은 바꿔 주세요';
     return '';
   }
-  function begin() { lanes.forEach(L => { Object.assign(L, PR.fresh()); L.sid = DS.newId(); }); rec = true; drawAll(); }
+  function begin() { lanes.forEach(L => { Object.assign(L, PR.fresh()); L.sid = DS.newId(); }); rec = true; SL.all('B'); drawAll(); }
   /** 종료를 누른 순간의 기록 (아이마다 한 장). 계속 재고 있어서 취소하면 그대로 이어져요 */
   const snap = () => lanes.filter(L => L.kid && L.begun).map(L => PR.item(L, L.kid, { id: L.sid, vals: record(L), save: willSave(L) }));
-  function finish() { rec = false; lanes.forEach(L => { Object.assign(L, PR.fresh()); L.sid = ''; }); drawAll(); }
+  function finish() { rec = false; SL.all('E'); SL.end(); lanes.forEach(L => { Object.assign(L, PR.fresh()); L.sid = ''; }); drawAll(); }
   // 페이지를 닫거나 다른 앱으로 넘어가도 그때까지 기록을 조용히 보내요 (나중에 종료하면 같은 줄을 고쳐 써요)
   function quietSend() { if (rec && DS.beacon) lanes.forEach(L => { if (willSave(L) && L.sid) DS.beacon(APP, record(L), L.sid, L.kid); }); }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') quietSend(); });

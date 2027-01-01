@@ -23,7 +23,9 @@
       // 쉬었다 다시 밟은 첫 바퀴: 쉰 시간까지 한 바퀴로 세면 케이던스가 아주 낮게 나와서, 여기서부터 새로 재요
       const rest = this.crank && this.rate === 0 && t - this.lastChange > 3;
       this.lastChange = t;
-      if (rest || dT <= 0) return;
+      // 바퀴 수만 먼저 오르고 시각은 아직 그대로인 신호: 여기서 기준을 옮기면 그 바퀴를 잃어버려서 다음 값이 절반으로 떨어져요. 시각이 올 때까지 전 기준을 그대로 둬요
+      if (dT <= 0) { this.last = rest ? null : p; return; }
+      if (rest) return;
       const v = dRev / dT * 60;
       if (v < this.maxRate) { this.rate = v; this.revs += dRev; this.time += dT; }   // 250rpm 넘는 값은 튐이라 버려요
     }
