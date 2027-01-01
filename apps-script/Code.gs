@@ -15,7 +15,7 @@
  *   시트에서 줄을 직접 지워도 돼요. 그때는 보드에 최대 10분 뒤 보여요 (기록장이 답을 10분 기억해요).
  * - 기록 옮기기: 아이를 안 바꾸고 잰 기록은 저장 직후 폰에서, 또는 RAW FLOW 보드 관리 모드에서 다른 아이로 옮겨요 (move).
  * - 아이 정보: 아이정보 탭에 아이마다 한 줄 (몸무게·키·크랭크·자전거·기어·타이어). 다른 폰에서도 이니셜만 누르면 따라와요.
- * - 센서 로그: 페달·단체 화면·경기 화면의 센서 신호를 따로 만든 시트 파일(기록장 이름 + ' 센서 로그')에 모아요 (log). 기록장에는 안 들어가서 느려지지 않고, 60일이 지나거나 400줄을 넘으면 오래된 것부터 지워요.
+ * - 센서 로그: 페달·단체 화면·경기 화면의 센서 신호를 따로 만든 시트 파일(기록장 이름 + ' 센서 로그')에 모아요 (log). 기록장에는 안 들어가서 느려지지 않고, 30일이 지나거나 모두 합쳐 5MB쯤을 넘으면 오래된 것부터 지워요.
  * - 캐릭터 꾸미기: 아이마다 비밀번호 4자리를 정하고, 맞을 때만 바꿔요 (look). 비밀번호는 폰으로 절대 보내지 않고, 잊으면 관리자가 보드에서 지워요 (pinClear).
  * - 이니셜 바꾸기: 관리자 모드에서 한 선수의 이니셜을 바꾸면(예: GD → HGD) 모든 탭의 기록이 새 이니셜로 옮겨가요.
  *   옛 이니셜은 기억해 두어서, 아직 옛 이니셜을 쓰는 기기에서 저장해도 새 이니셜로 들어가고
@@ -241,8 +241,8 @@ function save_(p) {
 // 파일을 못 만들면 이 기록장의 '센서로그' 탭에 넣어요. 첫 줄 이름이 기록 탭과 달라서 어느 쪽이든 보드로는 안 보내요.
 // 기록 저장을 기다리게 하지 않으려고 저장 잠금을 쓰지 않아요 (파일을 처음 만들 때만 써요).
 const LOG_TAB = '센서로그';
-const LOG_HEAD = ['받은 때', '탄 때', '누구', '도구', '로그 번호', '길이(초)', '센서', '기기', '로그'];
-const LOG_ROWS = 400, LOG_DAYS = 60, LOG_CHARS = 45000;   // 남기는 줄 수 · 날 수 · 한 칸 글자 수 (구글 시트는 한 칸 5만 자까지)
+const LOG_HEAD = ['받은 때', '탄 때', '누구', '도구', '로그 번호', '길이(초)', '센서', '기기', '로그', '글자 수'];
+const LOG_DAYS = 30, LOG_ALL = 5000000, LOG_CHARS = 45000;   // 남기는 날 수 · 모두 합친 글자 수 (5MB쯤) · 한 칸 글자 수 (구글 시트는 한 칸 5만 자까지)
 function logSheet_(make) {
   const pr = PropertiesService.getScriptProperties(), id = pr.getProperty('logFile');
   if (id) {
@@ -273,12 +273,14 @@ function log_(p) {
   if (!/^v1 [0-9A-Za-z .:=~!@*]+$/.test(text) || text.length > LOG_CHARS || !/^[a-z0-9]{6,20}$/.test(id) || (who && !/^[A-Z가-힣ㄱ-ㅎ]{1,6}$/.test(who))) return { ok: false, error: 'logBad' };
   const sh = logSheet_(true), key = id + '/' + Math.max(1, Math.min(9, +p.part || 1)), n = sh.getLastRow() - 1;
   const row = [new Date(), cleanTime_(p.at), who ? alias_(who) : '', cleanValue_(p.app), key, Math.max(0, Math.round(+p.sec) || 0), logText_(p.sen), logText_(p.dev), text];
+  row.push(row.join('').length);                           // 지울 때 긴 글을 다시 읽지 않고 이 숫자만 더해요
   const old = n > 0 ? sh.getRange(2, 5, n, 1).createTextFinder(key).matchEntireCell(true).findNext() : null;
   if (old) { sh.getRange(old.getRow(), 1, 1, row.length).setValues([row]); return { ok: true, updated: true }; }
   sh.appendRow(row);
-  // 오래된 로그 지우기 (위쪽 줄이 가장 오래된 거예요)
-  const at = sh.getRange(2, 1, n + 1, 1).getValues(), from = Date.now() - LOG_DAYS * 864e5;
-  let cut = Math.max(0, n + 1 - LOG_ROWS);
+  // 오래된 로그 지우기: 새것(맨 아래)부터 글자 수를 더해 올라가다 넘치는 줄과, 날이 지난 줄. 방금 넣은 줄은 안 지워요
+  const at = sh.getRange(2, 1, n + 1, 1).getValues(), len = sh.getRange(2, LOG_HEAD.length, n + 1, 1).getValues(), from = Date.now() - LOG_DAYS * 864e5;
+  let cut = n, sum = +len[n][0] || LOG_CHARS;
+  while (cut > 0 && (sum += +len[cut - 1][0] || LOG_CHARS) <= LOG_ALL) cut--;
   while (cut < n && at[cut][0] instanceof Date && at[cut][0].getTime() < from) cut++;
   if (cut > 0) sh.deleteRows(2, cut);
   return { ok: true };
