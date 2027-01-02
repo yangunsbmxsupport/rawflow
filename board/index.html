@@ -939,7 +939,7 @@ function drawAll_() {
   $('lapSeg').hidden = !lapOn;
   if (lapOn) $('lapSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === V.app)));
   $('placeSeg').hidden = true;
-  $('empty').textContent = V.app === PLAY ? '아직 로라 경기 기록이 없어요. 단체 화면 아래 경기 화면을 눌러 달리면 여기에 쌓여요.' : V.app === BMX ? '아직 BMX 트랙 기록이 없어요. 랩타임 › BMX 트랙에서 출발 폰·결승 폰으로 재고 결승 폰에서 경기장을 고르면 여기에 쌓여요.'
+  $('empty').textContent = V.app === PLAY ? '아직 로라 경기 기록이 없어요. 단체 화면 맨 위 경기 화면을 눌러 달리면 여기에 쌓여요.' : V.app === BMX ? '아직 BMX 트랙 기록이 없어요. 랩타임 › BMX 트랙에서 출발 폰·결승 폰으로 재고 결승 폰에서 경기장을 고르면 여기에 쌓여요.'
     : (t => t ? `아직 ${t.label} 기록이 없어요. 재고 저장하면 여기에 쌓여요.` : '아직 기록이 없어요.')(tabs.find(t => t.name === V.app));
   $('raceNote').hidden = !inR;
   $('resView').hidden = V.app !== RES; $('anaView').hidden = V.app === RES;
