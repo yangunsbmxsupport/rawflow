@@ -117,6 +117,13 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
 @keyframes wxIn{from{transform:translate(-50%,-50%) scale(.4);opacity:0}}
 @keyframes wxFly{50%{transform:translateY(-8px) rotate(-8deg)}}
 @media (max-width:420px){.wx-chips{margin-left:0;width:100%}.wx-chips button{flex:1}.wx-d i{font-size:22px}.wx-d em{font-size:14px}.wx-d span{font-size:11.5px}}
+/* 단체 화면을 누르면 단체 화면·경기 화면 중에 어디로 갈지 물어요 */
+#goBox{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(255,255,255,.75)}#goBox[hidden]{display:none}
+#goBox .in{width:min(420px,100%);max-height:100%;overflow-y:auto;border-radius:16px;padding:18px;background:var(--box,#f4f4f4);box-sizing:border-box}
+#goBox h2{margin:0 0 12px;text-align:center;font:400 21px/1.2 "Black Han Sans","Noto Sans KR",sans-serif}
+#goBox .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#goBox .tool{padding:16px 6px 14px;background:#d9d9d9}#goBox .ic{color:var(--acc)}
+#goBox button{display:block;width:100%;min-height:44px;margin-top:10px;border:1px solid #bbbbbb;border-radius:12px;background:transparent;color:#0b0b0b;font:700 16px "Noto Sans KR",sans-serif;cursor:pointer}
 </style>
 </head>
 <body>
@@ -138,7 +145,7 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
    <a class="tool" href="laptime/"><span class="ic"><i class="m" style="--m:url(icons/laptime.svg)"></i></span><h3>랩타임</h3><p>한 바퀴 시간</p></a>
    <a class="tool" href="form/"><span class="ic"><i class="m" style="--m:url(icons/form.svg)"></i></span><h3>자세</h3><p>영상 자세 분석</p></a>
    <a class="tool" href="weight/"><span class="ic"><i class="m" style="--m:url(icons/weight.svg)"></i></span><h3>웨이트</h3><p>실내 운동 기록</p></a>
-   <a class="tool" href="live/"><span class="ic"><i class="m" style="--m:url(icons/meter.svg)"></i></span><h3>단체 화면</h3><p>여럿이 페달 타기</p></a>
+   <a class="tool" id="goLive" href="live/" aria-haspopup="dialog"><span class="ic"><i class="m" style="--m:url(icons/meter.svg)"></i></span><h3>단체 화면</h3><p>여럿이 페달 타기</p></a>
    <a class="tool" href="randomgate/"><span class="ic"><i class="m" style="--m:url(icons/randomgate.svg)"></i></span><h3>랜덤게이트</h3><p>출발 신호 소리</p></a>
    <a class="tool" href="interval/"><span class="ic"><i class="m" style="--m:url(icons/interval.svg)"></i></span><h3>엔진</h3><p>셔틀런 · 인터벌</p></a>
   </div>
@@ -157,8 +164,29 @@ a.rc:hover,a.rc:focus-visible{border-color:var(--acc);outline:none}
   <p>Unauthorized copying, reproduction or distribution<br>of any part of this site is prohibited.</p>
  </footer>
 </main>
+<div id="goBox" role="dialog" aria-modal="true" aria-labelledby="goT" hidden><div class="in">
+ <h2 id="goT">어디로 갈까요?</h2>
+ <div class="two">
+  <a class="tool" href="live/"><span class="ic"><i class="m" style="--m:url(icons/meter.svg)"></i></span><h3>단체 화면</h3><p>숫자로 봐요</p></a>
+  <a class="tool" href="live/#race"><span class="ic"><svg width="42" height="42" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 43V6"/><path d="M11 8h28l-6 9 6 9H11z"/><path d="M11 8h10v9H11zM21 17h12l6 9H21z" fill="currentColor"/></svg></span><h3>경기 화면</h3><p>캐릭터가 달려요</p></a>
+ </div>
+ <button type="button">닫기</button>
+</div></div>
 <script src="team-config.js?v=88235"></script>
-<script src="daese.js?v=85"></script>
+<script src="daese.js?v=89"></script>
+<script>// 단체 화면을 누르면 어디로 갈지 물어요. 새 탭으로 열 때(Ctrl·⌘)는 묻지 않아요
+{
+  const go = document.getElementById('goLive'), box = document.getElementById('goBox'), a = box.querySelectorAll('a,button');
+  const close = () => { if (box.hidden) return; box.hidden = true; go.focus({ preventScroll: true }); };
+  go.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return; e.preventDefault(); box.hidden = false; a[0].focus({ preventScroll: true }); });
+  box.addEventListener('click', e => { if (e.target === box || e.target.closest('button')) close(); });
+  box.addEventListener('keydown', e => {
+    if (e.key === 'Escape') close();
+    if (e.key === 'Tab') { const i = [...a].indexOf(document.activeElement) + (e.shiftKey ? -1 : 1); e.preventDefault(); a[(i + a.length) % a.length].focus(); }
+  });
+  addEventListener('pageshow', e => { if (e.persisted) box.hidden = true; });   // 뒤로 돌아오면 팝업은 닫혀 있게
+}
+</script>
 <script>try { localStorage.removeItem('daese_vote'); localStorage.removeItem('daese_dev'); } catch (e) {}
 // 팀 이름·로고·저작권 줄은 team-config.js 값으로 채워요 (위 글자는 같은 값이라 우리 화면은 그대로예요)
 {
