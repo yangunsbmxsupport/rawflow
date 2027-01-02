@@ -68,9 +68,9 @@
       const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || .001, r = Math.max(ra, rb); g.save(); g.translate(ax, ay); g.rotate(Math.atan2(dy, dx) - Math.PI / 2);
       g.beginPath(); g.moveTo(-ra, 0); g.bezierCurveTo(-ra * 1.04, len * .35, -rb * 1.04, len * .7, -rb, len); g.arc(0, len, rb, Math.PI, 0, true); g.bezierCurveTo(rb * 1.04, len * .7, ra * 1.04, len * .35, ra, 0); g.arc(0, 0, ra, 0, Math.PI, true); g.closePath();
       g.lineWidth = W0 * 2; g.strokeStyle = OUT; g.stroke();
-      const k = deep || 0, sh = (q, a, b) => mixC(mixC(q, BLACK, a), WHITE, b), G = q => { const gr = g.createLinearGradient(-r, 0, r, 0); gr.addColorStop(0, rgb(sh(q, .34 + k, 0))); gr.addColorStop(.38, rgb(sh(q, k, .1 * (1 - k * 2)))); gr.addColorStop(.62, rgb(sh(q, .05 + k, 0))); gr.addColorStop(1, rgb(sh(q, .42 + k, 0))); return gr; };
+      const k = deep || 0, edge = typeof pat === 'number', sh = (q, a, b) => mixC(mixC(q, BLACK, a), WHITE, b), G = q => { const gr = g.createLinearGradient(-r, 0, r, 0); gr.addColorStop(0, rgb(sh(q, .34 + k, 0))); gr.addColorStop(.38, rgb(sh(q, k, .1 * (1 - k * 2)))); gr.addColorStop(.62, rgb(sh(q, .05 + k, 0))); gr.addColorStop(1, rgb(sh(q, .42 + k, 0))); return gr; };
       g.fillStyle = G(cc); g.fill();
-      if (pat) { g.clip(); g.fillStyle = G(pcol); if (pat === '|') g.fillRect(-r * .28, -ra, r * .56, len + ra + rb); else if (typeof pat === 'number') g.fillRect(pat * r - r * .2, -ra, r * .4, len + ra + rb); else for (const [u, w] of pat) g.fillRect(-r * 1.3, len * u, r * 2.6, w); }
+      if (pat) { g.clip(); g.fillStyle = edge ? rgb(sh(pcol, .06 + k, 0)) : G(pcol); if (pat === '|') g.fillRect(-r * .28, -ra, r * .56, len + ra + rb); else if (typeof pat === 'number') g.fillRect(pat * r - r * .24, -ra, r * .48, len + ra + rb); else for (const [u, w] of pat) g.fillRect(-r * 1.3, len * u, r * 2.6, w); }
       g.restore();
     };
     // 자전거 앞쪽: 핸들. 페달을 세게 밟을수록 자전거가 좌우로 조금 흔들려요
@@ -82,16 +82,16 @@
     }
     bike(() => { limb(g, [-.45 * BW, BY, .45 * BW, BY], .05, OUT); limb(g, [-.45 * BW, BY, .45 * BW, BY], .026, 'rgb(190,194,204)'); limb(g, [-.17, BY + .01, -.08, BY + .26, .08, BY + .26, .17, BY + .01], .024, rgb(mixC(BK2, BLACK, .2))); });
     // 팔: 어깨에서 팔꿈치를 조금 벌려 핸들까지
-    const SB = L.slp === 1 ? [[.5, .06]] : L.slp === 2 ? [[.3, .035], [.62, .035]] : L.slp === 3 ? [[-.1, .032], [.2, .032], [.5, .032], [.8, .032], [1.08, .032]] : L.slp === 4 ? '|' : null, SC = c('slc');
+    const SB = L.slp === 1 ? [[.5, .06]] : L.slp === 2 ? [[.3, .035], [.62, .035]] : L.slp === 3 ? [[.3, .036], [.55, .036], [.8, .036], [1.05, .036]] : L.slp === 4 ? '|' : null, SC = c('slc');
     for (const sd of [-1, 1]) {
       const sx = sd * .215 * HW + sway, sy = -HIP - .385 * TS * H - lift * .5, hx = sd * .385 * BW - tilt * 1.06, hy = BY - .015 + sd * tilt * .32;
       const ex = mix(sd * (.43 + .05 * sq) * mix(1, HW, .6) + sway * .6, (sx + hx) / 2 + sd * .05, Math.max(mn, pu)), ey = mix(mix(sy, hy, .3), (sy + hy) / 2 + .03, Math.max(mn, pu));   // 팔꿈치를 옆으로 벌려요
-      part(ex, ey, hx, hy, .06 * HW, .046 * HW, slv, L.slp === 3 || L.slp === 4 ? SB : null, SC, .14);
+      part(ex, ey, hx, hy, .06 * HW, .046 * HW, slv, L.slp === 3 ? [[.3, .034], [.55, .034]] : L.slp === 4 ? SB : null, SC, .14);
       part(mix(ex, hx, .72), mix(ey, hy, .72), hx, hy + .012, .054, .056, GL);
       part(sx, sy, ex, ey, .083 * HW, .066 * HW, slv, SB, SC);
     }
     // 다리: 옆에서 본 실제 다리 길이로 무릎 자리를 셈해서, 무릎이 자전거 옆에 붙어 위아래로 곧게 움직여요
-    const TH = .435 * H, SHN = .435 * H, hipH = HIP + lift * .3, PB = L.pp === 2 ? [[.38, .035], [.56, .035]] : L.pp === 3 ? [[.02, .038], [.24, .038], [.46, .038], [.68, .038], [.9, .038]] : null;
+    const TH = .435 * H, SHN = .435 * H, hipH = HIP + lift * .3, PB = L.pp === 2 ? [[.24, .042], [.44, .042]] : L.pp === 3 ? [[.1, .048], [.36, .048], [.62, .048], [.88, .048]] : L.pp === 4 ? [[.12, .085]] : null;
     const legs = [-1, 1].map(sd => {
       const a0 = o.ph + (sd > 0 ? 0 : Math.PI), lv = sd > 0 ? .15 : Math.PI - .15, a = o.air || mn > .5 || pu > .4 ? lv : a0, fx = .24 + .26 * mn + .32 * pu + .17 * Math.cos(a), fy = .3 - .17 * Math.sin(a) + .075 + lift * .5;   // 발목: 앞뒤, 높이
       const dx = fx, dy = fy - hipH, d = clamp(Math.hypot(dx, dy), .1, TH + SHN - .002), b = Math.acos(clamp((TH * TH + d * d - SHN * SHN) / (2 * TH * d), -1, 1)), q = Math.atan2(dy, dx) + b;
@@ -100,21 +100,20 @@
     for (const l of legs) {
       const sd = l.sd, hx = sd * .088 * HW + sway, kx = sd * (.104 + .012 * clamp(l.far, 0, .4) / .4) + sway * .3, ky = l.ky - l.far * .1, ax = sd * .118, ay = l.fy, cc = L.pp === 5 && sd > 0 ? pc : pan;
       bike(() => { limb(g, [sd * .05, -.3, sd * .07, ay + .09], .04, OUT); limb(g, [sd * .05, -.3, sd * .07, ay + .09], .022, 'rgb(150,154,164)'); rr(g, sd > 0 ? .07 : -.185, ay + .075, .115, .035, .012); g.fillStyle = 'rgb(58,60,70)'; g.fill(); });   // 크랭크, 페달
-      part(hx, -hipH + .03, kx, ky, .098 * HW, .07 * HW, cc, L.pp === 1 ? sd * .72 : PB, pc, .1);                               // 허벅지 (무릎이 앞으로 가면 짧아 보여요)
-      part(kx, ky, ax, ay, .069 * HW, .043 * HW, cc, L.pp === 1 ? sd * .72 : L.pp === 4 ? [[-.16, .1]] : PB, pc);                  // 종아리
+      part(hx, -hipH + .03, kx, ky, .098 * HW, .07 * HW, cc, L.pp === 1 ? sd * .6 : null, pc, .1);                               // 허벅지: 무늬는 늘 보이는 종아리에만 넣어요 (무릎이 앞으로 가면 짧아 보여요)
+      part(kx, ky, ax, ay, .069 * HW, .043 * HW, cc, L.pp === 1 ? sd * .6 : PB, pc);                  // 종아리
       // 신발: 뒤꿈치와 밑창
       const S = c('sho'), sy = ay + .072; part(ax, ay + .012, ax, sy - .028, .043, .047, S); g.fillStyle = OUT; rr(g, ax - .064, sy - .012, .128, .04, .012); g.fill(); g.fillStyle = rgb(c('shc')); rr(g, ax - .052, sy - .006, .104, .025, .008); g.fill();
     }
     // 자전거 뒤쪽: 프레임, 안장, 뒷바퀴. 앞으로 밀면 자전거가 몸보다 앞으로 나가요
     bike(() => {
       g.translate(0, -.04 * pu); g.scale(1 - .07 * pu, 1 - .07 * pu);
-      if (L.wl) { g.fillStyle = 'rgba(190,120,255,.34)'; rr(g, -.115, -.565, .23, .6, .115); g.fill(); }
+      if (L.wl) { g.fillStyle = 'rgba(200,130,255,.15)'; for (const q of [.062, .045, .03, .016]) { rr(g, -.05 - q, -.515 - q, .1 + q * 2, .515 + q * 1.5, .05 + q); g.fill(); } }
       rr(g, -.05, -.515, .1, .515, .05); g.fillStyle = 'rgb(18,18,22)'; g.fill(); rr(g, -.018, -.495, .036, .475, .018); g.fillStyle = 'rgb(62,62,70)'; g.fill();
       g.strokeStyle = 'rgb(96,96,106)'; g.lineWidth = .011; for (let i = 0; i < 6; i++) { const y = -((i + (o.roll % 1)) / 6) * .48 - .012; g.beginPath(); g.moveTo(-.04, y); g.lineTo(.04, y - .018); g.stroke(); }
       if (L.wl) { g.lineWidth = .024; g.strokeStyle = 'rgb(220,170,255)'; rr(g, -.05, -.515, .1, .512, .05); g.stroke(); }
-      for (const sd of [-1, 1]) { limb(g, [sd * .066, -.255, sd * .034, -.58], .044, OUT); limb(g, [sd * .066, -.255, sd * .034, -.58], .026, rgb(sd < 0 ? BK : mixC(BK, BLACK, .22))); }
+      for (const sd of [-1, 1]) { limb(g, [sd * .07, -.255, sd * .04, -.58], .058, OUT); limb(g, [sd * .07, -.255, sd * .04, -.58], .039, rgb(sd < 0 ? BK : mixC(BK, BLACK, .22))); }
       limb(g, [-.078, -.258, .078, -.258], .036, 'rgb(160,164,174)'); rr(g, -.062, -.625, .124, .055, .026); g.fillStyle = 'rgb(34,34,40)'; g.fill(); g.lineWidth = .018; g.strokeStyle = OUT; g.stroke();   // 안장: 누구나 제일 아래. 아이들은 늘 서서 타요
-      if (o.bike && window.DaeseBikes) window.DaeseBikes.plate(g, o.bike);   // 브랜드 이름판
     });
     g.save(); g.translate(sway, -lift * .5);
     // 헬멧 (풀페이스 뒷모습): 둥근 뒤통수, 고글 끈, 위로 살짝 보이는 챙
@@ -131,10 +130,10 @@
     else if (L.hp === 3) g.fillRect(0, -1.95, .3, .6);
     else if (L.hp === 4) g.fillRect(-.3, -1.95, .6, .26);
     else if (L.hp === 5) { g.beginPath(); g.moveTo(-.1, -1.9); g.lineTo(.06, -1.9); g.lineTo(.22, -1.55); g.lineTo(.22, -1.4); g.lineTo(.12, -1.4); g.closePath(); g.fill(); }
-    else if (L.hp === 6) { for (let y = 0; y < 5; y++) for (let x = 0; x < 4; x++) if ((x + y) & 1) g.fillRect(-.22 + x * .11, -1.9 + y * .11, .11, .11); }
-    else if (L.hp === 7) { star(g, 0, -1.58, .085); g.fill(); }
+    else if (L.hp === 6) { for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) if (!((x + y) & 1)) g.fillRect(-.225 + x * .09, -1.89 + y * .09, .09, .09); }
     { const gr = g.createRadialGradient(-.07, -1.74, .02, 0, -1.66, .25); gr.addColorStop(0, 'rgba(255,255,255,.34)'); gr.addColorStop(.3, 'rgba(255,255,255,.04)'); gr.addColorStop(.62, 'rgba(0,0,0,.1)'); gr.addColorStop(1, 'rgba(0,0,0,.52)'); g.fillStyle = gr; g.fillRect(-.24, -1.9, .48, .5); }
     g.strokeStyle = 'rgb(18,18,24)'; g.lineWidth = .032; g.beginPath(); g.moveTo(-.24, -1.69); g.quadraticCurveTo(0, -1.72, .24, -1.69); g.stroke();
+    if (L.hp === 7) { star(g, 0, -1.685, .112); g.lineWidth = .026; g.strokeStyle = rgb(hel); g.stroke(); g.fillStyle = HT; g.fill(); }   // 별: 등에 가리지 않게 고글 끈 위에 크게
     g.fillStyle = 'rgba(0,0,0,.34)'; g.beginPath(); g.moveTo(-.24, -1.5); g.quadraticCurveTo(0, -1.45, .24, -1.5); g.lineTo(.24, -1.4); g.lineTo(-.24, -1.4); g.closePath(); g.fill();
     g.restore();
     if (L.hat) {   // 왕관: 멀리서도 보이게 헬멧 위에
@@ -146,8 +145,9 @@
     g.save(); g.translate(sway, -lift * .5);
     g.save(); g.translate(0, -HIP); g.scale(HW * (1 + .05 * sq + .1 * pu), H * TS); g.translate(0, 1);   // 몸통: 엉덩이에서 위로
     // 엉덩이: 안장 바로 위. 숙이면 카메라에 가장 가까워서 등보다 덜 눌려 보여요
-    const hips = () => { const gr = g.createLinearGradient(-.18, 0, .18, 0), P = pan, P5 = L.pp === 5 ? pc : pan; gr.addColorStop(0, rgb(mixC(P, BLACK, .36))); gr.addColorStop(.28, rgb(mixC(P, WHITE, .1))); gr.addColorStop(.49, rgb(mixC(P, BLACK, .3))); gr.addColorStop(.51, rgb(mixC(P5, BLACK, .3))); gr.addColorStop(.72, rgb(mixC(P5, WHITE, .05))); gr.addColorStop(1, rgb(mixC(P5, BLACK, .42)));
-      g.beginPath(); g.moveTo(-.145, -1.09); g.bezierCurveTo(-.205, -1.02, -.2, -.89, -.1, -.872); g.quadraticCurveTo(-.03, -.865, 0, -.895); g.quadraticCurveTo(.03, -.865, .1, -.872); g.bezierCurveTo(.2, -.89, .205, -1.02, .145, -1.09); g.closePath(); g.lineWidth = W0 * 2; g.strokeStyle = OUT; g.stroke(); g.fillStyle = gr; g.fill(); };
+    const hips = () => { const gr = g.createLinearGradient(-.18, 0, .18, 0), P = pan, P5 = L.pp === 5 ? pc : pan; gr.addColorStop(0, rgb(mixC(P, BLACK, .36))); gr.addColorStop(.28, rgb(mixC(P, WHITE, .1))); gr.addColorStop(.49, rgb(mixC(P, BLACK, .1))); gr.addColorStop(.51, rgb(mixC(P5, BLACK, .1))); gr.addColorStop(.72, rgb(mixC(P5, WHITE, .05))); gr.addColorStop(1, rgb(mixC(P5, BLACK, .42)));
+      g.beginPath(); g.moveTo(-.145, -1.09); g.bezierCurveTo(-.205, -1.02, -.2, -.895, -.1, -.876); g.quadraticCurveTo(0, -.868, .1, -.876); g.bezierCurveTo(.2, -.89, .205, -1.02, .145, -1.09); g.closePath(); g.lineWidth = W0 * 2; g.strokeStyle = OUT; g.stroke(); g.fillStyle = gr; g.fill();
+      g.lineWidth = .014; g.strokeStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.moveTo(-.17, -.985); g.quadraticCurveTo(0, -.935, .17, -.985); g.moveTo(0, -.958); g.lineTo(0, -.872); g.stroke(); };   // 허리 덧댄 천 바느질 자국: 한 가지 색으로 입어도 바지로 보여요
     g.save(); g.translate(0, -1); g.scale(1.06 + .08 * pu, (1 + .1 * pu) / TS); g.translate(0, 1); hips(); g.restore();
     // 등: 옷 색이 가장 크게 보이는 곳
     const back = () => { g.beginPath(); g.moveTo(-.163, -1.03); g.bezierCurveTo(-.18, -1.14, -.262, -1.24, -.272, -1.345); g.bezierCurveTo(-.272, -1.43, -.17, -1.462, -.08, -1.475); g.lineTo(.08, -1.475); g.bezierCurveTo(.17, -1.462, .272, -1.43, .272, -1.345); g.bezierCurveTo(.262, -1.24, .18, -1.14, .163, -1.03); g.quadraticCurveTo(0, -.985, -.163, -1.03); g.closePath(); };
@@ -158,11 +158,23 @@
     else if (L.tp === 3) { g.beginPath(); g.moveTo(-.4, -1.3); g.lineTo(.1, -1.6); g.lineTo(.4, -1.6); g.lineTo(-.4, -1.08); g.closePath(); g.fill(); g.beginPath(); g.moveTo(.4, -1.3); g.lineTo(.4, -1.13); g.lineTo(0, -.9); g.lineTo(-.24, -.9); g.closePath(); g.fill(); }
     else if (L.tp === 4) g.fillRect(0, -1.6, .5, .8);
     else if (L.tp === 5) { for (let y = 0; y < 5; y++) for (let x = 0; x < 6; x++) if ((x + y) & 1) g.fillRect(-.33 + x * .11, -1.5 + y * .11, .11, .11); }
-    else if (L.tp === 6) for (const y of [-1.33, -1.14]) { g.beginPath(); g.moveTo(-.4, y - .16); g.lineTo(0, y + .1); g.lineTo(.4, y - .16); g.lineTo(.4, y - .06); g.lineTo(0, y + .2); g.lineTo(-.4, y - .06); g.closePath(); g.fill(); }
-    else if (L.tp === 7) for (const [x, y, r] of [[-.17, -1.375, .06], [0, -1.405, .048], [.17, -1.375, .06], [-.13, -1.085, .05], [.13, -1.085, .05], [0, -1.05, .048]]) { star(g, x, y, r); g.fill(); }
+    else if (L.tp === 6) for (const y of [-1.39, -1.19]) { g.beginPath(); g.moveTo(-.4, y - .16); g.lineTo(0, y + .1); g.lineTo(.4, y - .16); g.lineTo(.4, y - .06); g.lineTo(0, y + .2); g.lineTo(-.4, y - .06); g.closePath(); g.fill(); }
+    else if (L.tp === 7) for (const [x, y, r] of [[0, -1.235, .118], [-.18, -1.33, .05], [.18, -1.33, .05]]) { g.save(); g.translate(x, y); g.scale(1, clamp(HW / (H * TS), 1, 1.6)); star(g, 0, 0, r); g.fill(); g.restore(); }   // 별: 가운데 크게 하나, 어깨에 작게 둘
     else if (L.tp === 8) { g.beginPath(); g.moveTo(.2, -1.56); g.lineTo(-.16, -1.22); g.lineTo(.0, -1.22); g.lineTo(-.14, -.92); g.lineTo(.22, -1.29); g.lineTo(.06, -1.29); g.lineTo(.32, -1.56); g.closePath(); g.fill(); }
     { const gr = g.createLinearGradient(-.27, 0, .27, 0); gr.addColorStop(0, 'rgba(0,0,0,.36)'); gr.addColorStop(.26, 'rgba(0,0,0,0)'); gr.addColorStop(.36, 'rgba(255,255,255,.12)'); gr.addColorStop(.5, 'rgba(0,0,0,.05)'); gr.addColorStop(.72, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.42)'); g.fillStyle = gr; g.fillRect(-.3, -1.5, .6, .54); g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(0, -1.47, .17, .05, 0, 0, 7); g.fill(); g.fillRect(-.3, -1.045, .6, .016); }
     g.restore(); g.restore(); g.restore();
+  }
+
+  // ---------- 마음대로 ----------
+  // 어울리는 색 묶음: [옷, 포인트, 바지]. 아무 색이나 섞으면 안 예뻐서, 한 벌에 색은 이 셋에 검정·하양까지만 써요
+  const MIX = [[0, 3, 10], [10, 0, 10], [3, 0, 10], [0, 10, 10], [2, 3, 3], [2, 1, 12], [12, 6, 12], [3, 2, 12], [10, 6, 10], [6, 3, 12], [6, 12, 12], [5, 3, 10], [10, 5, 10], [3, 5, 3], [5, 1, 10], [1, 10, 10], [10, 1, 10], [1, 2, 12], [4, 3, 10], [3, 4, 10], [10, 9, 10], [9, 10, 10], [7, 10, 10], [3, 7, 10], [12, 7, 12], [8, 3, 10], [3, 8, 10], [8, 9, 10], [13, 12, 12], [10, 13, 10], [14, 3, 3], [3, 14, 11], [14, 12, 12], [11, 5, 10], [11, 2, 12], [15, 3, 3], [16, 10, 10], [10, 16, 10], [5, 16, 10], [12, 16, 12], [17, 2, 12], [10, 17, 10]];
+  /** 한 벌을 통째로 어울리게 골라요. 자전거와 특별 꾸미기는 그대로 둬요. can(칸, 번호): 고를 수 있는지 */
+  function random(L, can) {
+    const one = a => a[Math.floor(Math.random() * a.length)], ok = (k, a) => one(a.filter(v => !can || can(k, v))), far = (v, c) => Math.abs(lum(PAL[v][1]) - lum(PAL[c][1])) > .2;
+    let m; do m = one(MIX); while ((can && !m.every(v => can('top', v))) || (m[0] === L.top && m[1] === L.tc));
+    const [a, b, n] = m, tp = ok('tp', [0, 1, 2, 3, 4, 5, 6, 7, 8]), busy = tp === 1 || tp === 2 || tp === 5, sw = Math.random() < .4, hel = sw ? b : a, sl = !busy && Math.random() < .25 ? b : a, pc = far(b, n) ? b : far(a, n) ? a : n === 3 ? 10 : 3;   // 무늬가 센 옷에는 나머지를 얌전하게
+    const sho = one([10, 3, b]);
+    return Object.assign({}, L, { top: a, tp, tc: b, hel, hp: ok('hp', busy ? [0, 1, 2, 4] : [1, 2, 3, 4, 5, 6, 7]), hc: sw ? a : b, glv: one([b, 10]), pan: n, pp: one(busy ? [0, 1] : tp === 4 ? [0, 1, 4, 5] : [0, 1, 1, 2, 3, 4]), pc, sl, slp: one(busy ? [0, 0, 1] : [0, 1, 2, 3, 4]), slc: sl === b ? a : b, sho, shc: sho === 3 ? (b === 3 ? 10 : b) : 3 });
   }
 
   // ---------- 캐릭터 꾸미기 ----------
@@ -240,7 +252,6 @@
 
     }
     function put(n, back) { if (!back) { undo.push(L); if (undo.length > 30) undo.shift(); } L = n; o.set(key, pack(L)); paint(); }
-    const rnd = n => Math.floor(Math.random() * n);
     el.onclick = e => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if (d.k) { if (o.may && !o.may(d.k)) { close(); o.ask(d.k); return; } key = d.k; if (PARTS[part][1] === 'sp') part = 0; if (o.pick) o.pick(key); L = Object.assign({}, o.look(key)); undo = []; see = bk(key).use; meet(); const x = who.scrollLeft; paint(); who.scrollLeft = x; }
@@ -251,15 +262,14 @@
       else if (d.a === 'buy') buy(see);
       else if (d.c) {
         const v = +d.v, n = { [d.c]: v }; if (L[d.c] === v) return;
-        if (d.c === 'top') { if (L.sl === L.top) n.sl = v; if (L.pc === L.top) n.pc = v; }   // 소매와 바지 줄이 옷과 같은 색이었으면 같이 바뀌어요
-        put(Object.assign({}, L, n));
+        if (d.c === 'top') { if (L.sl === L.top) n.sl = v; if (L.pc === L.top && L.pan !== v) n.pc = v; }   // 소매와 바지 줄이 옷과 같은 색이었으면 같이 바뀌어요
+        const N = Object.assign({}, L, n);
+        for (const [a, p, b] of [['top', 'tp', 'tc'], ['sl', 'slp', 'slc'], ['pan', 'pp', 'pc'], ['hel', 'hp', 'hc']]) if (N[p] && N[a] === N[b] && (a in n || p in n)) N[b] = L[a] !== N[a] ? L[a] : lum(PAL[N[a]][1]) > .47 ? 10 : 3;   // 무늬가 바탕과 같은 색이 되면 안 보여서, 무늬 색을 바꿔 줘요
+        put(N);
       }
       else if (d.a === 'undo') { if (undo.length) put(undo.pop(), true); }
-      else if (d.a === 'rnd') {   // 옷·헬멧은 무늬 색이 바탕과 다르게
-        const pick = k => { let v; do v = rnd(MAXV[k] || PAL.length); while (state(k, v) < 1); return v; };
-        const top = pick('top'), hel = Math.random() < .5 ? top : pick('hel'), other = c => { let v; do v = pick('tc'); while (Math.abs(lum(PAL[v][1]) - lum(PAL[c][1])) < .22); return v; };
-        put({ top, tp: pick('tp'), tc: other(top), hel, hp: pick('hp'), hc: other(hel), glv: pick('glv'), pan: Math.random() < .5 ? 10 : pick('pan'), sho: pick('sho'), bik: L.bik, sl: Math.random() < .5 ? top : pick('sl'), slp: pick('slp'), slc: pick('slc'), pp: pick('pp'), pc: Math.random() < .5 ? top : pick('pc'), shc: pick('shc'), hat: L.hat, wl: L.wl, fx: L.fx });
-      } else if (d.a === 'ok') close();
+      else if (d.a === 'rnd') put(random(L, (k, v) => state(k, v) > 0));
+      else if (d.a === 'ok') close();
     };
     const esK = e => { if (e.key === 'Escape') { e.stopPropagation(); const b = host.querySelector('.rdB'); if (b) b.querySelector('[data-a="x"]').click(); else close(); } };
     document.addEventListener('keydown', esK, true);
@@ -319,5 +329,5 @@
     el.onclick = e => { const b = e.target.closest('button'); if (!b && e.target !== el) return; el.remove(); if (b && b.dataset.a === 'go') o.open(); };
     host.appendChild(el); return !!l;
   }
-  window.DaeseRider = { gift, lock, draw, trail, LOCKS, lockOf, PAL, TOPS, HELS, KITS, KEYS, pack, parse, base, editor, rgb, mixC, lum, inkOn, rr, SKIN };
+  window.DaeseRider = { gift, lock, draw, trail, LOCKS, lockOf, PAL, TOPS, HELS, KITS, KEYS, pack, parse, base, random, editor, rgb, mixC, lum, inkOn, rr, SKIN };
 })();

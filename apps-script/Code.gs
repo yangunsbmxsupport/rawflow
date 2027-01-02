@@ -570,12 +570,12 @@ function lookMove_(from, to) {
 // 땀방울은 따로 적어 두지 않고 기록 탭에서 그때그때 세요. 그래서 기록을 지우거나 옮기면 땀방울도 저절로 따라가요.
 // 산 자전거만 스크립트 속성 'bike_이니셜' {own: {자전거: 산 값}, use: 타는 자전거}에 남겨요. 기록이 지워져 모자라게 돼도 산 자전거는 안 뺏어요.
 // 자전거 이름은 '브랜드-재질등급'(예: meybo-c4)이고 값은 끝 숫자(등급)로 정해요. 그래서 새 자전거는 live/bikes.js만 고치면 되고 다시 배포하지 않아요.
-const BIKE_KEY = 'bike_', BIKE_PRICE = [0, 1200, 2000, 4000, 6000];
-const SWEAT_MIN = 10, SWEAT_DAY = 90, SWEAT_RACE = 10, SWEAT_RACES = 10;   // 페달을 돌린 1분에 10방울(하루 90분까지), 경기 완주 10방울(하루 10번까지)
+const BIKE_KEY = 'bike_', BIKE_PRICE = [0, 2500, 4500, 8500, 13000, 26000];   // 다섯째는 회사 자전거가 아닌 우리가 만든 빛나는 자전거 (오로라 aurora-x5)
+const SWEAT_MIN = 10, SWEAT_RACE = 10, SWEAT_RACES = 10;   // 페달을 돌린 1분에 10방울(하루 한도 없음), 경기 완주 10방울(하루 10번까지)
 /** 기록에서 센 땀방울 {이니셜: 모두 모은 수} */
 function sweat_() {
   const day = {}, out = {};
-  const at = (r, d) => { const k = r + ' ' + Math.floor((d.getTime() + 9 * 3600e3) / 864e5); return day[k] = day[k] || { r: r, min: 0, pt: 0, race: 0 }; };
+  const at = (r, d) => { const k = r + ' ' + Math.floor((d.getTime() + 9 * 3600e3) / 864e5); return day[k] = day[k] || { r: r, pt: 0, race: 0 }; };
   const num = v => typeof v === 'number' && v > 0 && isFinite(v) ? v : 0;
   records_().forEach(t => {
     const H = n => t.headers.indexOf(n);
@@ -587,9 +587,7 @@ function sweat_() {
         // '탄 시간'에는 쉰 시간도 들어 있어요. 거리와 회전 수로 페달을 돌린 시간을 어림하고(한 바퀴 4m쯤), 거리가 없는 파워미터 기록은 탄 시간을 써요
         const min = km && cad ? Math.min(ride, km * 1000 / 4 / cad) : cad && r[P] === '파워미터' ? ride : 0;
         if (!min) return;
-        const o = at(String(r[1]), r[0]), m = Math.min(min, SWEAT_DAY - o.min);
-        if (m <= 0) return;
-        o.min += m; o.pt += m * SWEAT_MIN * Math.max(.7, Math.min(1.3, cad / 90));
+        at(String(r[1]), r[0]).pt += min * SWEAT_MIN * Math.max(.7, Math.min(1.3, cad / 90));
       });
     } else if (t.name === '로라 경기') {
       t.rows.forEach(r => { if (r[0] instanceof Date) at(String(r[1]), r[0]).race++; });
@@ -617,7 +615,7 @@ function bikes_() {
 function bikeSet_(rider, p) {
   const id = String(p.buy || p.ride), b = propJson_(BIKE_KEY + rider), own = b.own = b.own || {};
   if (p.buy) {
-    if (!/^[a-z0-9]{2,12}-[ac][1-4]$/.test(id)) return { error: 'bike' };
+    if (!/^[a-z0-9]{2,12}-([ac][1-4]|x5)$/.test(id)) return { error: 'bike' };
     if (own[id] == null) {
       const price = BIKE_PRICE[+id.slice(-1)], left = bikeOut_(rider, null, b).left;
       if (left < price) return { error: 'sweat', need: price - left };
