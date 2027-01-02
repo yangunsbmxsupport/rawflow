@@ -166,7 +166,7 @@ body.race.clean #bar #unclean{display:none}
  </form>
 </div>
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=88"></script>
+<script src="../daese.js?v=89"></script>
 <script src="../live.js?v=3"></script>
 <script src="../power.js?v=2"></script>
 <script src="../senslog.js?v=1"></script>
@@ -466,7 +466,7 @@ async function raceShow(on, dress) {
   if (!on) { if (race) race.hide(); lastN = -1; layout(); draw(); return; }
   if (!race) {
     $('race').innerHTML = '<p class="wait">경기장 여는 중…</p>';
-    try { await (raceLoad = raceLoad || D.look.load().then(() => Promise.all([D.loadJs('live/race.js?v=13'), D.loadJs('voice/voice.js?v=1').catch(() => {})]))); }
+    try { await (raceLoad = raceLoad || D.look.load().then(() => Promise.all([D.loadJs('live/race.js?v=14'), D.loadJs('voice/voice.js?v=1').catch(() => {})]))); }
     catch (e) { raceLoad = null; $('race').innerHTML = ''; raceShow(false); D.toast('경기 화면을 받지 못했어요. 인터넷을 확인하고 다시 눌러 주세요', 'bad'); return; }
     $('race').innerHTML = ''; if (!demo) raceRecs(); raceMake();
   } else race.show();
@@ -490,7 +490,7 @@ function demoRace() {
     const K = [['HGD', 132, 44, 16], ['KCS', 148, 44, 16], ['LYH', 121, 40, 16], ['CDW', 155, 44, 16], ['JSB', 140, 43, 16], ['OHJ', 128, 42, 16], ['BGT', 163, 44, 16], ['SMK', 138, 0, 0], ['YNR', 136, 44, 16], ['GTH', 145, 41, 16], ['NEU', 151, 44, 16]];
     const MB = [128, 136, 122, 141, 133, 118, 139, 112, 130, 126, 137], PK = [.99, .93, .97, 1, .9, .96, .98, .86, .99, .94, .97], HO = [.86, .82, .8, .87, .76, .88, .83, .7, .84, .79, .85];
     const W = { KCS: { top: 12, tp: 3, tc: 1, hel: 1, hp: 1, hc: 12, sl: 12, slp: 1, slc: 1, pan: 1 }, OHJ: { top: 3, tp: 1, tc: 8, hel: 8, hp: 1, hc: 3, sl: 3, slp: 1, slc: 8, pp: 1, pc: 8 }, LYH: { pan: 12, pp: 1, pc: 3 }, GTH: { pan: 11 } };
-    const R = window.DaeseRider, BK = ['meybo-c4', 'chase-a2', 'supercross-c4', '', 'wiawis-c4', 'gt-c3', 'haro-a1', '', 'radio-a2', 'speedco-c4', 'redline-a1'], S = K.map((k, i) => ({ b: { own: BK[i] ? [BK[i]] : [], use: BK[i], got: 9000, left: 4300, ready: true }, c: 60, pk: PK[i], ho: HO[i], p: i * 1.7, look: W[k[0]] ? R.pack(Object.assign(R.base(i), W[k[0]])) : '' })); let t0 = 0, was = 0;
+    const R = window.DaeseRider, BK = ['meybo-c4', 'chase-a2', 'supercross-c4', 'aurora-x5', 'wiawis-c4', 'gt-c3', 'haro-a1', '', 'radio-a2', 'speedco-c4', 'redline-a1'], S = K.map((k, i) => ({ b: { own: BK[i] ? [BK[i]] : [], use: BK[i], got: 9000, left: 4300, ready: true }, c: 60, pk: PK[i], ho: HO[i], p: i * 1.7, look: W[k[0]] ? R.pack(Object.assign(R.base(i), W[k[0]])) : '' })); let t0 = 0, was = 0;
     demoR = {
       roll() { S.forEach((s, i) => { s.pk = PK[i] + Math.random() * .08 - .04; s.ho = HO[i] + Math.random() * .08 - .04; s.p = Math.random() * 6; }); },
       gear(k, g) { const x = K.find(a => a[0] === k); if (x) { x[2] = g.ring; x[3] = g.cog; } }, look(k, v) { S[K.findIndex(a => a[0] === k)].look = v; }, bike: k => S[K.findIndex(a => a[0] === k)].b,

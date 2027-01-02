@@ -32,29 +32,68 @@
     ['meybo-c4', 'HSX 카본', 1376, 452], ['chase-c4', 'ACT 1.2', 1340, 434], ['supercross-c4', '비전 F1', 1134, 533], ['radio-c4', '테라', 1090, 542], ['speedco-c4', '벨록스 에보', 1363, 443], ['inspyre-c4', '에라 CF', 1385, 434],
     ['marshal-c4', 'SR71 블랙버드', 1560, 353], ['zeronine-c4', 'DRK', 1134, 524], ['wiawis-c4', '아톰엑스', 1385, 443], ['avent-c4', '오르카', 0, 452]
   ];
+  // 오로라: 회사 자전거가 아니라 우리가 지어낸 빛나는 자전거예요. 빛 색은 아이가 고르고 (꾸민 모습 줄에 남아요), 빠르기는 별 다섯이 아니라 real 만큼만 줘서 페달이 더 중요해요
+  const AUR = { id: 'aurora-x5', brand: '오로라', model: '빛나는 자전거', text: 'AURORA', carbon: true, x: true, g: 0, stars: [5, 5, 5], real: 4.2, price: PRICE[5], a: [30, 32, 44], b: [44, 48, 64], top: 0, rear: 0, hue: [140, 140] };
   const KS = Object.keys(B), BY = {};
   const LIST = L.map(([id, model, g, st]) => {
     const b = id.split('-')[0], x = B[b], n = KS.indexOf(b), c = id.includes('-c'), q = String(st);
     return BY[id] = { id, brand: x[0], model, text: x[1], carbon: c, g, stars: [+q[0], +q[1], +q[2]], price: PRICE[+id.slice(-1)], a: c ? x[3] : x[2], b: c ? x[2] : x[3], top: n % 6, rear: n % 3 };   // 카본은 같은 브랜드 색을 뒤집어요
   });
+  LIST.push(BY[AUR.id] = AUR);
+  /** 빛 색 번호(0~400)를 형광색으로. 0~359는 무지개 색, 그 뒤로는 하양. 어두운 색(파랑·보라)은 하양을 섞어서 언제나 밝게 빛나요 */
+  const HUES = 400;
+  function neon(n) {
+    const h = Math.min(359, n) / 60, f = x => { const q = (x + h) % 6; return 255 * Math.max(0, Math.min(1, Math.abs(q - 3) - 1)); }; let c = [f(0), f(4), f(2)];
+    if (n > 359) c = mixC(c, [255, 255, 255], Math.min(1, (n - 359) / 26)); const l = lum(c); return l < .36 ? mixC(c, [255, 255, 255], (.36 - l) / (1 - l)) : c;
+  }
   /** 누구나 처음부터 타는 기본 자전거. 색은 예전에 고른 자전거 색 그대로예요 */
   const START = { id: '', brand: 'GT', model: '마하 원 프로', text: 'GT', carbon: false, g: 0, stars: [2, 2, 2], price: 0, a: [150, 156, 168], b: [30, 32, 40], top: 0, rear: 0 };
-  const get = (id, col) => id && BY[id] || (col ? Object.assign({}, START, { a: col, b: dark(col) ? [235, 235, 240] : [30, 32, 40] }) : START);
+  /** L: 꾸민 모습 (오로라의 빛 색) */
+  const get = (id, col, L) => id === AUR.id ? Object.assign({}, AUR, { ga: neon(L && L.gf != null ? L.gf : AUR.hue[0]), gb: neon(L && L.gw != null ? L.gw : AUR.hue[1]) }) : id && BY[id] || (col ? Object.assign({}, START, { a: col, b: dark(col) ? [235, 235, 240] : [30, 32, 40] }) : START);
 
   // ---------- 그림 ----------
   const rgb = (c, a) => a == null ? `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})` : `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
-  function dark(c) { return (c[0] * .299 + c[1] * .587 + c[2] * .114) / 255 < .5; }
-  const mixC = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), OUT = 'rgb(8,8,14)', FONT = '"Barlow Condensed","Noto Sans KR",sans-serif';
+  function lum(c) { return (c[0] * .299 + c[1] * .587 + c[2] * .114) / 255; }
+  function dark(c) { return lum(c) < .5; }
+  function mixC(a, b, t) { return a.map((v, i) => v + (b[i] - v) * t); }
+  const OUT = 'rgb(8,8,14)', FONT = '"Barlow Condensed","Noto Sans KR",sans-serif';
   const inkOn = c => dark(c) ? 'rgb(255,255,255)' : 'rgb(0,0,0)';
   function line(g, p, w, col) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(p[0], p[1]); if (p.length === 6) g.quadraticCurveTo(p[2], p[3], p[4], p[5]); else for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); }
   /** 칸에 꼭 맞는 브랜드 글씨. 가운데가 (0,0)이에요. 너무 작은 글자 크기는 브라우저마다 달라서 100으로 재고 줄여요 */
   function word(g, tx, w, h, col) {
     g.save(); g.font = `800 100px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const m = Math.max(1, g.measureText(tx).width), k = Math.min(w / m, h / 70); g.scale(k, k); g.fillStyle = col; g.fillText(tx, 0, 35); g.restore();
   }
+  /** 지금 그려 둔 길을 빛나는 줄로. 번지는 빛은 넓고 옅은 줄을 겹쳐서 내요 (shadowBlur는 아이폰에서 느려요) */
+  function glow(g, c, w, far) {
+    for (const [m, a] of far ? [[6, .1], [3, .22]] : [[10, .035], [8.6, .04], [7.3, .05], [6.1, .06], [5, .08], [4, .1], [3.1, .14], [2.3, .22], [1.7, .4]]) { g.lineWidth = w * m; g.strokeStyle = rgb(c, a); g.stroke(); }
+    g.lineWidth = w; g.strokeStyle = rgb(mixC(c, [255, 255, 255], .5)); g.stroke();
+  }
   // 옆모습 자리 (cm, 뒷바퀴 축이 x 0, 바닥이 y 0)
   const AX = [0, -25], BB = [37, -29], ST = [27, -55], HT = [73, -67], HB = [77, -54], FX = [95, -25];
+  /** 오로라 옆모습: 물결 하나로 이어진 검은 몸에 빛줄기가 흘러요 */
+  function wave(g, k, roll) {
+    g.lineCap = 'round'; g.lineJoin = 'round'; const tube = (p, w, col) => { line(g, p, w + 1.8, OUT); line(g, p, w, col); }, M = 'rgb(58,62,78)';
+    for (const x of [AX[0], FX[0]]) {   // 바퀴: 빛나는 테와 물결 날개 셋
+      g.save(); g.translate(x, -25); g.fillStyle = 'rgba(14,15,22,.72)'; g.beginPath(); g.arc(0, 0, 21, 0, 7); g.fill(); g.lineWidth = 4.6; g.strokeStyle = 'rgb(46,49,62)'; g.beginPath(); g.arc(0, 0, 22.7, 0, 7); g.stroke();
+      g.save(); g.rotate(roll || 0); for (let i = 0; i < 3; i++) { g.rotate(Math.PI * 2 / 3); g.beginPath(); g.moveTo(1, -2); g.bezierCurveTo(7, -9, 13, -2, 18.6, -7); g.lineTo(18.9, 2); g.bezierCurveTo(13, 5, 8, -2, 1, 3); g.closePath(); g.fillStyle = 'rgb(42,45,60)'; g.fill(); g.beginPath(); g.moveTo(2, 0); g.bezierCurveTo(8, -6, 12, 2, 18, -3); glow(g, k.gb, .7, true); } g.restore();
+      g.beginPath(); g.arc(0, 0, 19.4, 0, 7); glow(g, k.gb, 1.9); g.fillStyle = OUT; g.beginPath(); g.arc(0, 0, 3.6, 0, 7); g.fill(); g.beginPath(); g.arc(0, 0, 2, 0, 7); g.fillStyle = rgb(k.gb); g.fill(); g.restore();
+    }
+    tube([HB[0], HB[1], HB[0] + 7, HB[1] + 8, FX[0], FX[1]], 4.4, rgb(k.b)); tube([HT[0] + 2, HT[1] - 4, HT[0] + 2, HT[1] - 20], 2.4, 'rgb(150,154,168)'); tube([HT[0] + 2, HT[1] - 20, HT[0] - 8, HT[1] - 22], 3, 'rgb(40,40,48)');
+    // 몸: 머리에서 뒷바퀴 축까지 물결 한 장, 가운데는 뚫려 있어요
+    g.beginPath(); g.moveTo(69, -72); g.bezierCurveTo(56, -60, 42, -56, 25, -60); g.bezierCurveTo(21, -60, 21, -56, 23, -53); g.bezierCurveTo(20, -41, 10, -35, -3, -28); g.lineTo(-3, -22); g.bezierCurveTo(12, -23, 24, -22, 37, -22); g.bezierCurveTo(50, -24, 62, -42, 80, -51); g.lineTo(76, -72); g.closePath();
+    g.moveTo(31, -52); g.bezierCurveTo(44, -51, 55, -53, 64, -58); g.bezierCurveTo(56, -50, 48, -40, 40, -36); g.bezierCurveTo(33, -38, 30, -45, 31, -52); g.closePath();
+    g.moveTo(24, -43); g.bezierCurveTo(25, -38, 27, -34, 30, -30); g.bezierCurveTo(22, -28, 14, -28, 8, -28); g.bezierCurveTo(15, -32, 21, -37, 24, -43); g.closePath();
+    g.lineWidth = 1.8; g.strokeStyle = OUT; g.stroke(); const gr = g.createLinearGradient(0, -72, 0, -22); gr.addColorStop(0, rgb(mixC(k.a, k.ga, .22))); gr.addColorStop(.55, rgb(k.a)); gr.addColorStop(1, rgb(mixC(k.a, k.ga, .12))); g.fillStyle = gr; g.fill('evenodd');
+    g.beginPath(); g.moveTo(73, -69); g.bezierCurveTo(58, -57, 42, -53, 26, -57); g.bezierCurveTo(25, -42, 12, -32, 0, -25); glow(g, k.ga, 1.5);
+    g.beginPath(); g.moveTo(77, -54); g.bezierCurveTo(60, -45, 50, -27, 37, -25.5); g.bezierCurveTo(24, -25, 12, -25.6, 0, -25); glow(g, k.ga, 1.5);
+    g.beginPath(); g.moveTo(HB[0] + 1, HB[1] + 3); g.quadraticCurveTo(HB[0] + 8, HB[1] + 10, FX[0] - 1, FX[1] - 3); glow(g, k.ga, 1.1);
+    tube([ST[0], ST[1] - 4, ST[0] - 1, ST[1] - 7], 2.2, M); tube([ST[0] - 11, ST[1] - 9.5, ST[0] + 9, ST[1] - 8], 3, 'rgb(34,34,40)');
+    g.beginPath(); g.arc(BB[0], BB[1], 8.2, 0, 7); g.lineWidth = 2; g.strokeStyle = 'rgb(190,194,204)'; g.stroke(); g.lineWidth = .9; g.strokeStyle = 'rgb(90,94,104)'; g.beginPath(); g.moveTo(BB[0], BB[1] - 8.2); g.lineTo(0, -28); g.moveTo(BB[0], BB[1] + 8.2); g.lineTo(0, -22); g.stroke();
+    tube([BB[0], BB[1], BB[0] + 15, BB[1] + 5], 2.6, M); tube([BB[0] + 11, BB[1] + 5, BB[0] + 20, BB[1] + 5], 2.4, 'rgb(40,40,48)'); g.beginPath(); g.arc(BB[0], BB[1], 2.4, 0, 7); g.fillStyle = rgb(k.ga); g.fill();
+  }
   /** 옆에서 본 자전거. frame: 프레임만 (상점 카드). 부르는 쪽에서 cm 크기로 맞춰 놓아요 */
   function side(g, k, frame, roll) {
+    if (k.ga) { wave(g, k, roll); return; }
     const A = rgb(k.a), BC = rgb(k.b), D = rgb(mixC(k.a, [0, 0, 0], .28)), f = k.carbon ? 1.18 : 1; g.lineCap = 'round'; g.lineJoin = 'round';
     const tube = (p, w, col) => { line(g, p, w + 1.8, OUT); line(g, p, w, col); };
     if (!frame) for (const x of [AX[0], FX[0]]) {   // 바퀴
@@ -94,6 +133,6 @@
     const b = frame ? [-6, -74, 92, 54] : [-26, -91, 147, 92], s = Math.min(w / b[2], h / b[3]); g.save(); g.translate(x + (w - b[2] * s) / 2 - b[0] * s, y + (h - b[3] * s) / 2 - b[1] * s); g.scale(s, s); side(g, k, frame, roll); g.restore();
   }
   /** 구간별로 아주 조금 달라지는 빠르기. 별 하나에 0.2%라서 한 경기에 길어야 0.3초쯤이에요. 케이던스·파워·속도·거리 기록은 그대로예요 */
-  const EDGE = .002, edge = (k, zone) => 1 + ((k || START).stars[zone] - 2) * EDGE;
-  window.DaeseBikes = { LIST, START, STAT, ZONE, PRICE, get, side, fit, edge, has: id => !!BY[id], rgb };
+  const EDGE = .002, edge = (k, zone) => 1 + (((k || START).real || (k || START).stars[zone]) - 2) * EDGE;
+  window.DaeseBikes = { LIST, START, STAT, ZONE, PRICE, get, side, fit, edge, has: id => !!BY[id], rgb, glow, neon, HUES, AUR: AUR.id };
 })();

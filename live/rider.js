@@ -17,7 +17,7 @@
   ];
   const TOPS = ['없음', '가로줄', '세로줄', '사선', '반반', '체크', '브이', '별', '번개'], HELS = ['없음', '한 줄', '두 줄', '반반', '위아래', '사선', '체크', '별'], SLPS = ['없음', '한 줄', '두 줄', '줄무늬', '세로줄'], PANS = ['없음', '옆줄', '두 줄', '줄무늬', '무릎 띠', '짝짝이'], HATS = ['없음', '왕관'], WLS = ['없음', '빛나는 바퀴'], FXS = ['없음', '별가루', '불꽃', '무지개'];
   // 모습 한 벌: 옷 색·무늬·무늬 색, 헬멧 색·무늬·무늬 색, 장갑, 바지, 신발, 자전거
-  const KEYS = ['top', 'tp', 'tc', 'hel', 'hp', 'hc', 'glv', 'pan', 'sho', 'bik', 'sl', 'slp', 'slc', 'pp', 'pc', 'shc', 'hat', 'wl', 'fx'], MAXV = { tp: TOPS.length, hp: HELS.length, slp: SLPS.length, pp: PANS.length, hat: HATS.length, wl: WLS.length, fx: FXS.length };
+  const KEYS = ['top', 'tp', 'tc', 'hel', 'hp', 'hc', 'glv', 'pan', 'sho', 'bik', 'sl', 'slp', 'slc', 'pp', 'pc', 'shc', 'hat', 'wl', 'fx', 'gf1', 'gf2', 'gw1', 'gw2'], MAXV = { gf1: 12, gf2: 36, gw1: 12, gw2: 36, tp: TOPS.length, hp: HELS.length, slp: SLPS.length, pp: PANS.length, hat: HATS.length, wl: WLS.length, fx: FXS.length };
   // 배지를 딴 아이만 고르는 꾸미기: [칸, 번호, 배지 이름, 꾸미기 이름]. 칸이 '색'이면 모든 색 고르기에 나와요.
   // 1등이나 순위로 받는 배지는 넣지 않아요. 어려도 꾸준히 하면 받는 배지만 넣어요.
   // 비밀이에요: 아직 못 딴 건 화면 어디에도 안 보이고, 사용법에도 적지 않아요. 배지 이름은 board/index.html의 BADGES와 같아야 해요
@@ -26,16 +26,18 @@
     ['wl', 1, '포도농부', '빛나는 바퀴'], ['fx', 1, '정답 100', '별가루 꼬리'], ['fx', 2, '네 구간 신기록', '불꽃 꼬리'], ['fx', 3, '스타트힐 100번', '무지개 꼬리'], ['hat', 1, '개근상', '왕관']
   ];
   const lockOf = (k, v) => LOCKS.find(x => x[1] === v && (x[0] === k || (x[0] === '색' && !MAXV[k])));
-  const pack = o => 'L' + KEYS.map(k => o[k].toString(36)).join('');
+  // 오로라 자전거의 빛 색 gf(프레임)·gw(바퀴)는 0~400이라 글자 두 개씩으로 남겨요
+  const glows = o => { for (const k of ['gf', 'gw']) o[k] = o[k + 1] == null ? 140 : Math.min(400, o[k + 1] * 36 + o[k + 2]); return o; };
+  const pack = o => 'L' + KEYS.map(k => (k[0] === 'g' && k[2] > 0 ? k[2] === '1' ? Math.floor((o[k.slice(0, 2)] ?? 140) / 36) : (o[k.slice(0, 2)] ?? 140) % 36 : o[k]).toString(36)).join('');
 /** 기록장의 짧은 줄을 모습으로. 나중에 칸이 늘어도 앞 칸은 그대로 읽고, 모자란 칸은 기본값으로 채워요 */
   function parse(s) {
     if (!/^L[0-9a-z]{10,40}$/.test(s || '')) return null; const o = {};
     for (let i = 0; i < KEYS.length && i + 1 < s.length; i++) { const v = parseInt(s[i + 1], 36); if (v >= (MAXV[KEYS[i]] || PAL.length)) return null; o[KEYS[i]] = v; }
-    return Object.assign({ sl: o.top, slp: 0, slc: o.tc, pp: 1, pc: o.top, shc: 3, hat: 0, wl: 0, fx: 0 }, o);
+    return Object.assign({ gf: 140, gw: 140, sl: o.top, slp: 0, slc: o.tc, pp: 1, pc: o.top, shc: 3, hat: 0, wl: 0, fx: 0 }, glows(o));
   }
   /** 아직 안 꾸민 아이의 모습: 검은 옷(8번부터는 흰 옷)에 헬멧과 팔 띠만 포인트 색. 0~11번이 서로 다 달라요 */
   const ACC = [5, 6, 1, 4, 7, 8, 0, 3, 2, 5, 4, 7], KITS = 12;
-  function base(i) { i = ((i % KITS) + KITS) % KITS; const a = ACC[i], w = i > 7, t = w ? 3 : 10; return { top: t, tp: 0, tc: a, hel: a, hp: 1, hc: t, glv: 10, pan: 10, sho: 11, bik: 11, sl: t, slp: 1, slc: a, pp: 0, pc: a, shc: 3, hat: 0, wl: 0, fx: 0 }; }
+  function base(i) { i = ((i % KITS) + KITS) % KITS; const a = ACC[i], w = i > 7, t = w ? 3 : 10; return { top: t, tp: 0, tc: a, hel: a, hp: 1, hc: t, glv: 10, pan: 10, sho: 11, bik: 11, sl: t, slp: 1, slc: a, pp: 0, pc: a, shc: 3, hat: 0, wl: 0, fx: 0, gf: 140, gw: 140 }; }
 
   // ---------- 선수 그림 (뒤에서 본 모습, 1 = 1m, 바닥이 y 0) ----------
   const SKIN = [232, 184, 150], BLACK = [0, 0, 0], WHITE = [255, 255, 255];
@@ -53,6 +55,11 @@
       else { g.fillStyle = i % 3 ? `rgba(255,236,120,${1 - u * .7})` : `rgba(255,255,255,${1 - u * .7})`; star(g, px, py, r); g.fill(); }
     }
   }
+  /** 오로라가 지나간 자리에 남는 옅은 바퀴 빛. c = 빛 색 */
+  function streak(g, o) {
+    const { x, y, sc, k, c } = o, h = sc * (.16 + .34 * k); if (sc < 9) return;
+    for (const [w, a] of [[.13, .2], [.055, .5]]) { const gr = g.createLinearGradient(0, y - sc * .06, 0, y + h); gr.addColorStop(0, rgb(c, a)); gr.addColorStop(1, rgb(c, 0)); g.fillStyle = gr; g.beginPath(); g.moveTo(x - w * sc * .7, y - sc * .06); g.lineTo(x + w * sc * .7, y - sc * .06); g.lineTo(x + w * sc * 1.5, y + h); g.lineTo(x - w * sc * 1.5, y + h); g.closePath(); g.fill(); }
+  }
   function draw(g, o) {
     const L = o.look, c = k => PAL[L[k]][1], col = c('top'), slv = c('sl'), hel = c('hel'), pan = c('pan'), pc = c('pc'), TC = rgb(c('tc')), HT = rgb(c('hc'));
     const H = o.h || 1, HW = 1 + (H - 1) * .6, HIP0 = 1 + (H - 1) * .62;   // 키: 자전거와 바퀴는 누구나 같은 크기이고 몸만 커지고 작아져요 (통째로 줄이면 뒤에 선 것처럼 보여요)
@@ -63,6 +70,7 @@
     const lift = o.air ? .1 : 0, sn = Math.sin(o.ph), hard = o.air || mn > .2 || pu > .2 ? 0 : clamp((o.cad - 60) / 80, 0, 1), sway = sn * .022 * (.35 + hard), tilt = -sn * .05 * hard;
     g.lineCap = 'round'; g.lineJoin = 'round';
     const OUT = 'rgb(10,10,16)', W0 = .024;
+    if (o.bike && o.bike.gb) { const gr = g.createRadialGradient(0, -.24, .03, 0, -.24, .56); gr.addColorStop(0, rgb(o.bike.gb, .62)); gr.addColorStop(.45, rgb(o.bike.gb, .26)); gr.addColorStop(1, rgb(o.bike.gb, 0)); g.fillStyle = gr; g.fillRect(-.56, -.8, 1.12, 1.12); }   // 오로라: 바퀴 둘레로 번지는 빛
     /** 둥근 팔다리 한 토막: a에서 b까지, 굵기 ra에서 rb. 옆이 어둡고 가운데가 밝아서 둥글게 보여요. pat: [가로띠 자리들] 또는 '|' */
     const part = (ax, ay, bx, by, ra, rb, cc, pat, pcol, deep) => {
       const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || .001, r = Math.max(ra, rb); g.save(); g.translate(ax, ay); g.rotate(Math.atan2(dy, dx) - Math.PI / 2);
@@ -74,13 +82,13 @@
       g.restore();
     };
     // 자전거 앞쪽: 핸들. 페달을 세게 밟을수록 자전거가 좌우로 조금 흔들려요
-    const bike = f => { g.save(); g.rotate(tilt); f(); g.restore(); }, BK = o.bike && o.bike.id ? o.bike.a : c('bik'), BK2 = o.bike && o.bike.id ? o.bike.b : BK, GL = L.glv === 10 ? [30, 30, 38] : c('glv');
+    const bike = f => { g.save(); g.rotate(tilt); f(); g.restore(); }, BK = o.bike && o.bike.id ? o.bike.a : c('bik'), BK2 = o.bike && o.bike.id ? o.bike.b : BK, GA = o.bike && o.bike.ga, GB = o.bike && o.bike.gb, GL = L.glv === 10 ? [30, 30, 38] : c('glv');
     if (mn > .05) {   // 매뉴얼: 살짝 들어 올린 앞바퀴. 똑바로 두니까 뒷바퀴 위, 다리 사이로만 보여요
       const y = -.5 * mn; g.save(); g.globalAlpha *= clamp(mn * 2.5, 0, 1); g.translate(0, y);
       for (const [w, cc] of [[.05, OUT], [.028, rgb(BK)]]) for (const sd of [-1, 1]) limb(g, [sd * .062, -.5, sd * .062, -.24], w, cc);
       rr(g, -.046, -.5, .092, .5, .046); g.fillStyle = 'rgb(18,18,22)'; g.fill(); rr(g, -.017, -.48, .034, .46, .017); g.fillStyle = 'rgb(62,62,70)'; g.fill(); g.restore();
     }
-    bike(() => { limb(g, [-.45 * BW, BY, .45 * BW, BY], .05, OUT); limb(g, [-.45 * BW, BY, .45 * BW, BY], .026, 'rgb(190,194,204)'); limb(g, [-.17, BY + .01, -.08, BY + .26, .08, BY + .26, .17, BY + .01], .024, rgb(mixC(BK2, BLACK, .2))); });
+    bike(() => { limb(g, [-.45 * BW, BY, .45 * BW, BY], .05, OUT); limb(g, [-.45 * BW, BY, .45 * BW, BY], .026, 'rgb(190,194,204)'); limb(g, [-.17, BY + .01, -.08, BY + .26, .08, BY + .26, .17, BY + .01], .024, rgb(GA || mixC(BK2, BLACK, .2))); });
     // 팔: 어깨에서 팔꿈치를 조금 벌려 핸들까지
     const SB = L.slp === 1 ? [[.5, .06]] : L.slp === 2 ? [[.3, .035], [.62, .035]] : L.slp === 3 ? [[.3, .036], [.55, .036], [.8, .036], [1.05, .036]] : L.slp === 4 ? '|' : null, SC = c('slc');
     for (const sd of [-1, 1]) {
@@ -108,11 +116,12 @@
     // 자전거 뒤쪽: 프레임, 안장, 뒷바퀴. 앞으로 밀면 자전거가 몸보다 앞으로 나가요
     bike(() => {
       g.translate(0, -.04 * pu); g.scale(1 - .07 * pu, 1 - .07 * pu);
-      if (L.wl) { g.fillStyle = 'rgba(200,130,255,.15)'; for (const q of [.062, .045, .03, .016]) { rr(g, -.05 - q, -.515 - q, .1 + q * 2, .515 + q * 1.5, .05 + q); g.fill(); } }
+      if (L.wl || GB) { g.fillStyle = GB ? rgb(GB, .17) : 'rgba(200,130,255,.15)'; for (const q of [.062, .045, .03, .016]) { rr(g, -.05 - q, -.515 - q, .1 + q * 2, .515 + q * 1.5, .05 + q); g.fill(); } }
       rr(g, -.05, -.515, .1, .515, .05); g.fillStyle = 'rgb(18,18,22)'; g.fill(); rr(g, -.018, -.495, .036, .475, .018); g.fillStyle = 'rgb(62,62,70)'; g.fill();
       g.strokeStyle = 'rgb(96,96,106)'; g.lineWidth = .011; for (let i = 0; i < 6; i++) { const y = -((i + (o.roll % 1)) / 6) * .48 - .012; g.beginPath(); g.moveTo(-.04, y); g.lineTo(.04, y - .018); g.stroke(); }
-      if (L.wl) { g.lineWidth = .024; g.strokeStyle = 'rgb(220,170,255)'; rr(g, -.05, -.515, .1, .512, .05); g.stroke(); }
+      if (L.wl || GB) { g.lineWidth = .024; g.strokeStyle = GB ? rgb(mixC(GB, WHITE, .3)) : 'rgb(220,170,255)'; rr(g, -.05, -.515, .1, .512, .05); g.stroke(); }
       for (const sd of [-1, 1]) { limb(g, [sd * .07, -.255, sd * .04, -.58], .058, OUT); limb(g, [sd * .07, -.255, sd * .04, -.58], .039, rgb(sd < 0 ? BK : mixC(BK, BLACK, .22))); }
+      if (GA) { g.beginPath(); for (const sd of [-1, 1]) { g.moveTo(sd * .07, -.255); g.lineTo(sd * .04, -.58); } for (const [w, a] of [[.11, .14], [.065, .3]]) { g.lineWidth = w; g.strokeStyle = rgb(GA, a); g.stroke(); } g.lineWidth = .026; g.strokeStyle = rgb(mixC(GA, WHITE, .35)); g.stroke(); }
       limb(g, [-.078, -.258, .078, -.258], .036, 'rgb(160,164,174)'); rr(g, -.062, -.625, .124, .055, .026); g.fillStyle = 'rgb(34,34,40)'; g.fill(); g.lineWidth = .018; g.strokeStyle = OUT; g.stroke();   // 안장: 누구나 제일 아래. 아이들은 늘 서서 타요
     });
     g.save(); g.translate(sway, -lift * .5);
@@ -196,13 +205,16 @@
 .rdF{flex:none;display:flex;gap:8px;flex-wrap:wrap}.rdF i{flex:1}.rdE .rdF .go{background:rgb(242,106,0);border-color:rgb(242,106,0);color:rgb(0,0,0);padding:0 20px}.rdE button:disabled{opacity:.35}
 .rdK{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;background:rgba(10,11,18,.82)}.rdK p{flex:1 1 auto;margin:0;min-width:0}.rdE .rdK p b{display:block;color:rgb(255,255,255);font:700 17px/1.2 "Noto Sans KR",sans-serif}.rdK p span{font-size:13px;color:rgb(190,190,196)}.rdE .rdK button{flex:0 0 auto;background:rgb(244,244,244);color:rgb(0,0,0);border-color:rgb(244,244,244)}.rdE .rdK button:disabled{opacity:1;background:rgb(58,60,70);border-color:rgb(58,60,70);color:rgb(214,214,220)}
 .rdE svg{width:.72em;height:.96em;margin-right:.28em;vertical-align:-.1em;color:rgb(84,190,255)}.rdC p{margin:0 0 8px;font-size:13px;color:rgb(166,166,166)}.rdC .rdD{margin:0;font-size:16px;color:rgb(244,244,244)}.rdD b{font:800 28px/1.1 "Barlow Condensed","Noto Sans KR",sans-serif}
-.rdG{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px;margin-bottom:10px}.rdE .rdG button{display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:6px 8px 8px;text-align:left;font-weight:400;border:2px solid rgb(60,60,68)}.rdE .rdG button.on{border-color:rgb(255,255,255)}.rdE .rdG canvas{position:static;inset:auto;display:block;width:100%;height:auto;aspect-ratio:300/176;border-radius:8px;background:rgb(84,90,110)}.rdG b{margin-top:5px;font:700 17px/1.2 "Noto Sans KR",sans-serif}.rdG span{font-size:13px;line-height:1.25;color:rgb(190,190,196)}.rdG dl{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;margin:4px 0;font-size:13px;line-height:1.35}.rdG dt{color:rgb(190,190,196)}.rdG dd{margin:0;letter-spacing:.04em;color:rgb(255,217,26);white-space:nowrap}.rdG s{text-decoration:none;color:rgb(84,84,94)}.rdE .rdG em{margin:auto 0 0;padding:0;background:none;color:rgb(244,244,244);font:700 15px/1.2 "Noto Sans KR",sans-serif}.rdE .rdG em.now{color:rgb(120,200,255)}
+.rdG{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px;margin-bottom:10px}.rdE .rdG button{display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:6px 8px 8px;text-align:left;font-weight:400;border:2px solid rgb(60,60,68)}.rdE .rdG button.on{border-color:rgb(255,255,255)}.rdE .rdG canvas{position:static;inset:auto;display:block;width:100%;height:auto;aspect-ratio:300/176;border-radius:8px;background:rgb(84,90,110)}.rdG b{margin-top:5px;font:700 17px/1.2 "Noto Sans KR",sans-serif}.rdG span{font-size:13px;line-height:1.25;color:rgb(190,190,196)}.rdG dl,.rdX dl{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;margin:4px 0;font-size:13px;line-height:1.35}.rdG dt,.rdX dt{color:rgb(190,190,196)}.rdG dd,.rdX dd{margin:0;letter-spacing:.04em;color:rgb(255,217,26);white-space:nowrap}.rdG s,.rdX s{text-decoration:none;color:rgb(84,84,94)}.rdE .rdG em{margin:auto 0 0;padding:0;background:none;color:rgb(244,244,244);font:700 15px/1.2 "Noto Sans KR",sans-serif}.rdE .rdG em.now,.rdE .rdX em.now{color:rgb(120,200,255)}
+.rdX{border:2px solid rgb(60,60,68);border-radius:12px;padding:10px 12px 4px;margin-bottom:10px}.rdX1{display:flex;align-items:center;justify-content:space-between;gap:10px}.rdX em{font:700 17px/1.2 "Noto Sans KR",sans-serif;white-space:nowrap}.rdX label{display:block;margin:0 0 6px;font:700 15px/1.2 "Noto Sans KR",sans-serif}.rdX input{-webkit-appearance:none;appearance:none;display:block;width:100%;height:40px;margin:2px 0 0;padding:0;border:0;background:none;touch-action:pan-y;cursor:pointer}.rdX input::-webkit-slider-runnable-track{height:16px;border-radius:8px;background:RAINBOW}.rdX input::-moz-range-track{height:16px;border-radius:8px;background:RAINBOW}.rdX input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-7px;border-radius:50%;background:rgb(255,255,255);border:3px solid rgb(18,18,22);box-shadow:0 0 0 2px rgb(255,255,255)}.rdX input::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:rgb(255,255,255);border:3px solid rgb(18,18,22)}.rdX input:focus{outline:0}.rdX input:focus-visible{outline:2px solid rgb(255,255,255);border-radius:8px}
 @media (min-height:481px){@container (max-width:640px){.rdE.rdE{height:100%;padding:12px}.rdM{flex:1 1 0;grid-template-columns:none;grid-template-rows:minmax(150px,1fr) auto}.rdC{max-height:46vh}.rdE .rdF button{padding:0 11px}}}
 @media (max-height:480px){.rdB canvas{display:none}.rdE.rdE{height:100%;padding:8px;gap:6px}.rdM{flex:1 1 0}.rdH h2{font-size:19px}.rdE button{min-height:36px}.rdE .rdWho button{min-height:34px}.rdE .rdS button{max-height:36px}}`;
   // [탭, 색 칸, 무늬 칸, 둘째 색 칸, 무늬 이름들, 둘째 색 이름, 색 칸 이름]
   const PARTS = [['옷', 'top', 'tp', 'tc', TOPS, '무늬 색'], ['소매', 'sl', 'slp', 'slc', SLPS, '무늬 색'], ['바지', 'pan', 'pp', 'pc', PANS, '무늬 색'], ['헬멧', 'hel', 'hp', 'hc', HELS, '무늬와 챙 색'], ['장갑', 'glv'], ['신발', 'sho', '', 'shc', null, '밑창 색'], ['자전거', 'bike'], ['특별', 'sp']];
   const EXTRA = [['hat', '헬멧 위', HATS], ['wl', '바퀴', WLS], ['fx', '달릴 때 꼬리', FXS]];
-  function css() { if (!document.getElementById('rdCss')) { const st = document.createElement('style'); st.id = 'rdCss'; st.textContent = CSS; document.head.appendChild(st); } }
+  /** 빛 색 막대의 바탕: 고를 수 있는 색을 그대로 늘어놓아요 */
+  const BAR = () => { const B = window.DaeseBikes; if (!B || !B.neon) return 'rgb(120,120,130)'; const a = []; for (let n = 0; n <= B.HUES; n += 20) a.push(`${rgb(B.neon(n))} ${n / B.HUES * 100}%`); return `linear-gradient(90deg,${a.join(',')})`; };
+  function css() { if (!document.getElementById('rdCss')) { const st = document.createElement('style'); st.id = 'rdCss'; st.textContent = CSS.replace(/RAINBOW/g, BAR()); document.head.appendChild(st); } }
   /** host 안에 꾸미기 창을 그려요. o.bikes(없어도 돼요): { of(key) → { own, use, got, left, ready }, buy(key, 자전거, 번호, 새로) → Promise, ride(key, 자전거), pin 비밀번호를 묻는지 }. o: { keys 이니셜들, key 처음 아이, look(key) 지금 모습, size(key) 키 배율, set(key, 줄) 저장, pick(key)?, move(key, ±1)?, close() } */
   function editor(host, o) {
     css(); host.style.containerType = 'inline-size';
@@ -218,23 +230,28 @@
     function meet() { fresh = new Set(o.fresh ? o.fresh(key) : []); if (fresh.size) { const i = PARTS.findIndex(partNew); if (i >= 0) part = i; if (o.seen) o.seen(key); } }
     // ---------- 자전거 상점 ----------
     const BS = window.DaeseBikes, bk = k => o.bikes ? o.bikes.of(k) : { own: [], use: '', got: 0, left: 0, ready: false }, N = n => Math.floor(n).toLocaleString('ko-KR');
-    const ride = k => BS && BS.get(bk(k).use, PAL[L.bik][1]), isBike = () => PARTS[part][1] === 'bike', DROP = '<svg viewBox="0 0 12 16" aria-hidden="true"><path d="M6 0C6 0 0 7 0 10.5A5.5 5.5 0 0 0 6 16A5.5 5.5 0 0 0 12 10.5C12 7 6 0 6 0Z" fill="currentColor"/></svg>';
+    const kindOf = id => { const k = BS.get(id); return k.x ? 'x' : k.carbon ? 'c' : 'a'; }, ride = k => BS && BS.get(bk(k).use, PAL[L.bik][1], L), isBike = () => PARTS[part][1] === 'bike', DROP = '<svg viewBox="0 0 12 16" aria-hidden="true"><path d="M6 0C6 0 0 7 0 10.5A5.5 5.5 0 0 0 6 16A5.5 5.5 0 0 0 12 10.5C12 7 6 0 6 0Z" fill="currentColor"/></svg>';
     const stars = k => `<dl>${BS.STAT.map((t, i) => `<dt>${t}</dt><dd aria-label="별 ${k.stars[i]}개">${'★'.repeat(k.stars[i])}<s>${'★'.repeat(5 - k.stars[i])}</s></dd>`).join('')}</dl>`;
     const word = (k, b) => b.use === k.id ? '타는 중' : !k.id || b.own.includes(k.id) ? '내 자전거' : DROP + N(k.price);
     function shop() {
       if (!BS) return '<p>자전거를 받지 못했어요. 인터넷을 확인하고 다시 열어 주세요</p>';
-      const b = bk(key), L1 = BS.LIST.filter(k => k.carbon === (kind === 'c')).sort((x, y) => b.own.includes(y.id) - b.own.includes(x.id) || x.price - y.price), list = kind === 'a' ? [BS.get('', PAL[L.bik][1])].concat(L1) : L1;
-      return `${b.ready ? `<p class="rdD">${DROP}<b>${N(b.left)}</b> 땀방울</p>` : ''}<p>${b.ready ? '페달을 오래 돌릴수록 모여요. 1분에 10개쯤이에요.' : '땀방울 상점은 곧 열려요. 지금은 구경만 할 수 있어요.'}</p><div class="rdT rdAC"><button type="button" data-kind="a" class="${kind === 'a' ? 'on' : ''}">알루미늄</button><button type="button" data-kind="c" class="${kind === 'c' ? 'on' : ''}">카본</button></div><div class="rdG">${list.map(k => `<button type="button" data-b="${k.id}" class="${see === k.id ? 'on' : ''}" aria-pressed="${see === k.id}"><canvas width="300" height="176" aria-hidden="true"></canvas><b>${esc(k.brand)}</b><span>${esc(k.model)}</span>${stars(k)}<em class="${b.use === k.id ? 'now' : ''}">${word(k, b)}</em></button>`).join('')}</div><p>무게 별이 많으면 ${BS.ZONE[0]}. 단단함은 ${BS.ZONE[1]}. 안정감은 ${BS.ZONE[2]}. 별 하나 차이는 아주 작아요. 단단함과 안정감은 게임에서 정한 점수예요.</p>`;
+      const b = bk(key), L1 = BS.LIST.filter(k => !k.x && k.carbon === (kind === 'c')).sort((x, y) => b.own.includes(y.id) - b.own.includes(x.id) || x.price - y.price), list = kind === 'a' ? [BS.get('', PAL[L.bik][1])].concat(L1) : L1;
+      return `${b.ready ? `<p class="rdD">${DROP}<b>${N(b.left)}</b> 땀방울</p>` : ''}<p>${b.ready ? '페달을 오래 돌릴수록 모여요. 1분에 10개쯤이에요.' : '땀방울 상점은 곧 열려요. 지금은 구경만 할 수 있어요.'}</p><div class="rdT rdAC"><button type="button" data-kind="a" class="${kind === 'a' ? 'on' : ''}">알루미늄</button><button type="button" data-kind="c" class="${kind === 'c' ? 'on' : ''}">카본</button>${BS.has(BS.AUR) ? `<button type="button" data-kind="x" class="${kind === 'x' ? 'on' : ''}">오로라</button>` : ''}</div>${kind === 'x' ? aurora(b) : `<div class="rdG">${list.map(k => `<button type="button" data-b="${k.id}" class="${see === k.id ? 'on' : ''}" aria-pressed="${see === k.id}"><canvas width="300" height="176" aria-hidden="true"></canvas><b>${esc(k.brand)}</b><span>${esc(k.model)}</span>${stars(k)}<em class="${b.use === k.id ? 'now' : ''}">${word(k, b)}</em></button>`).join('')}</div>`}<p>무게 별이 많으면 ${BS.ZONE[0]}. 단단함은 ${BS.ZONE[1]}. 안정감은 ${BS.ZONE[2]}. 별 하나 차이는 아주 작아요. 단단함과 안정감은 게임에서 정한 점수예요.</p>`;
+    }
+    /** 오로라: 별과 빛 색 막대 둘 */
+    function aurora(b) {
+      const k = BS.get(BS.AUR, null, L), own = b.own.includes(k.id), bar = (c, n) => `<label>${n}<input type="range" min="0" max="${BS.HUES}" step="1" value="${L[c]}" data-g="${c}" aria-label="${n}"></label>`;
+      return `<div class="rdX">${bar('gf', '프레임 빛 색')}${bar('gw', '바퀴 빛 색')}<div class="rdX1">${stars(k)}<em class="${b.use === k.id ? 'now' : ''}">${word(k, b)}</em></div><p>${own ? '막대를 밀면 빛 색이 바뀌어요.' : '색은 사기 전에도 바꿔 볼 수 있어요.'} 어떤 색을 골라도 밝게 빛나요.</p></div>`;
     }
     /** 고른 자전거 이름과 단추 (미리보기 위에) */
     function desk() {
       const d = q('.rdK'); d.hidden = !(isBike() && BS); if (d.hidden) { d.innerHTML = ''; return; }
       const b = bk(key), k = BS.get(see, PAL[L.bik][1]), own = !k.id || b.own.includes(k.id), lack = k.price - b.left;
-      d.innerHTML = `<p><b>${esc(k.brand)} ${esc(k.model)}</b><span>${k.carbon ? '카본' : '알루미늄'}${k.g ? `, 프레임 ${N(k.g)} g` : ''}</span></p><button type="button" data-a="${own ? 'ride' : 'buy'}"${b.use === k.id || (!own && (lack > 0 || !b.ready)) ? ' disabled' : ''}>${b.use === k.id ? '타는 중' : own ? '이 자전거 타기' : !b.ready ? '곧 열려요' : lack > 0 ? `${DROP}${N(lack)} 더 모으면 돼요` : `${DROP}${N(k.price)} 내고 사기`}</button>`;
+      d.innerHTML = `<p><b>${esc(k.brand)}${k.x ? '' : ' ' + esc(k.model)}</b><span>${k.x ? esc(k.model) : k.carbon ? '카본' : '알루미늄'}${k.g ? `, 프레임 ${N(k.g)} g` : ''}</span></p><button type="button" data-a="${own ? 'ride' : 'buy'}"${b.use === k.id || (!own && (lack > 0 || !b.ready)) ? ' disabled' : ''}>${b.use === k.id ? '타는 중' : own ? '이 자전거 타기' : !b.ready ? '곧 열려요' : lack > 0 ? `${DROP}${N(lack)} 더 모으면 돼요` : `${DROP}${N(k.price)} 내고 사기`}</button>`;
     }
     function buy(id) {
-      const k = BS.get(id), b = bk(key), who1 = key;
-      lock(host, { key, has: true, free: !o.bikes.pin, head: `${k.brand} ${k.model}`, say: `땀방울 ${N(k.price)}개를 내고 사요.<br>사고 나면 ${N(b.left - k.price)}개가 남아요.<br>산 자전거는 되돌릴 수 없어요.`, go: '사기', pic: g2 => BS.fit(g2, k, 16, 12, 568, 276),
+      const k = BS.get(id, null, L), b = bk(key), who1 = key;
+      lock(host, { key, has: true, free: !o.bikes.pin, head: `${k.brand} ${k.model}`, say: `땀방울 ${N(k.price)}개를 내고 사요.<br>사고 나면 ${N(b.left - k.price)}개가 남아요.<br>산 자전거는 되돌릴 수 없어요.`, go: '사기', pic: g2 => { if (k.x) { g2.fillStyle = 'rgb(22,24,44)'; g2.fillRect(0, 0, 600, 300); } BS.fit(g2, k, 16, 12, 568, 276); },
         check: (pin, first) => o.bikes.buy(who1, id, pin, first), ok: () => { if (done) return; paint(); if (o.changed) o.changed(); } });
     }
     const at = (k, v) => `data-c="${k}" data-v="${v}" class="${L[k] === v ? 'on' : ''}" aria-pressed="${L[k] === v}"`;
@@ -255,8 +272,8 @@
     el.onclick = e => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if (d.k) { if (o.may && !o.may(d.k)) { close(); o.ask(d.k); return; } key = d.k; if (PARTS[part][1] === 'sp') part = 0; if (o.pick) o.pick(key); L = Object.assign({}, o.look(key)); undo = []; see = bk(key).use; meet(); const x = who.scrollLeft; paint(); who.scrollLeft = x; }
-      else if (d.p) { part = +d.p; see = bk(key).use; if (isBike() && BS) kind = BS.get(see).carbon ? 'c' : 'a'; cc.scrollTop = 0; paint(); }
-      else if (d.kind) { kind = d.kind; paint(); }
+      else if (d.p) { part = +d.p; see = bk(key).use; if (isBike() && BS) kind = kindOf(see); cc.scrollTop = 0; paint(); }
+      else if (d.kind) { if (d.kind === 'x') see = BS.AUR; else if (kind === 'x') see = kindOf(bk(key).use) === d.kind ? bk(key).use : d.kind === 'a' ? '' : BS.LIST.find(k => k.carbon && !k.x).id; kind = d.kind; paint(); }
       else if (d.b != null) { see = d.b; const y = cc.scrollTop; paint(); cc.scrollTop = y; }
       else if (d.a === 'ride') { o.bikes && o.bikes.ride(key, see); const y = cc.scrollTop; paint(); cc.scrollTop = y; if (o.changed) o.changed(); }
       else if (d.a === 'buy') buy(see);
@@ -271,6 +288,10 @@
       else if (d.a === 'rnd') put(random(L, (k, v) => state(k, v) > 0));
       else if (d.a === 'ok') close();
     };
+    // 빛 색 막대: 미는 동안은 그림만 바꾸고, 손을 떼면 남겨요
+    let from = null;
+    el.addEventListener('input', e => { const c = e.target.dataset && e.target.dataset.g; if (!c) return; if (!from) from = L; L = Object.assign({}, L, { [c]: +e.target.value }); });
+    el.addEventListener('change', e => { const c = e.target.dataset && e.target.dataset.g; if (!c || !from) return; const n = L; L = from; from = null; const y = cc.scrollTop; put(n); cc.scrollTop = y; const i = cc.querySelector(`[data-g="${c}"]`); if (i) i.focus({ preventScroll: true }); });
     const esK = e => { if (e.key === 'Escape') { e.stopPropagation(); const b = host.querySelector('.rdB'); if (b) b.querySelector('[data-a="x"]').click(); else close(); } };
     document.addEventListener('keydown', esK, true);
     function close() { if (done) return; done = true; cancelAnimationFrame(raf); document.removeEventListener('keydown', esK, true); host.innerHTML = ''; o.close(); }
@@ -280,14 +301,15 @@
       const r = cv.parentNode.getBoundingClientRect(), dp = Math.min(2, window.devicePixelRatio || 1), w = Math.round(r.width * dp), h = Math.round(r.height * dp); if (!w || !h) return;
       if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
       if (isBike() && BS) {   // 자전거 탭에서는 옆에서 본 자전거를 크게. 이름과 단추 자리는 비워 둬요
-        const top = 8 * dp, bot = (q('.rdK').offsetHeight + 6) * dp, sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, 'rgb(104,112,136)'); sky.addColorStop(1, 'rgb(62,68,86)'); g.fillStyle = sky; g.fillRect(0, 0, w, h); ofs += dt * 2.2;
-        BS.fit(g, BS.get(see, PAL[L.bik][1]), 10 * dp, top, w - 20 * dp, Math.max(20, h - top - bot), false, ofs); return;
+        const nt = see === BS.AUR, top = 8 * dp, bot = (q('.rdK').offsetHeight + 6) * dp, sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, nt ? 'rgb(18,20,40)' : 'rgb(104,112,136)'); sky.addColorStop(1, nt ? 'rgb(34,36,58)' : 'rgb(62,68,86)'); g.fillStyle = sky; g.fillRect(0, 0, w, h); ofs += dt * 2.2;
+        BS.fit(g, BS.get(see, PAL[L.bik][1], L), 10 * dp, top, w - 20 * dp, Math.max(20, h - top - bot), false, ofs); return;
       }
       const H = h * .62, sz = mix(1.08, clamp(o.size ? o.size(key) : 1, .74, 1.3), .4), foot = h - 14 * dp, sc = Math.min((foot - 10 * dp) / (L.hat ? 2.25 : 2.05), w / 1.15), sky = g.createLinearGradient(0, 0, 0, H);
       sky.addColorStop(0, 'rgb(20,22,52)'); sky.addColorStop(1, 'rgb(70,62,128)'); g.fillStyle = sky; g.fillRect(0, 0, w, H); g.fillStyle = 'rgb(150,112,78)'; g.fillRect(0, H, w, h - H);
       g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(w / 2, foot, sc * .4, sc * .08, 0, 0, 7); g.fill();
       if (L.fx) trail(g, { fx: L.fx, t: ms / 1000, x: w / 2, y: foot, sc: sc * sz, k: 1 });
-      g.save(); g.translate(w / 2, foot); g.scale(sc * sz, sc * sz); draw(g, { look: L, bike: ride(key), ph, cad: 95, roll: ph, air: false }); g.restore();
+      const rb = ride(key); if (rb && rb.gb) streak(g, { x: w / 2, y: foot, sc: sc * sz, k: .5, c: rb.gb });
+      g.save(); g.translate(w / 2, foot); g.scale(sc * sz, sc * sz); draw(g, { look: L, bike: rb, ph, cad: 95, roll: ph, air: false }); g.restore();
     }
     if (o.part === 'bike') part = PARTS.findIndex(x => x[1] === 'bike'); see = bk(key).use; meet(); paint(); raf = requestAnimationFrame(frame);
     const onB = () => { if (!document.contains(el)) { window.removeEventListener('daese-bikes', onB); return; } if (isBike()) paint(); }; window.addEventListener('daese-bikes', onB);   // 기록장에서 땀방울이 새로 왔어요
@@ -329,5 +351,5 @@
     el.onclick = e => { const b = e.target.closest('button'); if (!b && e.target !== el) return; el.remove(); if (b && b.dataset.a === 'go') o.open(); };
     host.appendChild(el); return !!l;
   }
-  window.DaeseRider = { gift, lock, draw, trail, LOCKS, lockOf, PAL, TOPS, HELS, KITS, KEYS, pack, parse, base, random, editor, rgb, mixC, lum, inkOn, rr, SKIN };
+  window.DaeseRider = { gift, lock, draw, trail, streak, LOCKS, lockOf, PAL, TOPS, HELS, KITS, KEYS, pack, parse, base, random, editor, rgb, mixC, lum, inkOn, rr, SKIN };
 })();

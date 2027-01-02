@@ -267,7 +267,7 @@
     // 그 아이를 알아보는 색 하나: 옷이 검정·하양 같은 차분한 색이면 헬멧 색, 아니면 옷 색
     const CALM = new Set([3, 10, 11, 12, 17]), tagI = L => CALM.has(L.top) ? L.hel : L.top;
     // 브랜드 자전거: 달릴 때는 고른 자전거의 색만 보이고 (이름은 꾸미기 창에만), 구간마다 아주 조금 빠르거나 느려요 (live/bikes.js의 EDGE)
-    const BS = window.DaeseBikes, bikeOf = r => BS && BS.get(r.bid, PAL[r.look.bik][1]);
+    const BS = window.DaeseBikes, bikeOf = r => BS && BS.get(r.bid, PAL[r.look.bik][1], r.look);
     const zoneAt = x => x > C.goal ? -1 : C.turnAt(x) || C.rolls.some(a => x > a[0] && x < a[1]) ? 2 : C.turns.length && x < C.turns[0][0] ? 0 : 1;
     const edgeOf = r => { if (!BS || !r.bid || r.fin) return 1; const z = zoneAt(r.s); return z < 0 || (z === 1 && r.eff < .8) ? 1 : BS.edge(r.bike, z); };   // 단단함은 세게 밟을 때만
     function dress(r, str) { const own = D.parse(str); r.str = str || ''; r.own = !!own; r.look = own || D.base(r.kit); r.bike = bikeOf(r); r.col = PAL[tagI(r.look)][1]; r.chip = `background:rgb(28,30,40);color:rgb(255,255,255);border-bottom:.13em solid ${rgb(r.col)}`; }
@@ -768,6 +768,7 @@
       // 흙먼지, 150rpm이 넘으면 불꽃
       if (!up && r.v > 5) { for (let i = 0; i < 4; i++) { const u = (t * 2.6 + i / 4 + r.ph * .01) % 1; g.fillStyle = `rgba(190,158,120,${.34 * (1 - u)})`; g.beginPath(); g.arc(p.X + (i % 2 ? 1 : -1) * sc * (.06 + u * .24), p.Y - sc * u * .16, sc * (.05 + u * .11), 0, 7); g.fill(); } }
       if (fast) for (let i = 0; i < 5; i++) { const u = (t * 3.4 + i / 5) % 1, y = p.Y - up * sc; g.fillStyle = u < .4 ? `rgba(255,226,90,${.85 * (1 - u)})` : `rgba(255,82,13,${.8 * (1 - u)})`; g.beginPath(); g.arc(p.X + Math.sin(i * 2.4 + t * 9) * sc * .1, y - sc * (.02 + u * .34), sc * .11 * (1 - u * .7), 0, 7); g.fill(); }
+      if (r.bike && r.bike.gb && racing() && r.v > 3) D.streak(g, { x: p.X, y: p.Y - up * sc, sc, k: clamp(r.v / 10, .2, 1), c: r.bike.gb });   // 오로라: 바퀴 빛 꼬리
       if (r.look.fx && racing() && r.v > 3) D.trail(g, { fx: r.look.fx, t: t + r.ph * .02, x: p.X, y: p.Y - up * sc, sc, k: clamp(r.v / 10, .35, 1) });
       g.save(); g.translate(p.X, p.Y - up * sc); g.scale(sc, sc); g.rotate(tl + whip); if (r.landed && t - r.landed < .22) g.scale(1.04, .94);
       const body = { look: r.look, bike: r.bike, ph: r.ph, cad: r.fin ? 0 : r.cad, roll: r.roll, air: r.jump && up > .12, h: tall(r), man: r.mn, sq: r.sq, push: r.pu };

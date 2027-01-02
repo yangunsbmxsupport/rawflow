@@ -533,7 +533,7 @@
     fresh: r => isAdult(r) ? [] : badgeNames(r).filter(n => !lookSeen(r).includes(n)),
     seen: r => set(K_LSEEN + r, JSON.stringify(badgeNames(r))),
     /** 그리기 파일은 꾸미기 창이나 경기 화면을 열 때만 받아요 */
-    load: () => lookP || (lookP = Promise.all([loadJs('live/rider.js?v=6'), loadJs('live/bikes.js?v=3').catch(() => {})]).catch(e => { lookP = null; throw e; })),
+    load: () => lookP || (lookP = Promise.all([loadJs('live/rider.js?v=7'), loadJs('live/bikes.js?v=4').catch(() => {})]).catch(e => { lookP = null; throw e; })),
     /** 어느 화면에서나 꾸미기 창 열기 */
     async open(r) {
       if (!RIDER_RE.test(r || '')) return;
