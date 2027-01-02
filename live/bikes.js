@@ -93,12 +93,7 @@
   function fit(g, k, x, y, w, h, frame, roll) {
     const b = frame ? [-6, -74, 92, 54] : [-26, -91, 147, 92], s = Math.min(w / b[2], h / b[3]); g.save(); g.translate(x + (w - b[2] * s) / 2 - b[0] * s, y + (h - b[3] * s) / 2 - b[1] * s); g.scale(s, s); side(g, k, frame, roll); g.restore();
   }
-  /** 뒤에서 본 선수의 안장 밑 이름판 (1 = 1m). 달릴 때 누가 무슨 자전거인지 보여요 */
-  function plate(g, k) {
-    g.beginPath(); if (g.roundRect) g.roundRect(-.235, -.62, .47, .135, .03); else g.rect(-.235, -.62, .47, .135); g.lineWidth = .03; g.strokeStyle = OUT; g.stroke(); g.fillStyle = rgb(k.a); g.fill(); g.fillStyle = rgb(k.b); g.fillRect(-.205, -.507, .41, .014);
-    g.save(); g.translate(0, -.558); word(g, k.text, .43, .088, inkOn(k.a)); g.restore();
-  }
   /** 구간별로 아주 조금 달라지는 빠르기. 별 하나에 0.2%라서 한 경기에 길어야 0.3초쯤이에요. 케이던스·파워·속도·거리 기록은 그대로예요 */
   const EDGE = .002, edge = (k, zone) => 1 + ((k || START).stars[zone] - 2) * EDGE;
-  window.DaeseBikes = { LIST, START, STAT, ZONE, PRICE, get, side, fit, plate, edge, has: id => !!BY[id], rgb };
+  window.DaeseBikes = { LIST, START, STAT, ZONE, PRICE, get, side, fit, edge, has: id => !!BY[id], rgb };
 })();

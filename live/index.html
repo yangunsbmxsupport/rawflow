@@ -158,7 +158,7 @@ body.race.clean #bar #unclean{display:none}
  </form>
 </div>
 <script src="../team-config.js?v=88235"></script>
-<script src="../daese.js?v=85"></script>
+<script src="../daese.js?v=86"></script>
 <script src="../live.js?v=3"></script>
 <script src="../power.js?v=2"></script>
 <script src="../senslog.js?v=1"></script>
@@ -455,7 +455,7 @@ async function raceShow(on, dress) {
   if (!on) { if (race) race.hide(); lastN = -1; layout(); draw(); return; }
   if (!race) {
     $('race').innerHTML = '<p class="wait">경기장 여는 중…</p>';
-    try { await (raceLoad = raceLoad || D.look.load().then(() => Promise.all([D.loadJs('live/race.js?v=12'), D.loadJs('voice/voice.js?v=1').catch(() => {})]))); }
+    try { await (raceLoad = raceLoad || D.look.load().then(() => Promise.all([D.loadJs('live/race.js?v=13'), D.loadJs('voice/voice.js?v=1').catch(() => {})]))); }
     catch (e) { raceLoad = null; $('race').innerHTML = ''; raceShow(false); D.toast('경기 화면을 받지 못했어요. 인터넷을 확인하고 다시 눌러 주세요', 'bad'); return; }
     $('race').innerHTML = ''; if (!demo) raceRecs(); raceMake();
   } else race.show();

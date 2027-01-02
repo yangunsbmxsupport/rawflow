@@ -112,9 +112,8 @@
       rr(g, -.05, -.515, .1, .515, .05); g.fillStyle = 'rgb(18,18,22)'; g.fill(); rr(g, -.018, -.495, .036, .475, .018); g.fillStyle = 'rgb(62,62,70)'; g.fill();
       g.strokeStyle = 'rgb(96,96,106)'; g.lineWidth = .011; for (let i = 0; i < 6; i++) { const y = -((i + (o.roll % 1)) / 6) * .48 - .012; g.beginPath(); g.moveTo(-.04, y); g.lineTo(.04, y - .018); g.stroke(); }
       if (L.wl) { g.lineWidth = .024; g.strokeStyle = 'rgb(220,170,255)'; rr(g, -.05, -.515, .1, .512, .05); g.stroke(); }
-      for (const sd of [-1, 1]) { limb(g, [sd * .066, -.255, sd * .034, -.58], .044, OUT); limb(g, [sd * .066, -.255, sd * .034, -.58], .026, rgb(sd < 0 ? BK : mixC(BK, BLACK, .22))); }
+      for (const sd of [-1, 1]) { limb(g, [sd * .07, -.255, sd * .04, -.58], .058, OUT); limb(g, [sd * .07, -.255, sd * .04, -.58], .039, rgb(sd < 0 ? BK : mixC(BK, BLACK, .22))); }
       limb(g, [-.078, -.258, .078, -.258], .036, 'rgb(160,164,174)'); rr(g, -.062, -.625, .124, .055, .026); g.fillStyle = 'rgb(34,34,40)'; g.fill(); g.lineWidth = .018; g.strokeStyle = OUT; g.stroke();   // 안장: 누구나 제일 아래. 아이들은 늘 서서 타요
-      if (o.bike && window.DaeseBikes) window.DaeseBikes.plate(g, o.bike);   // 브랜드 이름판
     });
     g.save(); g.translate(sway, -lift * .5);
     // 헬멧 (풀페이스 뒷모습): 둥근 뒤통수, 고글 끈, 위로 살짝 보이는 챙
