@@ -466,7 +466,7 @@ async function raceShow(on, dress) {
   if (!on) { if (race) race.hide(); lastN = -1; layout(); draw(); return; }
   if (!race) {
     $('race').innerHTML = '<p class="wait">경기장 여는 중…</p>';
-    try { await (raceLoad = raceLoad || D.look.load().then(() => Promise.all([D.loadJs('live/race.js?v=14'), D.loadJs('voice/voice.js?v=1').catch(() => {})]))); }
+    try { await (raceLoad = raceLoad || D.look.load().then(() => Promise.all([D.loadJs('live/race.js?v=16'), D.loadJs('voice/voice.js?v=1').catch(() => {})]))); }
     catch (e) { raceLoad = null; $('race').innerHTML = ''; raceShow(false); D.toast('경기 화면을 받지 못했어요. 인터넷을 확인하고 다시 눌러 주세요', 'bad'); return; }
     $('race').innerHTML = ''; if (!demo) raceRecs(); raceMake();
   } else race.show();

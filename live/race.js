@@ -97,8 +97,9 @@
   const grab = u => fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); });
   const crowdFile = () => crowdP || (crowdP = (window.DaeseCrowd ? Promise.resolve(window.DaeseCrowd()).then(a => [null, null, a])
     : Promise.all(CHEER.map(u => grab(u).catch(() => null))).then(l => { cheerReal = !!l[0]; return l[0] || l[1] ? l : grab(HERE + 'crowd.mp3?v=1').then(a => [null, null, a]); })).catch(e => { crowdP = null; throw e; }));
+  const WIND = .42, ROLL = 1;   // 달리는 소리 크기
   const sig = (() => {
-    let ctx = null, master = null, roar = null, gen = 0, nodes = [], timers = [];
+    let ctx = null, master = null, roar = null, roll = null, gen = 0, nodes = [], timers = [];
     const set = () => { const d = { voice: 'en', rMin: .1, rMax: 2.7, vol: .9 }; try { return Object.assign(d, JSON.parse(localStorage.getItem('daese_rgate') || 'null') || {}); } catch (e) { return d; } };
     const DS = () => window.Daese && window.Daese.sound;
     function ensure() {
@@ -125,7 +126,7 @@
     }
     const nap = ms => new Promise(r => { timers.push(setTimeout(r, Math.max(0, ms))); });
     return {
-      stop() { this.crowd(0); gen++; timers.forEach(clearTimeout); timers = []; nodes.forEach(n => { try { n.stop(); } catch (e) {} }); nodes = []; try { speechSynthesis.cancel(); } catch (e) {} },
+      stop() { this.crowd(0); this.ride(0); gen++; timers.forEach(clearTimeout); timers = []; nodes.forEach(n => { try { n.stop(); } catch (e) {} }); nodes = []; try { speechSynthesis.cancel(); } catch (e) {} if (DS()) DS().off(); },
       /** 버튼을 누른 순간에 불러요. onLight(1~4), 네 번째가 게이트 열림 */
       async run(onLight, onWord) {
         this.stop(); const g = gen, S = set();
@@ -147,7 +148,6 @@
         if (live) { const T0 = ctx.currentTime + .15 + wait; for (let i = 0; i < 3; i++) tone(HZ, T0 + i * GAPS, SHORT); tone(HZ, T0 + 3 * GAPS, LONG); lag = (ctx.outputLatency || ctx.baseLatency || 0) * 1000; }
         const t0 = performance.now() + (.15 + wait) * 1000 + lag;
         for (let i = 0; i < 4; i++) { await nap(t0 + i * GAPS * 1000 - performance.now()); if (g !== gen) return; onLight(i + 1); }
-        timers.push(setTimeout(() => { if (g === gen && DS()) DS().off(); }, 3000));
       },
       /** 관중 함성과 박수: 0~1. 마지막 구간으로 갈수록 커지고, 모두 들어올 때까지 이어져요. */
       crowd(k) {
@@ -166,6 +166,36 @@
         roar.v.gain.setTargetAtTime(k * .75, ctx.currentTime, .5);
         if (!k) { const o = roar; o.off = 1; o.src.forEach(s => { try { s.stop(ctx.currentTime + 2.5); } catch (e) {} }); roar = null; }
       },
+      /** 달리는 소리: 바람과, 흙 위를 구르는 바퀴. k 빠르기 0~1, on 땅에 붙어 있는 몫 0~1, hush 작게 할 몫 0~1 (출발 신호·함성을 안 가리게).
+          화면이 멈춰서 안 불러 주면 1초 뒤에 저절로 잦아들어요 */
+      ride(k, on, hush) {
+        if (!ctx || ctx.state !== 'running') { if (!k) roll = null; return; }
+        if (roll && roll.ctx !== ctx) roll = null;
+        const now = ctx.currentTime;
+        if (!k) { if (roll) { const o = roll; roll = null; [o.w, o.d].forEach(x => { x.gain.cancelScheduledValues(now); x.gain.setTargetAtTime(0, now, .25); }); o.src.forEach(x => x.stop(now + 1.5)); } return; }
+        if (!roll) {
+          // 소리 파일 없이 여기서 만들어요: 쏴 하는 바람과, 작은 흙 알갱이가 튀는 바퀴 소리
+          const c = ctx, sr = c.sampleRate, N = Math.round(sr * 3), air = c.createBuffer(1, N, sr), dirt = c.createBuffer(1, N, sr), a = air.getChannelData(0), b = dirt.getChannelData(0);
+          for (let i = 0; i < N; i++) a[i] = Math.random() * 2 - 1;
+          for (let i = 0, e = 0; i < N; i++) { if (Math.random() < 420 / sr) e = .25 + Math.random() * .75; e *= 1 - 260 / sr; b[i] = (Math.random() * 2 - 1) * (e + .1); }
+          const fl = (type, f, Q) => { const x = c.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = Q; return x; };
+          const go = (buf, f) => { const x = c.createBufferSource(), v = c.createGain(); x.buffer = buf; x.loop = true; v.gain.value = 0; x.connect(f); f.connect(v); v.connect(master); x.start(); return [x, v]; };
+          const wf = fl('bandpass', 400, .7), df = fl('bandpass', 420, .8), [ws, w] = go(air, wf), [ds, d] = go(dirt, df);
+          roll = { ctx: c, wf, df, ds, w, d, src: [ws, ds] };
+        }
+        const o = roll, q = 1 - .7 * hush, set = (p, v, tc) => { p.cancelScheduledValues(now); p.setTargetAtTime(v, now, tc); }, gust = 1 + .18 * Math.sin(now * 1.7) + .12 * Math.sin(now * 4.1);
+        set(o.wf.frequency, 320 + 900 * k, .2); set(o.df.frequency, 300 + 420 * k, .2); set(o.ds.playbackRate, .55 + .75 * k, .2);
+        [[o.w, WIND * Math.pow(k, 1.7) * gust, .2], [o.d, ROLL * Math.pow(k, .8) * on, .06]].forEach(([x, v, tc]) => { set(x.gain, v * q, tc); x.gain.setTargetAtTime(0, now + 1, .3); });
+      },
+      /** 점프하고 내려앉는 '툭' */
+      land(v) {
+        if (!roll || !ctx || ctx.state !== 'running') return; const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(210, t); o.frequency.exponentialRampToValueAtTime(75, t + .12);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .005); g.gain.exponentialRampToValueAtTime(.001, t + .18);
+        o.connect(g); g.connect(master); o.start(t); o.stop(t + .2);
+      },
+      /** 경기가 끝나면 함성과 종소리가 잦아든 뒤에 소리 장치를 쉬게 해요 */
+      rest() { this.crowd(0); this.ride(0); const g = gen; timers.push(setTimeout(() => { if (g === gen && DS()) DS().off(); }, 3000)); },
       bell(n) { if (!ctx || ctx.state !== 'running') return; const t = ctx.currentTime; (n ? [880] : [784, 1047, 1319]).forEach((f, i) => tone(f, t + i * .11, .16, 'triangle', .35)); }
     };
   })();
@@ -251,6 +281,7 @@
       for (const [k, x] of seen) if (!on.has(k)) { if (now - x.at > AWAY) seen.delete(k); else list.push(Object.assign({}, x.d, { cad: 0, sp: x.d.sp == null ? null : 0, live: false })); }
       return mode === 'idle' ? list.filter(d => !(d.bye && d.mine)) : list;   // 이 기기 센서에서 뺀 아이는 바로 사라져요
     }
+    const SKEY = 'daese_race_sound', RS = { on: (() => { try { return localStorage.getItem(SKEY) !== 'off'; } catch (e) { return true; } })() };   // 달리는 소리(바람·바퀴)를 들을지
     const TKEY = 'daese_race_track', T0 = (() => { try { return localStorage.getItem(TKEY); } catch (e) { return null; } })();
     let all = [];
     // 폰에서 혼자 탈 때 나올 아이: 이 폰에서 지금 고른 아이 (opt.me, 첫 화면의 우리 아이와 같아요). 달리는 중에는 안 바뀌어요
@@ -374,12 +405,13 @@
     name();
     if (opt.solo) q('.rcFit').onclick = () => fit(R[0]);
     if (ME) ME.onclick = () => { if (mode === 'idle') opt.pickMe(); };
+    const sndWord = () => '달리는 소리 ' + (RS.on ? '켜짐' : '꺼짐');
     PK.onclick = () => {
       if (mode !== 'idle') return;
       const maps = TRACKS.map(d => { const m = course(d).map; return `<svg viewBox="-8 -8 ${(m.w + 16).toFixed(0)} ${(m.h + 16).toFixed(0)}" aria-hidden="true"><polyline points="${m.p.filter((_, i) => i % 3 === 0).map(a => a[0].toFixed(0) + ',' + a[1].toFixed(0)).join(' ')}" fill="none" stroke="rgb(214,160,110)" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></svg>`; });
-      box.innerHTML = `<div><h2>경기장 고르기</h2><div class="rcTr">${TRACKS.map((d, i) => `<button type="button" data-t="${d.id}" class="${d.id === C.def.id ? 'on' : ''}">${maps[i]}<b>${d.name}</b><small>${d.land}</small><span>${long(d)}</span><small>${d.sx ? '슈퍼크로스<br>' : ''}게이트 힐 ${high(d)}</small></button>`).join('')}</div><p>'약'이 붙은 숫자는 어림값이에요. 모글 차례는 실제 경기장과 달라요.${cheerReal ? '<br>응원 소리: <a style="color:inherit" target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:F1-Race-Crowd-Applause-Air-Horns.wav">F1 관중</a> © WebbFilmsUK (<a style="color:inherit" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), 박수 starlite · Wikimedia Commons' : ''}</p><div class="rcF"><button type="button" data-x="1">닫기</button></div></div>`;
+      box.innerHTML = `<div><h2>경기장 고르기</h2><div class="rcTr">${TRACKS.map((d, i) => `<button type="button" data-t="${d.id}" class="${d.id === C.def.id ? 'on' : ''}">${maps[i]}<b>${d.name}</b><small>${d.land}</small><span>${long(d)}</span><small>${d.sx ? '슈퍼크로스<br>' : ''}게이트 힐 ${high(d)}</small></button>`).join('')}</div><p>'약'이 붙은 숫자는 어림값이에요. 모글 차례는 실제 경기장과 달라요.${cheerReal ? '<br>응원 소리: <a style="color:inherit" target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:F1-Race-Crowd-Applause-Air-Horns.wav">F1 관중</a> © WebbFilmsUK (<a style="color:inherit" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), 박수 starlite · Wikimedia Commons' : ''}</p><div class="rcF"><button type="button" data-s="1" aria-pressed="${RS.on}">${sndWord()}</button><i></i><button type="button" data-x="1">닫기</button></div></div>`;
       box.hidden = false;
-      box.onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.t) { C = course(TRACKS.find(x => x.id === b.dataset.t)); try { localStorage.setItem(TKEY, C.def.id); } catch (er) {} name(); } if (e.target === box || b) box.hidden = true; };
+      box.onclick = e => { const b = e.target.closest('button'); if (b && b.dataset.s) { RS.on = !RS.on; try { localStorage.setItem(SKEY, RS.on ? 'on' : 'off'); } catch (er) {} b.textContent = sndWord(); b.setAttribute('aria-pressed', RS.on); return; } if (b && b.dataset.t) { C = course(TRACKS.find(x => x.id === b.dataset.t)); try { localStorage.setItem(TKEY, C.def.id); } catch (er) {} name(); } if (e.target === box || b) box.hidden = true; };
     };
     // ---------- 기어 안 넣은 아이 ----------
     function gearBox() {
@@ -432,7 +464,7 @@
     }
     function order() { return [...R].sort((a, b) => (a.fin && b.fin ? a.fin - b.fin : a.fin ? -1 : b.fin ? 1 : b.s - a.s)); }
     function finish() {
-      if (mode !== 'race') return; mode = 'done'; const king = startKing(), none = !king && !opt.solo && R.length > 1 && !R.some(past); learn(); sig.crowd(0); POP.innerHTML = ''; TW.innerHTML = ''; q('.rcEnd').hidden = true; q('.rcGo').hidden = true;
+      if (mode !== 'race') return; mode = 'done'; const king = startKing(), none = !king && !opt.solo && R.length > 1 && !R.some(past); learn(); sig.rest(); POP.innerHTML = ''; TW.innerHTML = ''; q('.rcEnd').hidden = true; q('.rcGo').hidden = true;
       const o = order(), two = o.length > 6;
       box.innerHTML = `<div class="rcRs"><div class="rcH"><h2>경기 결과 <small>${C.def.name}</small></h2>${king ? `<p class="rcK"><b>스타트왕</b><i style="${king.chip}">${esc(king.key)}</i><span>5초 안에 자기 최고 속도에 가장 가까이 갔어요</span></p>` : none ? '<p class="rcK"><span>스타트왕은 다음 경기부터 뽑아요</span></p>' : ''}</div><div class="rcL${two ? ' two' : ''}" style="--r:${two ? Math.ceil(o.length / 2) : o.length}">${o.map((r, i) => { return `<div class="${i === 0 && r.fin ? 'w' : ''}"><em>${r.fin || r.s > 1 ? i + 1 + '위' : '–'}</em><i style="${r.chip}">${esc(r.key)}</i><em class="rcTm">${r.fin ? r.fin.toFixed(1) + '초' : Math.floor(r.s) + 'm'}</em><small>${r.gapped ? '첫 점프 성공 · ' : '최고 '}${Math.round(r.top)}rpm<s> · </s><br>점프 ${r.jumps} · 매뉴얼 ${r.mans}</small></div>`; }).join('')}</div><div class="rcF">${opt.exit ? '<button type="button" data-a="out">그만하기</button><i></i>' : ''}${opt.solo ? '' : '<button type="button" data-a="who">선수 바꾸기</button>'}<button type="button" class="go" data-a="again">다시 달리기</button></div></div>`;
       const at = performance.now();   // 결과가 뜨는 순간 다른 단추를 누르던 손가락이 결과 단추까지 누르지 않게
@@ -445,7 +477,7 @@
     const WIN = 45, DEEP = 12, SLOW = 1.5;   // 1등 뒤 45m까지 보여요. 그보다 뒤처지면 맨 앞줄(화면 아래)에 붙어서 같이 달려요
     // 피니시: 1등이 피니시에 가까워지면 (120m 앞, 많이 벌어졌으면 더 일찍) 화면의 주인공이 아직 달리는 아이들로 바뀌어요. 화면은 그때부터 꼴찌와 걸음을 맞춰서, 꼴찌가 들어올 때 딱 멈출 자리(stop)에 닿아요. 1등은 앞쪽 피니시 문으로 들어가고, 앞뒤가 FAR보다 더 벌어지지는 않아요
     const HOME = 120, FAR = 150;
-    let came = [], popAt = -9, crowdT = 0, cheer = -9;
+    let came = [], popAt = -9, crowdT = 0, crowdK = 0, rideT = 0, thud = 0, cheer = -9;
     /** 들어온 순서대로 기록 띄우기 (자동차 경주의 랩타임처럼) */
     function arrive() {
       came.sort((a, b) => a.fin - b.fin);
@@ -552,7 +584,7 @@
           }
         }
         if (r.jump) fly(r, vs); else { const b = t - (r.bump || -9); r.up = b < .7 ? .5 * Math.abs(Math.sin(b * 9)) * Math.exp(-b * 3) : 0; }
-        if (r.jump && (vs >= r.jump.j.land || vs < r.jump.j.lip)) { if (r.jump.far && r.gapped == null) call(r); r.jump = null; r.landed = t; }
+        if (r.jump && (vs >= r.jump.j.land || vs < r.jump.j.lip)) { if (r.jump.far && r.gapped == null) call(r); r.jump = null; r.landed = t; if (racing && !r.fin && RS.on && t - thud > .15) { thud = t; sig.land(R.length > 1 ? .16 : .3); } }
         if (r.man && (vs >= r.man.b || vs < r.man.a - 2)) r.man = null;
         pose(r, vs, dt);
         r.lastVis = vs; r.cnt = Math.max(r.cnt, vs);
@@ -568,7 +600,12 @@
           if (raceT > 7 && !r.fin && r.pv > (r.vb || 0) + .15 && t - (r.vbT || -9) > 6) { if (t - (r.sayAt || -9) > 1.5) { r.say = '최고 속도!'; r.sayAt = t; } r.vbT = t; }
           r.vb = Math.max(r.vb || 0, r.pv);
         }
-        if (t - (crowdT || 0) > .3) { crowdT = t; const lead = Math.max(...R.map(r => Math.min(r.s, C.goal))); sig.crowd(Math.max(.12 + .88 * smooth(1 - (C.goal - lead) / 90), clamp(cheer - t, 0, 1))); }
+        if (t - (crowdT || 0) > .3) { crowdT = t; const lead = Math.max(...R.map(r => Math.min(r.s, C.goal))); crowdK = Math.max(.12 + .88 * smooth(1 - (C.goal - lead) / 90), clamp(cheer - t, 0, 1)); sig.crowd(crowdK); }
+        if (t - rideT > .1) {
+          rideT = t; const L = RS.on ? R.filter(r => !r.fin && r.live && r.v > .3) : [], n = L.length;
+          const k = n ? clamp(L.reduce((a, r) => a + r.v, 0) / n / 10, 0, 1) : 0;
+          sig.ride(k, n ? L.filter(r => !r.jump).length / n : 0, Math.max(raceT < 2.3 ? 1 : 0, crowdK));
+        }
         if (firstAt && (!act.some(r => r.v > .4 || r.cad > 0) || raceT - firstAt > 90 || R.every(r => r.fin)) && raceT - Math.max(...R.map(r => r.fin)) > 2.2) finish();
         else if (raceT > 600) finish();
       }
